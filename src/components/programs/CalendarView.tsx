@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Home, MapPin, MonitorPlay } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { MONTHS_LONG, dateRange, daysBetween, fmtDate, isoDay, parseDay } from "@/lib/format";
 import { programImage } from "@/lib/program-images";
@@ -13,6 +13,11 @@ import { registerLink } from "@/lib/register";
 
 type Mode = "all" | "Residential" | "Online" | "free";
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Colours of residential (offline) and online programs, shared by the grid and its legend. */
+const CHIP: Record<Program["mode"], string> = {
+  Residential: "bg-leaf/15 text-forest border-l-[3px] border-forest",
+  Online: "bg-sky-100 text-sky-900 border-l-[3px] border-sky-600",
+};
 
 export default function CalendarView({ programs, today }: { programs: Program[]; today: string }) {
   const t = parseDay(today)!;
@@ -50,6 +55,13 @@ export default function CalendarView({ programs, today }: { programs: Program[];
     setOpen("");
   };
 
+  const monthCount = useMemo(() => {
+    const from = isoDay(new Date(ym.y, ym.m, 1));
+    const to = isoDay(new Date(ym.y, ym.m + 1, 0));
+    const inMonth = filtered.filter((p) => p.start_date <= to && (p.end_date || p.start_date) >= from);
+    return { Residential: inMonth.filter((p) => p.mode === "Residential").length, Online: inMonth.filter((p) => p.mode === "Online").length };
+  }, [filtered, ym]);
+
   const dayRows = onDay(day);
   const detail = dayRows.find((p) => p.code === open) || null;
 
@@ -83,6 +95,26 @@ export default function CalendarView({ programs, today }: { programs: Program[];
         </div>
       </div>
 
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" aria-label="Legend">
+        <span className="font-head font-bold text-muted">Legend:</span>
+        <span className="flex items-center gap-2">
+          <span className={`${CHIP.Residential} inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold`}>
+            <Home size={12} /> Residential
+          </span>
+          <span className="text-muted">Offline retreat at an ashram ({monthCount.Residential} this month)</span>
+        </span>
+        <span className="flex items-center gap-2">
+          <span className={`${CHIP.Online} inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold`}>
+            <MonitorPlay size={12} /> Online
+          </span>
+          <span className="text-muted">Live on Zoom ({monthCount.Online} this month)</span>
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-forest text-xs font-bold text-white">{parseDay(today)!.getDate()}</span>
+          <span className="text-muted">Today</span>
+        </span>
+      </div>
+
       <div className="grid grid-cols-7 overflow-hidden rounded-lg border border-line bg-line [gap:1px]">
         {DOW.map((d) => (
           <div key={d} className="bg-cream-soft py-2 text-center text-xs font-bold uppercase tracking-wide text-muted">
@@ -111,7 +143,8 @@ export default function CalendarView({ programs, today }: { programs: Program[];
                 {rows.slice(0, 3).map((p) => (
                   <span
                     key={p.code}
-                    className={`truncate rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${p.mode === "Online" ? "bg-sky-100 text-sky-900" : "bg-leaf/15 text-forest"}`}
+                    className={`truncate rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${CHIP[p.mode]}`}
+                    title={`${p.title} (${p.mode === "Online" ? "Online" : "Residential"})`}
                   >
                     {p.title}
                   </span>
@@ -119,23 +152,22 @@ export default function CalendarView({ programs, today }: { programs: Program[];
                 {rows.length > 3 && <span className="text-[11px] text-muted">+{rows.length - 3} more</span>}
               </span>
               {rows.length > 0 && (
-                <span className="flex gap-0.5 md:hidden">
-                  <span className="rounded-full bg-forest px-1.5 text-[10px] font-bold text-white">{rows.length}</span>
+                <span className="flex flex-wrap gap-0.5 md:hidden">
+                  {(["Residential", "Online"] as const).map((m) => {
+                    const n = rows.filter((p) => p.mode === m).length;
+                    return n ? (
+                      <span key={m} className={`rounded-full !border-l-0 px-1.5 text-[10px] font-bold ${CHIP[m]}`} aria-label={`${n} ${m.toLowerCase()}`}>
+                        {n}
+                      </span>
+                    ) : null;
+                  })}
                 </span>
               )}
             </button>
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-5 text-sm text-muted">
-        <span className="flex items-center gap-1.5">
-          <i className="h-3 w-3 rounded-sm bg-leaf/30" /> Residential retreat
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="h-3 w-3 rounded-sm bg-sky-200" /> Online program
-        </span>
-        <span>Tap a date to see every program running that day.</span>
-      </div>
+      <p className="mt-3 text-sm text-muted">Tap a date to see every program running that day.</p>
 
       <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div>
