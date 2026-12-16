@@ -11,6 +11,7 @@ import { programImage } from "@/lib/program-images";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS, waLink } from "@/lib/site";
 import { SITE_URL, ldJson, snippet } from "@/lib/seo";
+import { registerLink } from "@/lib/register";
 
 export const revalidate = 900;
 
@@ -48,6 +49,7 @@ export default async function ProgramPage({ params }: Props) {
   const description = info?.description?.html ? cleanHtml(info.description.html) : "";
   const ask = waLink(`Namaste, I have a question about ${p.title} (${dateRange(p.start_date, p.end_date)}).`);
   const today = todayIso();
+  const reg = registerLink(p);
   const amount = /(?:₹|rs\.?|inr)\s*([\d,]+)/i.exec(p.fee_text || "");
   const eventLd = {
     "@context": "https://schema.org",
@@ -205,14 +207,30 @@ export default async function ProgramPage({ params }: Props) {
                   <MapPin size={16} className="text-forest" /> {p.venue}
                 </li>
               </ul>
-              <a href={p.booking_url} target="_blank" rel="noopener" className="btn btn-leaf w-full">
-                Register <ArrowUpRight size={18} />
+              <a href={reg.href} target="_blank" rel="noopener" className="btn btn-leaf w-full">
+                {reg.online ? <>Register <ArrowUpRight size={18} /></> : <><WhatsappIcon /> {reg.label}</>}
               </a>
               <a href={ask} target="_blank" rel="noopener" className="btn btn-ghost mt-3 w-full">
                 <WhatsappIcon /> Ask a question
               </a>
               <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
-                <Lock size={13} /> Registration is completed on Samarthguru Dhara&apos;s secure calendar.
+                {reg.online ? (
+                  <>
+                    <Lock size={13} /> Registration is completed on Samarthguru Dhara&apos;s secure calendar.
+                  </>
+                ) : (
+                  <>
+                    Residential programs are registered with the ashram team
+                    {p.venue_phone ? (
+                      <>
+                        {" "}on WhatsApp or by phone at <a href={`tel:${p.venue_phone}`}>{p.venue_phone}</a>
+                      </>
+                    ) : (
+                      " on WhatsApp"
+                    )}
+                    .
+                  </>
+                )}
               </p>
             </aside>
           </div>
@@ -236,8 +254,8 @@ export default async function ProgramPage({ params }: Props) {
         <span className="text-sm">
           <Fee text={p.fee_text} />
         </span>
-        <a href={p.booking_url} target="_blank" rel="noopener" className="btn btn-leaf btn-sm">
-          Register
+        <a href={reg.href} target="_blank" rel="noopener" className="btn btn-leaf btn-sm">
+          {reg.label}
         </a>
       </div>
     </>

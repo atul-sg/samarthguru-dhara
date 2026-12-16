@@ -26,6 +26,7 @@ import YouTube from "@/components/YouTube";
 import HomePrograms from "@/components/home/HomePrograms";
 import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
+import { registerLink } from "@/lib/register";
 
 export const revalidate = 900;
 export const metadata: Metadata = pageMeta("/");
@@ -92,7 +93,7 @@ export default async function HomePage() {
           <div className="rise flex w-full flex-wrap items-center justify-end gap-6">
             <div className="flex flex-col items-end gap-2">
               <a
-                href={nextDhyan ? nextDhyan.booking_url : "/upcoming-program/"}
+                href={nextDhyan ? registerLink(nextDhyan).href : "/upcoming-program/"}
                 target={nextDhyan ? "_blank" : undefined}
                 rel="noopener"
                 className="btn btn-leaf"

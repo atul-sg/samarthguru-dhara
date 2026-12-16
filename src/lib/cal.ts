@@ -93,8 +93,10 @@ type RawOnline = {
   links?: { program?: string; booking?: string };
 };
 
-const bookingUrl = (links: { booking?: string } | undefined, programId: number, scheduleId: number) =>
-  CAL_BASE + (links?.booking || `/booking?programid=${programId}&scheduleid=${scheduleId}`);
+/** The calendar's own booking link. Only online schedules have one; residential ones are registered by message. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const bookingUrl = (links: { booking?: string } | undefined, _programId: number, _scheduleId: number) =>
+  links?.booking ? CAL_BASE + links.booking : "";
 
 function fromResidential(r: RawResidential): Program {
   const code = `RS-${r.scheduleId}`;
