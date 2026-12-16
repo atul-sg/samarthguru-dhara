@@ -60,7 +60,7 @@ export default async function HomePage() {
   const weekEnd = isoDay(shiftDays(t, 7));
   const soon = fresh.filter((p) => p.start_date <= weekEnd);
   const upcoming = soon.length >= 3 ? soon : fresh.slice(0, 18);
-  const kendraCount = kendras.length || 244;
+  const kendraCount = kendras.length || 74;
   const countries = new Set(kendras.map((k) => k.country?.id).filter((x) => x != null)).size || 6;
 
   return (

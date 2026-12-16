@@ -83,7 +83,7 @@ For a second address such as `ab.samarthgurudhara.org`, build with `NOINDEX=1`. 
 
 ## Where the data comes from
 
-- **Schedules, programme descriptions and Dhyan Kendras** are read live, server-side, from the public calendar API at `https://cal.samarthgurudhara.org/api/v1/…` (`src/lib/cal.ts`) and cached for 15 minutes (`CAL_REVALIDATE_SECONDS`). If the API cannot be reached, pages still render with a friendly message.
+- **Schedules and programme descriptions** are read live, server-side, from the public calendar API at `https://cal.samarthgurudhara.org/api/v1/…`, and the **Dhyan Kendras** from the CRM at `https://crm.samarthgurudhara.org/api/v1/dhyan-kendras` (`KENDRA_API_BASE`), in `src/lib/cal.ts`. Both are cached for 15 minutes (`CAL_REVALIDATE_SECONDS`). If the API cannot be reached, pages still render with a friendly message.
 - **Enquiries, book orders and newsletter sign-ups** post to this app's own API routes (`/api/enquiry`, `/api/order`, `/api/newsletter`), which validate the input and forward it to `FORMS_ENDPOINT`.
 - **Static content** (the ladder, families, FAQ, stories, books, ashrams) lives in `src/lib/content.ts`.
 - **Photos** are loaded from the original site's media host. To self-host them, copy them somewhere and set `NEXT_PUBLIC_MEDIA_BASE` before building.

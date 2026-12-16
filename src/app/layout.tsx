@@ -101,7 +101,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Announcement />
         <Header />
         <main id="main">{children}</main>
-        <Footer kendras={stats.total} />
+        <Footer kendras={stats.total} countries={stats.countries} />
         <BottomBar />
       </body>
     </html>

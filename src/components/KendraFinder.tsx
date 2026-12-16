@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Mail, MapPin, Navigation, Phone, Search } from "lucide-react";
+import { Mail, MapPin, Navigation, Phone, Search, User } from "lucide-react";
 import type { Kendra } from "@/lib/cal";
 import { mapUrl } from "./home/CentresPreview";
 
 const NOT_SET = "State not set";
 
 const lines = (k: Kendra) =>
-  [k.address?.line1, k.address?.line2, k.address?.line3]
+  [k.address?.line1, k.address?.line2, k.address?.line3, k.address?.zipcode]
     .map((s) => (s || "").trim())
     .filter((s, i, a) => s && s.toUpperCase() !== "ONLINE" && a.indexOf(s) === i)
     .join(", ");
@@ -106,6 +106,16 @@ export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
                       </span>
                     )}
                     {lines(k) && <p className="text-sm text-muted">{lines(k)}</p>}
+                    {k.coordinator?.name && (
+                      <span className="flex items-center gap-1.5 text-sm text-ink">
+                        <User size={13} /> {k.coordinator.name}
+                        {k.coordinator.phone && !k.phones?.includes(k.coordinator.phone) && (
+                          <a href={`tel:${k.coordinator.phone}`} className="ml-1">
+                            {k.coordinator.phone}
+                          </a>
+                        )}
+                      </span>
+                    )}
                     <div className="grid gap-0.5 text-sm">
                       {k.phones?.map((p) => (
                         <a key={p} href={`tel:${p}`} className="inline-flex items-center gap-1.5">

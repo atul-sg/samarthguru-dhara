@@ -31,9 +31,9 @@ export default async function CentresPage() {
         <Crumbs items={[{ label: "Dhyan Kendras" }]} />
         <div className="grid grid-cols-3 gap-6 rounded-[22px] bg-sun p-8 md:p-10">
           {[
-            [ok ? kendras.length : 244, "Dhyan Kendras"],
+            [ok ? kendras.length : 74, "Dhyan Kendras"],
             [ok ? countries : 6, "Countries"],
-            [ok ? cities : 162, "Cities"],
+            [ok ? cities : 65, "Cities"],
           ].map(([n, l]) => (
             <div key={l as string}>
               <b className="block font-head text-[clamp(2rem,4vw,3.2rem)] leading-none text-forest">{n}</b>

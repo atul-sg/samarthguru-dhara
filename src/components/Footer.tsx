@@ -4,7 +4,7 @@ import { CONTACT, FOOTER_LINKS, LOGO, SITE_NAME, SOCIALS } from "@/lib/site";
 import { SOCIAL_ICON } from "./SocialIcons";
 import NewsletterForm from "./NewsletterForm";
 
-export default function Footer({ kendras = 244 }: { kendras?: number }) {
+export default function Footer({ kendras = 74, countries = 2 }: { kendras?: number; countries?: number }) {
   return (
     <footer className="relative bg-night pt-20 text-white/80 [&_a]:text-white/85 [&_a:hover]:text-sun">
       <div className="wrap grid gap-12 pb-14 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
@@ -17,7 +17,7 @@ export default function Footer({ kendras = 244 }: { kendras?: number }) {
           <p className="serif mb-3 text-xl text-sun">Scientific spirituality for a calmer mind.</p>
           <p className="text-[0.95rem]">
             Founded by Samarthguru Siddharth Aulia, Samarthguru Dhara (formerly Oshodhara) brings Scientific Spirituality to 70,000+
-            seekers in {kendras} Dhyan Kendras across 6 countries and three residential ashrams: Murthal, Karma and Madhopur.
+            seekers in {kendras} Dhyan Kendras across {countries} {countries === 1 ? "country" : "countries"} and three residential ashrams: Murthal, Karma and Madhopur.
           </p>
         </div>
         {Object.entries(FOOTER_LINKS).map(([title, links]) => (

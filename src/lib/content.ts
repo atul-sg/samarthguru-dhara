@@ -296,6 +296,6 @@ export const ASHRAMS: Ashram[] = [
   },
 ];
 
-export const STATS = { seekers: "70,000+", kendras: 244, countries: 6, ashrams: 3 };
+export const STATS = { seekers: "70,000+", kendras: 74, countries: 2, ashrams: 3 };
 
 export const SUBJECTS = ["Ashram stay", "Programs", "Books", "Corporate session", "Other"];

@@ -6,6 +6,8 @@ import "server-only";
 import { feeLabel, isoDay, parseDay, shiftDays, todayIso, recordSlug } from "./format";
 
 export const CAL_BASE = (process.env.CAL_API_BASE || "https://cal.samarthgurudhara.org").replace(/\/$/, "");
+/** The Dhyan Kendra (centres) list comes from the CRM, not the calendar. */
+export const KENDRA_BASE = (process.env.KENDRA_API_BASE || "https://crm.samarthgurudhara.org").replace(/\/$/, "");
 const REVALIDATE = Number(process.env.CAL_REVALIDATE_SECONDS || 900);
 
 export type Session = { time: string; acharya: string };
@@ -47,15 +49,16 @@ export type Kendra = {
   id: number;
   name: string;
   city: string;
-  address: { line1: string; line2: string; line3: string; zipcode: string };
+  address: { line1: string; line2: string; line3: string; zipcode: string; full?: string };
   state: { code: string | null; name: string };
   country: { id: number | null; name: string };
   phones: string[];
   email: string;
+  coordinator?: { name?: string; phone?: string; email?: string };
 };
 
-async function calApi<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
-  const url = new URL(CAL_BASE + path);
+async function calApi<T>(path: string, params: Record<string, string | number> = {}, base = CAL_BASE): Promise<T> {
+  const url = new URL(base + path);
   for (const [k, v] of Object.entries(params)) if (String(v).trim()) url.searchParams.set(k, String(v));
   const res = await fetch(url, { headers: { Accept: "application/json" }, next: { revalidate: REVALIDATE } });
   if (!res.ok) throw new Error(`The live calendar answered ${res.status}.`);
@@ -235,10 +238,10 @@ export async function getProgramByCode(code: string) {
 
 export async function getKendras(): Promise<{ ok: boolean; kendras: Kendra[] }> {
   try {
-    const res = await calApi<{ kendras?: Kendra[] }>("/api/v1/dhyan-kendras", { view: "list" });
+    const res = await calApi<{ kendras?: Kendra[] }>("/api/v1/dhyan-kendras", { view: "list" }, KENDRA_BASE);
     return { ok: true, kendras: res.kendras || [] };
   } catch (err) {
-    console.error("[cal] kendras", err);
+    console.error("[crm] kendras", err);
     return { ok: false, kendras: [] };
   }
 }
@@ -246,7 +249,7 @@ export async function getKendras(): Promise<{ ok: boolean; kendras: Kendra[] }> 
 /** Live headline numbers for the centres, with the published figures as a fallback. */
 export async function getKendraStats() {
   const { ok, kendras } = await getKendras();
-  if (!ok || !kendras.length) return { total: 244, countries: 6, cities: 162 };
+  if (!ok || !kendras.length) return { total: 74, countries: 2, cities: 65 };
   const countries = new Set(kendras.map((k) => k.country?.id).filter((x) => x != null));
   const cities = new Set(kendras.map((k) => (k.city || "").trim()).filter(Boolean));
   return { total: kendras.length, countries: countries.size, cities: cities.size };
