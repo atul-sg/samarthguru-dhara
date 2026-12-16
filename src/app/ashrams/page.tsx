@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { SITE_URL, ldJson, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { Eyebrow, PageHead, Section, SectionHead, Ticks } from "@/components/ui";
@@ -11,10 +11,25 @@ import { getKendraStats } from "@/lib/cal";
 export const metadata: Metadata = pageMeta("/ashrams/");
 export const revalidate = 900;
 
+/** Each ashram as a place seekers can find in search and maps. */
+const ASHRAMS_LD = ASHRAMS.map((a) => ({
+  "@context": "https://schema.org",
+  "@type": ["Place", "LodgingBusiness"],
+  name: a.name,
+  description: a.text,
+  image: a.photo,
+  telephone: a.tel,
+  address: a.place,
+  hasMap: a.map,
+  url: `${SITE_URL}/ashrams/`,
+  parentOrganization: { "@id": `${SITE_URL}/#organization` },
+}));
+
 export default async function AshramsPage() {
   const stats = await getKendraStats();
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(ASHRAMS_LD)} />
       <PageHead
         crumbs={[{ label: "Ashrams & contact" }]}
         eyebrow="Places of stillness"

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE_URL, ldJson } from "@/lib/seo";
+import { SITE_URL, ldJson, snippet } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { Crumbs, Section } from "@/components/ui";
 import BookOrderForm from "@/components/BookOrderForm";
@@ -20,12 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!b) return { title: "Book" };
   const title = `${b.title} by Samarthguru Siddharth Aulia`;
   const url = `/books-catalog/${bookSlug(b)}/`;
+  const description = snippet(b.blurb);
   return {
     title,
-    description: b.blurb,
+    description,
     alternates: { canonical: url },
-    openGraph: { title, description: b.blurb, url, type: "book", siteName: "Samarthguru Dhara", images: [{ url: b.cover, alt: b.title }] },
-    twitter: { card: "summary_large_image", title, description: b.blurb, images: [b.cover] },
+    openGraph: { title, description, url, type: "book", siteName: "Samarthguru Dhara", locale: "en_IN", images: [{ url: b.cover, alt: b.title }] },
+    twitter: { card: "summary_large_image", title, description, images: [b.cover] },
   };
 }
 

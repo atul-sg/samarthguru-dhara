@@ -10,7 +10,7 @@ import { codeFromSlug, dateRange, daysBetween, todayIso } from "@/lib/format";
 import { programImage } from "@/lib/program-images";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS, waLink } from "@/lib/site";
-import { SITE_URL, ldJson } from "@/lib/seo";
+import { SITE_URL, ldJson, snippet } from "@/lib/seo";
 
 export const revalidate = 900;
 
@@ -22,7 +22,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Program", robots: { index: false } };
   const p = data.program;
   const title = `${p.title}, ${dateRange(p.start_date, p.end_date)} · ${p.mode === "Online" ? "Online" : p.venue}`;
-  const description = (data.info?.description?.text || `${p.title}: a ${p.mode.toLowerCase()} program of Samarthguru Dhara`).slice(0, 160);
+  const description = snippet(
+    data.info?.description?.text ||
+      data.info?.shortDescription ||
+      `${p.title}, ${dateRange(p.start_date, p.end_date)}: a ${p.mode === "Online" ? "live online" : "residential"} meditation program of Samarthguru Dhara${p.mode === "Online" ? "" : ` at ${p.venue}`}. Dates, contribution and registration.`,
+  );
   const url = `/upcoming-program/${p.slug}/`;
   const images = [{ url: programImage(p.title, p.program_id), alt: p.title }];
   return {

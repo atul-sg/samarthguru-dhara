@@ -80,15 +80,15 @@ export const SEO: Record<string, Seo> = {
     image: PHOTOS.healthGarden,
   },
   "/lifestyle-wisdom/": {
-    title: "Lifestyle Wisdom: Mindfulness & Kundalini | Samarthguru Dhara",
+    title: "Lifestyle Wisdom: Mindfulness & Kundalini Awakening",
     description:
       "Programs for personal growth, mindful living, kundalini awakening and past-life wisdom, guided by Samarthguru Siddharth at Samarthguru Dhara.",
     image: PHOTOS.wellness,
   },
   "/relationship-and-parenting/": {
-    title: "Positive Parenting & Family Relationships | Samarthguru Dhara",
+    title: "Positive Parenting & Family Relationships Guide",
     description:
-      "Learn positive parenting, build strong family bonds and heal relationships through meditation-based programs at Samarthguru Dhara.",
+      "Learn positive parenting, build strong family bonds and heal relationships through meditation-based programs guided by Samarthguru Siddharth at Samarthguru Dhara.",
     image: PHOTOS.motherChild,
   },
   "/learning-training/": {
@@ -147,7 +147,7 @@ export const SEO: Record<string, Seo> = {
     image: PHOTOS.steps,
   },
   "/centres/": {
-    title: "Dhyan Kendras: Meditation Centres Near You | Samarthguru Dhara",
+    title: "Dhyan Kendras: Meditation Centres Near You",
     description:
       "Find a Samarthguru Dhara Dhyan Kendra near you for Dhyan Yoga sittings, satsang and group meditation, across India, Nepal and abroad.",
   },
@@ -173,6 +173,15 @@ export function pageMeta(path: string, override?: Partial<Seo>): Metadata {
     openGraph: { title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", type: "website", locale: "en_IN", images },
     twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: images.map((i) => i.url) },
   };
+}
+
+/** Cuts text to a search-snippet length at a word boundary, with an ellipsis when cut. */
+export function snippet(text: string | undefined | null, max = 155): string {
+  const t = (text || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const at = cut.lastIndexOf(" ");
+  return (at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,;:.–-]+$/, "") + "…";
 }
 
 /** A JSON-LD script tag. */

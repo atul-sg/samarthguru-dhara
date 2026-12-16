@@ -22,6 +22,10 @@ const cormorant = Cormorant_Garamond({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_TITLE, template: "%s | Samarthguru Dhara" },
+  applicationName: "Samarthguru Dhara",
+  authors: [{ name: "Samarthguru Dhara", url: SITE_URL }],
+  publisher: "Samarthguru Dhara",
+  formatDetection: { telephone: false, email: false, address: false },
   robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   description: SITE_DESCRIPTION,
   icons: { icon: LOGO },
@@ -51,6 +55,10 @@ const ORG_LD = {
     postalCode: "131027",
     addressCountry: "IN",
   },
+  contactPoint: [
+    { "@type": "ContactPoint", contactType: "customer support", telephone: CONTACT.phone, email: CONTACT.email, availableLanguage: ["en", "hi"] },
+    { "@type": "ContactPoint", contactType: "reservations", telephone: CONTACT.phone, email: CONTACT.bookingEmail, availableLanguage: ["en", "hi"] },
+  ],
   sameAs: SOCIALS.filter((s) => s.name !== "WhatsApp").map((s) => s.href),
 };
 
@@ -70,6 +78,10 @@ const SITE_LD = [
     "@type": "Person",
     "@id": `${SITE_URL}/samarthguru-siddharth-aulia/#person`,
     name: "Samarthguru Siddharth Aulia",
+    alternateName: ["Samarthguru Siddharth", "Siddharth Aulia"],
+    description:
+      "A living Enlightened Master, spiritual scientist and Sufi mystic, founder of Samarthguru Dhara (formerly Oshodhara) and guide of the 28-level Sahaj Yoga path.",
+    sameAs: ["https://twitter.com/SiddharthAulia", "https://youtube.com/c/SamarthguruSiddharthAulia"],
     url: `${SITE_URL}/samarthguru-siddharth-aulia/`,
     image: PHOTOS.sage,
     jobTitle: "Enlightened Master",
