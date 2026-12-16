@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { CtaStrip, PageHead, Section, SectionHead } from "@/components/ui";
 import YouTube from "@/components/YouTube";
 import { GALLERY_PHOTOS, STORY_VIDEOS } from "@/lib/content";
 
-export const metadata: Metadata = { title: "Gallery" };
+export const metadata: Metadata = pageMeta("/gallery/");
 
 export default function GalleryPage() {
   return (

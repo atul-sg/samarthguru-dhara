@@ -210,7 +210,7 @@ export default function CalendarView({ programs, today }: { programs: Program[];
                   )}
                 </dl>
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/programs/${detail.slug}`} className="btn btn-ghost btn-sm">
+                  <Link href={`/upcoming-program/${detail.slug}/`} className="btn btn-ghost btn-sm">
                     Full details
                   </Link>
                   <a href={detail.booking_url} target="_blank" rel="noopener" className="btn btn-leaf btn-sm">

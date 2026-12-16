@@ -1,31 +1,37 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHead, Section } from "@/components/ui";
-import ProgramsExplorer from "@/components/programs/ProgramsExplorer";
+import ProgramsExplorer, { type Mode } from "@/components/programs/ProgramsExplorer";
 import { getUpcoming } from "@/lib/cal";
 import { PHOTOS } from "@/lib/site";
 import { programImage } from "@/lib/program-images";
 
-export const metadata: Metadata = { title: "Programs & retreats" };
-export const revalidate = 900;
-
-export default async function ProgramsPage() {
+export default async function ProgramsView({
+  mode = "all",
+  title = "Programs & retreats",
+  eyebrow = "Learn, breathe, awaken",
+  lead = "Residential retreats at our ashrams, online courses and workshops guided by Samarthguru Siddharth Aulia and his teachers.",
+}: {
+  mode?: Mode;
+  title?: string;
+  eyebrow?: string;
+  lead?: string;
+}) {
   const { ok, programs, today } = await getUpcoming(365);
   return (
     <>
       <PageHead
-        crumbs={[{ label: "Programs" }]}
-        eyebrow="Learn, breathe, awaken"
-        title="Programs & retreats"
-        lead="Residential retreats at our ashrams, online courses and workshops guided by Samarthguru Siddharth Aulia and his teachers."
+        crumbs={title === "Programs & retreats" ? [{ label: "Programs" }] : [{ label: "Programs", href: "/upcoming-program/" }, { label: title }]}
+        eyebrow={eyebrow}
+        title={title}
+        lead={lead}
       />
       <Section>
         <div className="mb-14 grid gap-6 md:grid-cols-3">
           {[
-            { img: PHOTOS.varHall, t: "Program families", d: "The four families of programs on the Sahaj Yoga path, and where each one leads.", cta: "Explore families", href: "/program-families" },
-            { img: programImage("Siddharth Dhyan Yoga"), t: "Siddharth Dhyan Yoga", d: "The first step: three days at an ashram or six days online, with the Buddha's eightfold path made practical.", cta: "See the program", href: "/siddharth-dhyan-yoga" },
-            { img: PHOTOS.yogaClass, t: "Siddharth Yogapeeth", d: "RYT-200 teacher training and AYUSH-linked online yoga courses at Madhopur.", cta: "See the courses", href: "/siddharth-yogapeeth" },
+            { img: PHOTOS.varHall, t: "Program families", d: "The four families of programs on the Sahaj Yoga path, and where each one leads.", cta: "Explore families", href: "/program-families/" },
+            { img: programImage("Siddharth Dhyan Yoga"), t: "Siddharth Dhyan Yoga", d: "The first step: three days at an ashram or six days online, with the Buddha's eightfold path made practical.", cta: "See the program", href: "/siddharth-dhyan-yoga/" },
+            { img: PHOTOS.yogaClass, t: "Siddharth Yogapeeth", d: "RYT-200 teacher training and AYUSH-linked online yoga courses at Madhopur.", cta: "See the courses", href: "/siddharth-yogapeeth/" },
           ].map((c) => (
             <Link key={c.t} href={c.href} className="card card-link flex-row items-stretch no-underline">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -41,7 +47,7 @@ export default async function ProgramsPage() {
           ))}
         </div>
         {ok ? (
-          <ProgramsExplorer programs={programs} today={today} />
+          <ProgramsExplorer programs={programs} today={today} initialMode={mode} />
         ) : (
           <p className="rounded-lg bg-white p-8 text-center text-muted shadow-soft">
             The live calendar could not be reached just now. Please try again in a moment, or{" "}

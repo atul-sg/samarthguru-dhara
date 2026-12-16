@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Band, CtaStrip, Eyebrow, PageHead, Section, SectionHead } from "@/components/ui";
 import { PHOTOS, waLink } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Siddharth Yogapeeth" };
+export const metadata: Metadata = pageMeta("/siddharth-yogapeeth/");
 
 export default function YogapeethPage() {
   return (
     <>
       <PageHead
-        crumbs={[{ label: "Programs", href: "/programs" }, { label: "Siddharth Yogapeeth" }]}
+        crumbs={[{ label: "Programs", href: "/upcoming-program/" }, { label: "Siddharth Yogapeeth" }]}
         eyebrow="Yoga Alliance registered"
         title="Siddharth Yogapeeth"
         lead="Our school of yoga: a Yoga Alliance RYT-200 teacher training — online or residential at Anand Dham, Madhopur — and shorter AYUSH-linked online courses for those who want to deepen their own practice."
@@ -79,10 +80,10 @@ export default function YogapeethPage() {
           training period. The first 30 registrations each batch receive 10% off.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Link href="/programs" className="btn btn-sun">
+          <Link href="/upcoming-program/" className="btn btn-sun">
             Register for a program
           </Link>
-          <Link href="/ashrams" className="btn btn-ghost-light">
+          <Link href="/ashrams/" className="btn btn-ghost-light">
             About the ashram
           </Link>
         </div>

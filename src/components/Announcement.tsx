@@ -24,7 +24,7 @@ export default async function Announcement() {
             <span>
               <span className="serif text-[1.05rem]">Begin with</span> <b className="font-head">Siddharth Dhyan Yoga</b> · at an ashram or online
             </span>
-            <Link href="/programs" className="btn btn-forest btn-sm !min-h-[30px] !py-1">
+            <Link href="/upcoming-program/" className="btn btn-forest btn-sm !min-h-[30px] !py-1">
               See dates
             </Link>
           </>

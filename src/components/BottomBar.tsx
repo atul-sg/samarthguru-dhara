@@ -14,7 +14,7 @@ export default function BottomBar() {
       <a href={CONTACT.whatsapp} target="_blank" rel="noopener" className={`${item} text-forest`}>
         <WhatsappIcon width={20} height={20} /> WhatsApp
       </a>
-      <Link href="/programs" className={`${item} bg-sun text-ink`}>
+      <Link href="/upcoming-program/" className={`${item} bg-sun text-ink`}>
         <CalendarDays size={20} /> Register
       </Link>
     </nav>

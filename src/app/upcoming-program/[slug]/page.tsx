@@ -18,7 +18,11 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const data = await getProgramByCode(codeFromSlug(slug));
-  return { title: data ? `${data.program.title}, ${dateRange(data.program.start_date, data.program.end_date)}` : "Program" };
+  if (!data) return { title: "Program", robots: { index: false } };
+  const p = data.program;
+  const title = `${p.title}, ${dateRange(p.start_date, p.end_date)} · ${p.mode === "Online" ? "Online" : p.venue}`;
+  const description = (data.info?.description?.text || `${p.title}: a ${p.mode.toLowerCase()} program of Samarthguru Dhara`).slice(0, 160);
+  return { title, description, alternates: { canonical: `/upcoming-program/${p.slug}/` }, openGraph: { title, description, images: [programImage(p.title, p.program_id)] } };
 }
 
 export default async function ProgramPage({ params }: Props) {
@@ -43,7 +47,7 @@ export default async function ProgramPage({ params }: Props) {
     <>
       <section className="section !pt-6">
         <div className="wrap">
-          <Crumbs items={[{ label: "Programs", href: "/programs" }, { label: p.title }]} />
+          <Crumbs items={[{ label: "Programs", href: "/upcoming-program/" }, { label: p.title }]} />
           <div className="relative overflow-hidden rounded-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={programImage(p.title, p.program_id)} alt={p.title} className="h-[clamp(240px,40vw,420px)] w-full object-cover" />
@@ -133,7 +137,7 @@ export default async function ProgramPage({ params }: Props) {
                   <h2 className="mb-4 text-2xl text-forest">Other dates</h2>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {otherDates.slice(0, 8).map((o) => (
-                      <Link key={o.code} href={`/programs/${o.slug}`} className="rounded-lg bg-white p-4 no-underline shadow-soft hover:ring-2 hover:ring-forest/20">
+                      <Link key={o.code} href={`/upcoming-program/${o.slug}/`} className="rounded-lg bg-white p-4 no-underline shadow-soft hover:ring-2 hover:ring-forest/20">
                         <b className="block font-head text-ink">{dateRange(o.start_date, o.end_date)}</b>
                         <small className="text-muted">
                           {o.mode} · {o.venue}
@@ -177,7 +181,7 @@ export default async function ProgramPage({ params }: Props) {
               <b className="font-head text-lg">Samarthguru Siddharth Aulia</b>
               <p className="text-muted">Enlightened Master and Spiritual Scientist, Ph.D. (IIT-ISM Dhanbad)</p>
             </div>
-            <Link href="/samarthguru" className="inline-flex items-center gap-1 font-head font-bold">
+            <Link href="/samarthguru-siddharth-aulia/" className="inline-flex items-center gap-1 font-head font-bold">
               His journey <ArrowRight size={15} />
             </Link>
           </div>

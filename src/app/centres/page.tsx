@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Crumbs, Eyebrow, Section, SectionHead } from "@/components/ui";
 import KendraFinder from "@/components/KendraFinder";
 import { getKendras } from "@/lib/cal";
 import { PHOTOS } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Dhyan Kendras" };
+export const metadata: Metadata = pageMeta("/centres/");
 export const revalidate = 900;
 
 export default async function CentresPage() {

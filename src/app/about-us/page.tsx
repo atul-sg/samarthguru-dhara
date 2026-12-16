@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Band, CtaStrip, Eyebrow, PageHead, Section } from "@/components/ui";
 import { PHOTOS } from "@/lib/site";
 import { getKendraStats } from "@/lib/cal";
 
-export const metadata: Metadata = { title: "About us" };
+export const metadata: Metadata = pageMeta("/about-us/");
 export const revalidate = 900;
 
 export default async function AboutPage() {
@@ -54,7 +55,7 @@ export default async function AboutPage() {
                 more useful life inside it.
               </p>
             </div>
-            <Link href="/samarthguru" className="btn btn-forest mt-7">
+            <Link href="/samarthguru-siddharth-aulia/" className="btn btn-forest mt-7">
               Read his story <ArrowRight size={18} />
             </Link>
           </div>
@@ -77,10 +78,10 @@ export default async function AboutPage() {
               </p>
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/sahaj-yoga" className="btn btn-leaf">
+              <Link href="/samarthguru-sahaj-yoga/" className="btn btn-leaf">
                 The 28 levels
               </Link>
-              <Link href="/program-families" className="btn btn-ghost">
+              <Link href="/program-families/" className="btn btn-ghost">
                 Program families
               </Link>
             </div>
@@ -120,10 +121,10 @@ export default async function AboutPage() {
         <h2 className="h2 mb-4">Three Dhams, one path</h2>
         <p className="mb-7 text-lg text-white/85">Murthal, Madhopur and Karma welcome seekers through the year for residential retreats, satsang and silence.</p>
         <div className="flex flex-wrap gap-3">
-          <Link href="/ashrams" className="btn btn-sun">
+          <Link href="/ashrams/" className="btn btn-sun">
             Our ashrams
           </Link>
-          <Link href="/calendar" className="btn btn-ghost-light">
+          <Link href="/calendar/" className="btn btn-ghost-light">
             See the dates
           </Link>
         </div>

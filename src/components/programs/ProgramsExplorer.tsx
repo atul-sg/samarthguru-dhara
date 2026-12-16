@@ -6,7 +6,7 @@ import type { Program } from "@/lib/cal";
 import { MONTHS, parseDay } from "@/lib/format";
 import ProgramCard from "../ProgramCard";
 
-type Mode = "all" | "Online" | "Residential" | "free";
+export type Mode = "all" | "Online" | "Residential" | "free";
 const PAGE = 12;
 
 const monthKey = (iso: string) => iso.slice(0, 7);
@@ -15,7 +15,7 @@ const monthLabel = (key: string) => {
   return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 
-export default function ProgramsExplorer({ programs, today }: { programs: Program[]; today: string }) {
+export default function ProgramsExplorer({ programs, today, initialMode = "all" }: { programs: Program[]; today: string; initialMode?: Mode }) {
   const running = programs.filter((p) => p.start_date < today);
   const upcoming = programs.filter((p) => p.start_date >= today);
   const months = useMemo(() => {
@@ -29,7 +29,7 @@ export default function ProgramsExplorer({ programs, today }: { programs: Progra
   );
 
   const [month, setMonth] = useState<string>("");
-  const [mode, setMode] = useState<Mode>("all");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [venue, setVenue] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [showRunning, setShowRunning] = useState(false);

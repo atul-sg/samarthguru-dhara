@@ -30,14 +30,14 @@ export default function ProgramCard({ p, today }: { p: Program; today?: string }
   const days = daysBetween(p.start_date, p.end_date);
   return (
     <article className="card card-link h-full">
-      <Link href={`/programs/${p.slug}`} className="block">
+      <Link href={`/upcoming-program/${p.slug}/`} className="block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={programImage(p.title, p.program_id)} alt={p.title} loading="lazy" className="aspect-[4/3] w-full bg-mist object-cover" />
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <ModePill mode={p.mode} started={started} />
         <h3 className="text-[1.2rem]">
-          <Link href={`/programs/${p.slug}`} className="text-ink no-underline hover:text-forest">
+          <Link href={`/upcoming-program/${p.slug}/`} className="text-ink no-underline hover:text-forest">
             {p.title}
           </Link>
         </h3>
@@ -58,7 +58,7 @@ export default function ProgramCard({ p, today }: { p: Program; today?: string }
           <Fee text={p.fee_text} />
         </div>
         <div className="flex gap-2 pt-1">
-          <Link href={`/programs/${p.slug}`} className="btn btn-ghost btn-sm flex-1">
+          <Link href={`/upcoming-program/${p.slug}/`} className="btn btn-ghost btn-sm flex-1">
             Full details
           </Link>
           <a href={p.booking_url} target="_blank" rel="noopener" className="btn btn-leaf btn-sm flex-1">

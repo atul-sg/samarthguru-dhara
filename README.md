@@ -25,20 +25,34 @@ npm run dev      # http://localhost:3000
 npm run build && npm start
 ```
 
-## Pages
+## Pages and URLs (kept from samarthgurudhara.org for SEO)
+
+Every page uses the same path as the live WordPress site, with a trailing slash, so Google's indexed URLs keep working.
 
 | Path | Page |
 | --- | --- |
-| `/` | Home: hero, what is Sahaj Yoga, the method, four steps, upcoming programmes, tracks, the Master, stories, centres, books, blog |
-| `/about-us`, `/samarthguru` | About the organisation and Samarthguru Siddharth Aulia |
-| `/sahaj-yoga` | The 28-level ladder (Gyan / Bhakti tabs) with live descriptions and next dates |
-| `/siddharth-dhyan-yoga`, `/siddharth-yogapeeth`, `/program-families` | Program pages |
-| `/programs`, `/programs/[slug]` | All scheduled programmes with month/mode/venue filters, and each programme's detail page |
-| `/calendar` | Month grid of every programme, with a day panel |
-| `/ashrams` | The three Dhams and the enquiry form (`/contact` redirects here) |
-| `/centres` | Dhyan Kendra finder (country, state, city, search) |
-| `/books`, `/books/[slug]` | Books with an order form |
-| `/wisdom`, `/gallery`, `/faq` | Articles, photos and videos, questions |
+| `/` | Home |
+| `/about-us/`, `/samarthguru-siddharth-aulia/` | About the organisation and the Master |
+| `/samarthguru-sahaj-yoga/` | The 28-level ladder (Gyan / Bhakti tabs) |
+| `/siddharth-dhyan-yoga/`, `/siddharth-yogapeeth/`, `/program-families/` | Program pages |
+| `/health-healing/`, `/lifestyle-wisdom/`, `/relationship-and-parenting/`, `/learning-training/` | The four program families |
+| `/upcoming-program/`, `/upcoming-program/[slug]/` | All scheduled programmes and each programme's detail page |
+| `/offline-programs/`, `/online-meditation-programs/` | Residential and online programmes |
+| `/calendar/`, `/centres/`, `/wisdom/`, `/gallery/` | Calendar, Dhyan Kendra finder, articles, photos and videos |
+| `/ashrams/`, `/contact/` | The three Dhams, and the enquiry form |
+| `/books-catalog/`, `/books-catalog/[slug]/` | Books with an order form |
+| `/frequently-asked-questions/`, `/privacy-policy/`, `/terms-conditions/` | FAQ and legal pages |
+
+Each page has the old site's title and meta description, a canonical URL, Open Graph tags, and is listed in `/sitemap.xml`; `/robots.txt` points to it. The domain used in these comes from `NEXT_PUBLIC_SITE_URL` (default `https://samarthgurudhara.org`).
+
+### Old URLs with no page of their own
+
+`src/lib/legacy-urls.ts` lists them and `next.config.ts` turns them into permanent (308) redirects:
+
+- Old pages with a close match go there (for example `/about-samarthguru-dhara/` → `/about-us/`, `/faq/` → `/frequently-asked-questions/`).
+- Blog posts, `/blog/`, `/festival-significance/…`, `/spiritual-gurus/…` and `/category/…` go to `/wisdom/`; donation, volunteer, payment and thank-you pages go to `/contact/` or `/`.
+
+To keep the old articles live instead, run WordPress on another host and set `LEGACY_ORIGIN` (for example `https://blog-origin.samarthgurudhara.org`). Any path this app doesn't serve is then proxied to that host at the same URL instead of redirected. Doing the same split in your reverse proxy also works.
 
 Old hash links such as `/#about-us` or `/#programs/<slug>` are redirected to the new paths.
 

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -26,6 +28,7 @@ import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
 
 export const revalidate = 900;
+export const metadata: Metadata = pageMeta("/");
 
 const isDhyan = (p: Program) => /siddh?arth\s+dhyan\s+yog/i.test(p.title);
 
@@ -75,7 +78,7 @@ export default async function HomePage() {
             his own inner experience — so that every seeker who practises them comes to the same experience.
           </p>
           <Link
-            href="/siddharth-dhyan-yoga"
+            href="/siddharth-dhyan-yoga/"
             className="rise mb-3 inline-flex items-center gap-2 rounded-full border border-leaf/70 bg-night/60 px-4 py-2 font-head font-bold !text-white no-underline backdrop-blur hover:bg-night"
           >
             <ArrowUpRight size={16} /> Start here: Siddharth Dhyan Yoga
@@ -89,14 +92,14 @@ export default async function HomePage() {
           <div className="rise flex w-full flex-wrap items-center justify-end gap-6">
             <div className="flex flex-col items-end gap-2">
               <a
-                href={nextDhyan ? nextDhyan.booking_url : "/programs"}
+                href={nextDhyan ? nextDhyan.booking_url : "/upcoming-program/"}
                 target={nextDhyan ? "_blank" : undefined}
                 rel="noopener"
                 className="btn btn-leaf"
               >
                 Register for this programme <ArrowUpRight size={18} />
               </a>
-              <Link href="/programs" className="text-sm !text-white underline underline-offset-4">
+              <Link href="/upcoming-program/" className="text-sm !text-white underline underline-offset-4">
                 Explore all programmes
               </Link>
             </div>
@@ -140,7 +143,7 @@ export default async function HomePage() {
                   </div>
                 ))}
               </div>
-              <Link href="/sahaj-yoga" className="btn btn-sun">
+              <Link href="/samarthguru-sahaj-yoga/" className="btn btn-sun">
                 Discover the Sahaj Yoga path <ArrowRight size={18} />
               </Link>
             </div>
@@ -194,22 +197,22 @@ export default async function HomePage() {
                 t: "Start with Siddharth Dhyan Yoga",
                 d: "Level 1 of Sahaj Yoga and the free entry program: 3 days at the ashram or 6 days online. No experience needed.",
                 dates: true,
-                href: "/siddharth-dhyan-yoga",
+                href: "/siddharth-dhyan-yoga/",
               },
               {
                 t: "Continue on the Gyan Yoga levels 1–14",
                 d: "Level by level through sound, light, elixir and word to Adwait, Kaivalya and Nirvaan, each with its Essential Pragya wisdom program alongside it.",
-                href: "/sahaj-yoga",
+                href: "/samarthguru-sahaj-yoga/",
               },
               {
                 t: "Deepen through the Bhakti Yoga levels 15–28",
                 d: "Open after all 14 Gyan Yoga levels are complete: Sumiran deepens into Pad, and Pad into Charaiveti.",
-                href: "/sahaj-yoga?tab=bhakti",
+                href: "/samarthguru-sahaj-yoga/?tab=bhakti",
               },
               {
                 t: "Live it daily through Sumiran and your Dhyan Kendra",
                 d: "Carry the practice into every hour through Sumiran, and sit with other seekers at the Dhyan Kendra near you.",
-                href: "/centres",
+                href: "/centres/",
               },
             ].map((s, i) => (
               <li key={s.t} className="grid gap-5 rounded-lg bg-white p-6 shadow-soft sm:grid-cols-[64px_1fr]">
@@ -226,7 +229,7 @@ export default async function HomePage() {
                       {dhyan.slice(0, 3).map((p) => (
                         <li key={p.code} className="flex items-center gap-2">
                           <CalendarDays size={16} className="text-forest" />
-                          <Link href={`/programs/${p.slug}`}>
+                          <Link href={`/upcoming-program/${p.slug}/`}>
                             {dateRange(p.start_date, p.end_date)} · {p.mode}
                           </Link>
                         </li>
@@ -234,7 +237,7 @@ export default async function HomePage() {
                     </ul>
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-4">
-                    <Link href={i === 0 && nextDhyan ? `/programs/${nextDhyan.slug}` : "/programs"} className="btn btn-leaf btn-sm">
+                    <Link href={i === 0 && nextDhyan ? `/upcoming-program/${nextDhyan.slug}/` : "/upcoming-program/"} className="btn btn-leaf btn-sm">
                       Register <ArrowRight size={16} />
                     </Link>
                     <a href={waLink(`Namaste, I would like to know more about: ${s.t}`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-head text-sm font-semibold">
@@ -261,14 +264,14 @@ export default async function HomePage() {
             title="Upcoming programmes"
             lead={soon.length >= 3 ? "Starting in the next 7 days." : "The next programmes on the calendar."}
             action={
-              <Link href="/programs" className="btn btn-ghost">
+              <Link href="/upcoming-program/" className="btn btn-ghost">
                 See all programs <ArrowRight size={18} />
               </Link>
             }
           />
           <HomePrograms programs={upcoming} today={today} />
           <div className="mt-10 text-center">
-            <Link href="/calendar" className="btn btn-forest">
+            <Link href="/calendar/" className="btn btn-forest">
               <CalendarDays size={18} /> See full calendar
             </Link>
           </div>
@@ -286,10 +289,10 @@ export default async function HomePage() {
           />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { img: PHOTOS.dhyanOutdoor, t: "Advanced Meditation", d: "Explore deeper layers of your consciousness with advanced practices.", cta: "Explore advanced meditation programmes", href: "/sahaj-yoga" },
-              { img: PHOTOS.healthGarden, t: "Holistic Health Programs", d: "Transform your physical, mental and emotional health through Ayurveda, Mudra healing, nature healing and more.", cta: "Explore health & healing programmes", href: "/program-families?family=health" },
-              { img: PHOTOS.corporateWellness, t: "Corporate Wellness Programs", d: "Reduce stress and increase clarity and productivity at work.", cta: "Explore corporate wellness programmes", href: "/program-families#corporate" },
-              { img: PHOTOS.motherChild, t: "Relationship & Parenting", d: "Build nurturing, compassionate family and personal bonds.", cta: "Explore family & parenting programmes", href: "/program-families?family=family" },
+              { img: PHOTOS.dhyanOutdoor, t: "Advanced Meditation", d: "Explore deeper layers of your consciousness with advanced practices.", cta: "Explore advanced meditation programmes", href: "/samarthguru-sahaj-yoga/" },
+              { img: PHOTOS.healthGarden, t: "Holistic Health Programs", d: "Transform your physical, mental and emotional health through Ayurveda, Mudra healing, nature healing and more.", cta: "Explore health & healing programmes", href: "/health-healing/" },
+              { img: PHOTOS.corporateWellness, t: "Corporate Wellness Programs", d: "Reduce stress and increase clarity and productivity at work.", cta: "Explore corporate wellness programmes", href: "/program-families/#corporate" },
+              { img: PHOTOS.motherChild, t: "Relationship & Parenting", d: "Build nurturing, compassionate family and personal bonds.", cta: "Explore family & parenting programmes", href: "/relationship-and-parenting/" },
             ].map((c) => (
               <Link key={c.t} href={c.href} className="card card-link no-underline">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -332,10 +335,10 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/samarthguru" className="btn btn-forest">
+              <Link href="/samarthguru-siddharth-aulia/" className="btn btn-forest">
                 His journey
               </Link>
-              <Link href="/siddharth-dhyan-yoga" className="btn btn-ghost">
+              <Link href="/siddharth-dhyan-yoga/" className="btn btn-ghost">
                 Learn with him
               </Link>
             </div>
@@ -350,7 +353,7 @@ export default async function HomePage() {
             eyebrow="Seekers' stories"
             title="What changed, in their own words"
             action={
-              <Link href="/gallery#stories" className="btn btn-ghost">
+              <Link href="/gallery/#stories" className="btn btn-ghost">
                 See all stories <ArrowRight size={18} />
               </Link>
             }
@@ -379,7 +382,7 @@ export default async function HomePage() {
             title="The ashram and the centres"
             lead="Three residential ashrams — Murthal, Karma and Madhopur — and a Dhyan Kendra in towns across India and abroad, where seekers meet for meditation and satsang."
             action={
-              <Link href="/ashrams" className="btn btn-ghost">
+              <Link href="/ashrams/" className="btn btn-ghost">
                 Our ashrams <ArrowRight size={18} />
               </Link>
             }
@@ -401,7 +404,7 @@ export default async function HomePage() {
                   </div>
                 </div>
               ))}
-              <Link href="/centres" className="btn btn-forest w-fit">
+              <Link href="/centres/" className="btn btn-forest w-fit">
                 All centres <ArrowRight size={18} />
               </Link>
             </div>
@@ -420,7 +423,7 @@ export default async function HomePage() {
             eyebrow="Wisdom you can hold"
             title="Books by Samarthguru"
             action={
-              <Link href="/books" className="btn btn-sun">
+              <Link href="/books-catalog/" className="btn btn-sun">
                 <BookOpen size={18} /> Our books
               </Link>
             }
@@ -443,7 +446,7 @@ export default async function HomePage() {
           />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {JOURNEY_ARTICLES.map(([slug, title, date]) => (
-              <a key={slug} href={articleUrl(slug)} target="_blank" rel="noopener" className="card card-link no-underline">
+              <a key={slug} href={articleUrl(slug)} className="card card-link no-underline">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={articleImage(slug)} alt="" loading="lazy" className="aspect-[342/252] w-full object-cover" />
                 <div className="flex flex-1 flex-col gap-2 p-5">
@@ -457,7 +460,7 @@ export default async function HomePage() {
             ))}
           </div>
           <div className="mt-10 text-center">
-            <Link href="/wisdom" className="btn btn-ghost">
+            <Link href="/wisdom/" className="btn btn-ghost">
               All articles
             </Link>
           </div>
@@ -474,7 +477,7 @@ export default async function HomePage() {
           <h2 className="h1 mb-4 max-w-2xl !text-white">Your first step is a breath.</h2>
           <p className="mb-8 max-w-xl text-lg text-white/85">Join a program at the ashram or from home. Our team will guide you from there.</p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/programs" className="btn btn-forest">
+            <Link href="/upcoming-program/" className="btn btn-forest">
               Register now
             </Link>
             <a href={waLink()} target="_blank" rel="noopener" className="btn btn-ghost-light">

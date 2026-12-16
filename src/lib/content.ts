@@ -4,7 +4,7 @@ import { media, PHOTOS } from "./site";
 export type PathLevel = { n: number; name: string; en?: string; pragya?: string; href?: string };
 
 export const PATH_LEVELS: PathLevel[] = [
-  { n: 1, name: "Siddharth Dhyan Yoga", href: "/siddharth-dhyan-yoga" },
+  { n: 1, name: "Siddharth Dhyan Yoga", href: "/siddharth-dhyan-yoga/" },
   { n: 2, name: "Surati Yoga", en: "Divine Sound" },
   { n: 3, name: "Nirati Yoga", en: "Divine Light" },
   { n: 4, name: "Amrit Yoga", en: "Divine Elixir", pragya: "Prem Pragya" },
@@ -162,8 +162,7 @@ export const GALLERY_PHOTOS: [string, string][] = [
   [media("sg2-img-3499-11zon-1-scaled-aeab55cd1a.jpg"), "The sangha together at Murthal Mahotsav"],
 ];
 
-const BLOG = "https://samarthgurudhara.org";
-export const articleUrl = (slug: string) => `${BLOG}/${slug}/`;
+export const articleUrl = (slug: string) => `/${slug}/`;
 
 const ARTICLE_IMAGES: Record<string, string> = {
   "transcendental-meditation": media("transcendental-meditation-342x252-8d3073f332.jpg"),

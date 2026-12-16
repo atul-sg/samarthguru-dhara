@@ -5,7 +5,7 @@ import { slugify, rupees } from "@/lib/format";
 export const bookSlug = (b: Book) => `${slugify(b.title)}-${slugify(b.code)}`;
 
 export default function BookCard({ book }: { book: Book }) {
-  const href = `/books/${bookSlug(book)}`;
+  const href = `/books-catalog/${bookSlug(book)}/`;
   return (
     <article className="card card-link h-full">
       <Link href={href} className="block bg-mist p-4">

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { PageHead, Section } from "@/components/ui";
 import CalendarView from "@/components/programs/CalendarView";
 import { getUpcoming } from "@/lib/cal";
 
-export const metadata: Metadata = { title: "Program calendar" };
+export const metadata: Metadata = pageMeta("/calendar/");
 export const revalidate = 900;
 
 export default async function CalendarPage() {

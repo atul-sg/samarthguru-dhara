@@ -16,7 +16,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const b = find((await params).slug);
-  return { title: b ? b.title : "Book", description: b?.blurb };
+  if (!b) return { title: "Book" };
+  return { title: `${b.title} by Samarthguru Siddharth Aulia`, description: b.blurb, alternates: { canonical: `/books-catalog/${bookSlug(b)}/` }, openGraph: { images: [b.cover] } };
 }
 
 export default async function BookPage({ params }: Props) {
@@ -26,7 +27,7 @@ export default async function BookPage({ params }: Props) {
   return (
     <>
       <Section>
-        <Crumbs items={[{ label: "Books", href: "/books" }, { label: book.title }]} />
+        <Crumbs items={[{ label: "Books", href: "/books-catalog/" }, { label: book.title }]} />
         <div className="grid items-start gap-10 md:grid-cols-[300px_1fr] lg:grid-cols-[320px_1fr_340px]">
           <div className="rounded-lg bg-mist p-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}

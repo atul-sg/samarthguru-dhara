@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
+import FamiliesView from "@/components/FamiliesView";
+
+export const metadata: Metadata = pageMeta("/lifestyle-wisdom/");
+
+export default function Page() {
+  return <FamiliesView initial="wisdom" crumb="Lifestyle & wisdom" />;
+}

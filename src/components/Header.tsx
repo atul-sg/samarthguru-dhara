@@ -68,14 +68,14 @@ export default function Header() {
                   </div>
                 </div>
               ) : (
-                <Link key={item.label} href={item.href} className={`nav-link ${isActive(item.href) && item.href !== "/ashrams#contact" ? "active" : ""}`}>
+                <Link key={item.label} href={item.href} className={`nav-link ${isActive(item.href) ? "active" : ""}`}>
                   {item.label}
                 </Link>
               ),
             )}
           </nav>
           <div className="flex items-center gap-3">
-            <Link href="/programs" className="btn btn-sun hidden sm:inline-flex">
+            <Link href="/upcoming-program/" className="btn btn-sun hidden sm:inline-flex">
               Register
             </Link>
             <button
@@ -130,7 +130,7 @@ export default function Header() {
           ))}
         </nav>
         <div className="wrap grid gap-3 border-t border-line py-5">
-          <Link href="/programs" className="btn btn-sun w-full">
+          <Link href="/upcoming-program/" className="btn btn-sun w-full">
             Register
           </Link>
           <div className="flex flex-wrap justify-center gap-5 text-sm">

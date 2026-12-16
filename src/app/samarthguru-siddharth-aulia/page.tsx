@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Crumbs, Eyebrow } from "@/components/ui";
 import { PHOTOS } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Samarthguru Siddharth Aulia" };
+export const metadata: Metadata = pageMeta("/samarthguru-siddharth-aulia/");
 
 const TIMELINE = [
   ["1980", "Initiated by Osho as Swami Anand Siddharth; meets Sufi Baba Shah Qalandar of Giridih, who later names him his successor with the title ‘Aulia’."],
@@ -64,7 +65,7 @@ export default function GuruPage() {
               “The most beautiful place is inside you — your soul, your real self. Don’t you want to experience that?”
               <footer className="mt-3 font-body text-base not-italic text-white/70">Samarthguru Siddharth Aulia</footer>
             </blockquote>
-            <Link href="/siddharth-dhyan-yoga" className="btn btn-sun mt-8">
+            <Link href="/siddharth-dhyan-yoga/" className="btn btn-sun mt-8">
               Begin with Dhyan Yoga <ArrowRight size={18} />
             </Link>
           </div>

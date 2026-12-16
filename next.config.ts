@@ -1,15 +1,36 @@
 import type { NextConfig } from "next";
+import { LEGACY_PAGES, LEGACY_POSTS, PAGE_REDIRECTS } from "./src/lib/legacy-urls";
+
+/** The old WordPress site, kept running somewhere private, e.g. https://old.samarthgurudhara.org */
+const LEGACY_ORIGIN = (process.env.LEGACY_ORIGIN || "").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   output: "standalone",
   images: { unoptimized: true },
-  // Old hash-style addresses (#about-us) are handled client-side; these keep the friendly aliases.
+  // The old site used trailing slashes (/about-us/); keeping them keeps every URL identical.
+  trailingSlash: true,
   async redirects() {
-    return [
-      { source: "/contact", destination: "/ashrams", permanent: true },
-      { source: "/dhyan-kendras", destination: "/centres", permanent: true },
-      { source: "/sahaj-yoga-path", destination: "/sahaj-yoga", permanent: true },
-    ];
+    const r = PAGE_REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true }));
+    if (!LEGACY_ORIGIN) {
+      r.push(...LEGACY_PAGES.map(([source, destination]) => ({ source, destination, permanent: true })));
+      r.push(...LEGACY_POSTS.map((slug) => ({ source: `/${slug}/`, destination: "/wisdom/", permanent: true })));
+    }
+    return r;
+  },
+  async rewrites() {
+    if (!LEGACY_ORIGIN) return [];
+    // Anything this app has no page for (blog posts, festival and saint articles, WordPress
+    // assets, thank-you pages) is fetched from the old site under the same URL.
+    // Note: the old site must answer for these URLs without redirecting to its own host name.
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [
+        // pages keep their trailing slash; files (css, js, images) do not
+        { source: "/:path((?!.*\\.[a-zA-Z0-9]+$).+)", destination: `${LEGACY_ORIGIN}/:path/` },
+        { source: "/:path*", destination: `${LEGACY_ORIGIN}/:path*` },
+      ],
+    };
   },
 };
 

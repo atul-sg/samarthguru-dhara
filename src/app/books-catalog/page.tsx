@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { PageHead, Section } from "@/components/ui";
 import BookCard from "@/components/BookCard";
 import { BOOKS } from "@/lib/content";
 import { PHOTOS } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Books by Samarthguru" };
+export const metadata: Metadata = pageMeta("/books-catalog/");
 
 export default function BooksPage() {
   return (

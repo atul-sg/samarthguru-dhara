@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, Home, MonitorPlay } from "lucide-react";
 import { CtaStrip, Eyebrow, FaqList, PageHead, Section, SectionHead, Ticks } from "@/components/ui";
@@ -8,7 +9,7 @@ import { dateRange } from "@/lib/format";
 import { programImage } from "@/lib/program-images";
 import { PHOTOS } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Siddharth Dhyan Yoga" };
+export const metadata: Metadata = pageMeta("/siddharth-dhyan-yoga/");
 export const revalidate = 900;
 
 export default async function DhyanPage() {
@@ -17,7 +18,7 @@ export default async function DhyanPage() {
   return (
     <>
       <PageHead
-        crumbs={[{ label: "Programs", href: "/programs" }, { label: "Siddharth Dhyan Yoga" }]}
+        crumbs={[{ label: "Programs", href: "/upcoming-program/" }, { label: "Siddharth Dhyan Yoga" }]}
         eyebrow="Level 1 of the Sahaj Yoga path"
         title="Siddharth Dhyan Yoga"
         lead="The first step, and the one that changes the most. In three days you learn to meditate properly — and the stress, the strain in your relationships and the dullness you have been carrying begin to loosen their hold."
@@ -97,7 +98,7 @@ export default async function DhyanPage() {
         {dates.length ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {dates.map((p) => (
-              <Link key={p.code} href={`/programs/${p.slug}`} className="card card-link flex-row items-center gap-4 p-4 no-underline">
+              <Link key={p.code} href={`/upcoming-program/${p.slug}/`} className="card card-link flex-row items-center gap-4 p-4 no-underline">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={programImage(p.title, p.program_id)} alt="" className="h-20 w-20 shrink-0 rounded-sm object-cover" />
                 <div className="min-w-0">
@@ -119,7 +120,7 @@ export default async function DhyanPage() {
         <div className="mx-auto max-w-3xl">
           <SectionHead eyebrow="Before you ask" title="Questions seekers ask" />
           <FaqList items={DHYAN_FAQ} />
-          <Link href="/sahaj-yoga" className="btn btn-ghost mt-8">
+          <Link href="/samarthguru-sahaj-yoga/" className="btn btn-ghost mt-8">
             See all 28 levels <ArrowRight size={18} />
           </Link>
         </div>

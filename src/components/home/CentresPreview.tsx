@@ -48,7 +48,7 @@ export default function CentresPreview({ kendras }: { kendras: Kendra[] }) {
       </ul>
       <p className="mt-4 text-sm text-muted">
         Showing {Math.min(8, list.length)} of {list.length}.{" "}
-        <Link href={`/centres${q ? `?q=${encodeURIComponent(q)}` : ""}`} className="font-semibold">
+        <Link href={`/centres/${q ? `?q=${encodeURIComponent(q)}` : ""}`} className="font-semibold">
           See all Dhyan Kendras
         </Link>
       </p>

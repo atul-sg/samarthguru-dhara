@@ -3,8 +3,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 /** Simple accessible tabs; the initial tab can come from ?tab= or ?family= in the address. */
-export default function Tabs({ tabs, param = "tab" }: { tabs: { key: string; label: string; content: ReactNode }[]; param?: string }) {
-  const [active, setActive] = useState(tabs[0]?.key);
+export default function Tabs({
+  tabs,
+  param = "tab",
+  initial,
+}: {
+  tabs: { key: string; label: string; content: ReactNode }[];
+  param?: string;
+  initial?: string;
+}) {
+  const [active, setActive] = useState(initial && tabs.some((t) => t.key === initial) ? initial : tabs[0]?.key);
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get(param);
     if (want && tabs.some((t) => t.key === want)) setActive(want);

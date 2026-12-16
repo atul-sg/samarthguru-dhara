@@ -11,7 +11,7 @@ export default function NotFound() {
           <Link href="/" className="btn btn-forest">
             Go home
           </Link>
-          <Link href="/programs" className="btn btn-ghost">
+          <Link href="/upcoming-program/" className="btn btn-ghost">
             See all programs
           </Link>
         </div>

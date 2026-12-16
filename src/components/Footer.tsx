@@ -63,7 +63,7 @@ export default function Footer({ kendras = 244 }: { kendras?: number }) {
                 </a>
               </li>
             </ul>
-            <Link href="/ashrams" className="mt-3 inline-block font-head font-semibold !text-sun">
+            <Link href="/ashrams/" className="mt-3 inline-block font-head font-semibold !text-sun">
               Our ashrams →
             </Link>
           </div>
@@ -98,12 +98,12 @@ export default function Footer({ kendras = 244 }: { kendras?: number }) {
         <div className="wrap flex flex-wrap items-center justify-between gap-3 py-5 text-sm">
           <p>© {new Date().getFullYear()} Samarthguru Dhara. All rights reserved.</p>
           <div className="flex flex-wrap gap-5">
-            <a href="https://samarthgurudhara.org/privacy-policy/" target="_blank" rel="noopener">
+            <Link href="/privacy-policy/">
               Privacy Policy
-            </a>
-            <a href="https://samarthgurudhara.org/terms-conditions/" target="_blank" rel="noopener">
+            </Link>
+            <Link href="/terms-conditions/">
               Terms &amp; Conditions
-            </a>
+            </Link>
           </div>
           <p className="serif text-base text-sun">Gyan · Bhakti · Karma · Sahaj Yoga</p>
         </div>

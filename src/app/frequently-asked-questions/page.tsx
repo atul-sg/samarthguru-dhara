@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { CtaStrip, FaqList, PageHead, Section, SectionHead } from "@/components/ui";
 import { FAQ_ASHRAMS, FAQ_GENERAL } from "@/lib/content";
 
-export const metadata: Metadata = { title: "Frequently asked questions" };
+export const metadata: Metadata = pageMeta("/frequently-asked-questions/");
 
 export default function FaqPage() {
   const jsonLd = {

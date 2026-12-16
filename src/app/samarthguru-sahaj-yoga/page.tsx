@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { Band, CtaStrip, Eyebrow, PageHead, Section } from "@/components/ui";
@@ -10,7 +11,7 @@ import { dateRange } from "@/lib/format";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS } from "@/lib/site";
 
-export const metadata: Metadata = { title: "The Sahaj Yoga path" };
+export const metadata: Metadata = pageMeta("/samarthguru-sahaj-yoga/");
 export const revalidate = 900;
 
 /** "Ananda Yoga", "Anand Yoga" and "Siddharth Dhyan yoga" all compare the same. */
@@ -72,7 +73,7 @@ function Rung({ lv, info, next }: { lv: PathLevel; info?: ProgramInfo; next?: Pr
               {next.mode !== "Online" && ` · ${next.venue}`}
             </span>
             <span className="ml-auto flex gap-2">
-              <Link href={`/programs/${next.slug}`} className="btn btn-ghost btn-sm">
+              <Link href={`/upcoming-program/${next.slug}/`} className="btn btn-ghost btn-sm">
                 Full details
               </Link>
               <a href={next.booking_url} target="_blank" rel="noopener" className="btn btn-leaf btn-sm">
@@ -154,10 +155,10 @@ export default async function PathPage() {
         <h2 className="h2 mb-4">Level 1: Siddharth Dhyan Yoga</h2>
         <p className="mb-7 text-lg text-white/85">No experience needed. Three days at an ashram, or six days online, and the ladder begins.</p>
         <div className="flex flex-wrap gap-3">
-          <Link href="/siddharth-dhyan-yoga" className="btn btn-sun">
+          <Link href="/siddharth-dhyan-yoga/" className="btn btn-sun">
             About Siddharth Dhyan Yoga <ArrowRight size={18} />
           </Link>
-          <Link href="/programs" className="btn btn-ghost-light">
+          <Link href="/upcoming-program/" className="btn btn-ghost-light">
             Register for a program
           </Link>
         </div>
