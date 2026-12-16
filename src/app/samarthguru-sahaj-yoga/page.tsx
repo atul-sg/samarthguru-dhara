@@ -10,7 +10,8 @@ import { getProgramCatalogue, getUpcoming, type Program, type ProgramInfo } from
 import { dateRange } from "@/lib/format";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS } from "@/lib/site";
-import { registerLink } from "@/lib/register";
+import RegisterButton from "@/components/RegisterButton";
+import { toRegisterProgram } from "@/lib/register";
 
 export const metadata: Metadata = pageMeta("/samarthguru-sahaj-yoga/");
 export const revalidate = 900;
@@ -77,9 +78,9 @@ function Rung({ lv, info, next }: { lv: PathLevel; info?: ProgramInfo; next?: Pr
               <Link href={`/upcoming-program/${next.slug}/`} className="btn btn-ghost btn-sm">
                 Full details
               </Link>
-              <a href={registerLink(next).href} target="_blank" rel="noopener" className="btn btn-leaf btn-sm">
-                {registerLink(next).label} <ArrowUpRight size={15} />
-              </a>
+              <RegisterButton program={toRegisterProgram(next)} className="btn btn-leaf btn-sm">
+                Register <ArrowUpRight size={15} />
+              </RegisterButton>
             </span>
           </div>
         )}

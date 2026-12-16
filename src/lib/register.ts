@@ -21,3 +21,17 @@ export function registerLink(p: Pick<Program, "title" | "start_date" | "end_date
     online: false,
   };
 }
+
+/** The program fields the register popup needs (kept small, since they are sent to the browser). */
+export type RegisterProgram = Pick<Program, "code" | "title" | "start_date" | "end_date" | "venue" | "venue_phone" | "mode" | "booking_url">;
+
+export const toRegisterProgram = (p: RegisterProgram): RegisterProgram => ({
+  code: p.code,
+  title: p.title,
+  start_date: p.start_date,
+  end_date: p.end_date,
+  venue: p.venue,
+  venue_phone: p.venue_phone,
+  mode: p.mode,
+  booking_url: p.booking_url,
+});

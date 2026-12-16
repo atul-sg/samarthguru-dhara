@@ -12,6 +12,8 @@ import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS, waLink } from "@/lib/site";
 import { SITE_URL, ldJson, snippet } from "@/lib/seo";
 import { registerLink } from "@/lib/register";
+import RegisterButton from "@/components/RegisterButton";
+import { toRegisterProgram } from "@/lib/register";
 
 export const revalidate = 900;
 
@@ -207,9 +209,9 @@ export default async function ProgramPage({ params }: Props) {
                   <MapPin size={16} className="text-forest" /> {p.venue}
                 </li>
               </ul>
-              <a href={reg.href} target="_blank" rel="noopener" className="btn btn-leaf w-full">
-                {reg.online ? <>Register <ArrowUpRight size={18} /></> : <><WhatsappIcon /> {reg.label}</>}
-              </a>
+              <RegisterButton program={toRegisterProgram(p)} className="btn btn-leaf w-full">
+                Register <ArrowUpRight size={18} />
+              </RegisterButton>
               <a href={ask} target="_blank" rel="noopener" className="btn btn-ghost mt-3 w-full">
                 <WhatsappIcon /> Ask a question
               </a>
@@ -220,14 +222,12 @@ export default async function ProgramPage({ params }: Props) {
                   </>
                 ) : (
                   <>
-                    Residential programs are registered with the ashram team
+                    Send your details and the ashram team will call to confirm your place
                     {p.venue_phone ? (
                       <>
-                        {" "}on WhatsApp or by phone at <a href={`tel:${p.venue_phone}`}>{p.venue_phone}</a>
+                        {" "}(or call <a href={`tel:${p.venue_phone}`}>{p.venue_phone}</a>)
                       </>
-                    ) : (
-                      " on WhatsApp"
-                    )}
+                    ) : null}
                     .
                   </>
                 )}
@@ -254,9 +254,9 @@ export default async function ProgramPage({ params }: Props) {
         <span className="text-sm">
           <Fee text={p.fee_text} />
         </span>
-        <a href={reg.href} target="_blank" rel="noopener" className="btn btn-leaf btn-sm">
-          {reg.label}
-        </a>
+        <RegisterButton program={toRegisterProgram(p)} className="btn btn-leaf btn-sm">
+          Register
+        </RegisterButton>
       </div>
     </>
   );

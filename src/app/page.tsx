@@ -26,7 +26,8 @@ import YouTube from "@/components/YouTube";
 import HomePrograms from "@/components/home/HomePrograms";
 import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
-import { registerLink } from "@/lib/register";
+import RegisterButton from "@/components/RegisterButton";
+import { toRegisterProgram } from "@/lib/register";
 
 export const revalidate = 900;
 export const metadata: Metadata = pageMeta("/");
@@ -92,14 +93,15 @@ export default async function HomePage() {
           )}
           <div className="rise flex w-full flex-wrap items-center justify-end gap-6">
             <div className="flex flex-col items-end gap-2">
-              <a
-                href={nextDhyan ? registerLink(nextDhyan).href : "/upcoming-program/"}
-                target={nextDhyan ? "_blank" : undefined}
-                rel="noopener"
-                className="btn btn-leaf"
-              >
-                Register for this programme <ArrowUpRight size={18} />
-              </a>
+              {nextDhyan ? (
+                <RegisterButton program={toRegisterProgram(nextDhyan)} className="btn btn-leaf">
+                  Register for this programme <ArrowUpRight size={18} />
+                </RegisterButton>
+              ) : (
+                <Link href="/upcoming-program/" className="btn btn-leaf">
+                  Register for this programme <ArrowUpRight size={18} />
+                </Link>
+              )}
               <Link href="/upcoming-program/" className="text-sm !text-white underline underline-offset-4">
                 Explore all programmes
               </Link>

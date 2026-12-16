@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getAnnouncement } from "@/lib/cal";
 import { dateRange } from "@/lib/format";
-import { registerLink } from "@/lib/register";
+import RegisterButton from "@/components/RegisterButton";
+import { toRegisterProgram } from "@/lib/register";
 
 /** The yellow bar at the very top: the next programme starting, with a register button. */
 export default async function Announcement() {
@@ -16,9 +17,9 @@ export default async function Announcement() {
               <b className="font-head">{next.program.title}</b> · {dateRange(next.program.start_date, next.program.end_date)} ·{" "}
               {next.program.mode === "Online" ? "Online" : next.program.venue}
             </span>
-            <a href={registerLink(next.program).href} target="_blank" rel="noopener" className="btn btn-forest btn-sm !min-h-[30px] !py-1">
+            <RegisterButton program={toRegisterProgram(next.program)} className="btn btn-forest btn-sm !min-h-[30px] !py-1">
               Register now!
-            </a>
+            </RegisterButton>
           </>
         ) : (
           <>
