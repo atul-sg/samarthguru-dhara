@@ -3,9 +3,8 @@
  * the same path in this site, and where it now goes. Redirects are permanent (301/308) so search
  * engines move their ranking to the new address.
  *
- * Blog posts, festival and saint articles and their listings are imported into this site
- * (scripts/import-wordpress.mjs) and served at their old URLs; the redirects below only apply to
- * whatever has not been imported. Thank-you / payment pages of the old WordPress site are not rebuilt. If LEGACY_ORIGIN is set, those paths are served from the old site
+ * Blog posts, festival and saint articles, and thank-you / payment pages of the old WordPress site
+ * are not rebuilt here. If LEGACY_ORIGIN is set, those paths are served from the old site
  * unchanged (same URL, no redirect). If it is not set, they redirect to the closest page here.
  */
 
