@@ -3,6 +3,8 @@ import { pageMeta } from "@/lib/seo";
 import { ArrowUpRight, BookOpen, CalendarHeart, Users } from "lucide-react";
 import { CtaStrip, PageHead, Section, SectionHead } from "@/components/ui";
 import { ARTICLES, articleImage, articleUrl } from "@/lib/content";
+import { POSTS } from "@/lib/articles";
+import { ArticleGrid } from "@/components/articles/ArticleCard";
 
 export const metadata: Metadata = pageMeta("/wisdom/");
 
@@ -39,6 +41,9 @@ export default function WisdomPage() {
       </Section>
       <Section tone="cream">
         <SectionHead eyebrow="From the blog" title="Latest articles" />
+        {POSTS.length > 0 ? (
+          <ArticleGrid items={POSTS.slice(0, 9)} />
+        ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {ARTICLES.map(([slug, title]) => (
             <a key={slug} href={articleUrl(slug)} className="card card-link no-underline">
@@ -51,6 +56,7 @@ export default function WisdomPage() {
             </a>
           ))}
         </div>
+        )}
         <CtaStrip ask="Ask a question on WhatsApp" />
       </Section>
     </>

@@ -45,14 +45,34 @@ Every page uses the same path as the live WordPress site, with a trailing slash,
 
 Each page has the old site's title and meta description, a canonical URL, Open Graph tags, and is listed in `/sitemap.xml`; `/robots.txt` points to it. The domain used in these comes from `NEXT_PUBLIC_SITE_URL` (default `https://samarthgurudhara.org`).
 
+### Articles from the old WordPress site
+
+The blog posts, festival articles, spiritual-guru biographies, their category pages and every image they use are copied into this project, so they keep their URLs after WordPress is switched off:
+
+```bash
+npm run import:wp          # reads https://samarthgurudhara.org/wp-json, needs internet
+git add src/content/wp public/wp-content && git commit -m "Import WordPress articles"
+```
+
+This writes `src/content/wp/*.json` and `public/wp-content/uploads/…` (same image paths as WordPress). Run it again any time before WordPress is retired to pick up new or edited articles. Pages:
+
+| Path | Page |
+| --- | --- |
+| `/<post-slug>/` | Blog post, at the site root like on WordPress |
+| `/blog/`, `/category/<slug>/` | All posts, and posts by category |
+| `/festival-significance/`, `/festival-significance/<slug>/` | Festival articles |
+| `/spiritual-gurus/`, `/spiritual-gurus/<slug>/` | Saint biographies |
+
+Each article keeps its Rank Math title and meta description, and gets a canonical URL, Open Graph article tags, Article JSON-LD and a sitemap entry. WordPress's `/page/2/` listing URLs and `/feed/` redirect to the listing.
+
 ### Old URLs with no page of their own
 
 `src/lib/legacy-urls.ts` lists them and `next.config.ts` turns them into permanent (308) redirects:
 
 - Old pages with a close match go there (for example `/about-samarthguru-dhara/` → `/about-us/`, `/faq/` → `/frequently-asked-questions/`).
-- Blog posts, `/blog/`, `/festival-significance/…`, `/spiritual-gurus/…` and `/category/…` go to `/wisdom/`; donation, volunteer, payment and thank-you pages go to `/contact/` or `/`.
+- Articles that haven't been imported go to `/wisdom/`; donation, volunteer, payment and thank-you pages go to `/contact/` or `/`.
 
-To keep the old articles live instead, run WordPress on another host and set `LEGACY_ORIGIN` (for example `https://blog-origin.samarthgurudhara.org`). Any path this app doesn't serve is then proxied to that host at the same URL instead of redirected. Doing the same split in your reverse proxy also works.
+If you'd rather keep WordPress running for some paths, run it on another host and set `LEGACY_ORIGIN` (for example `https://blog-origin.samarthgurudhara.org`). Any path this app doesn't serve is then proxied to that host at the same URL instead of redirected.
 
 Old hash links such as `/#about-us` or `/#programs/<slug>` are redirected to the new paths.
 
