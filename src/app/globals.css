@@ -1,26 +1,155 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-sun: #fec624;
+  --color-sun-soft: #feeab5;
+  --color-forest: #2d7a47;
+  --color-leaf: #16c73a;
+  --color-leaf-dark: #11a530;
+  --color-cream: #feeab5;
+  --color-cream-soft: #fff8e1;
+  --color-mist: #f3f3f3;
+  --color-ink: #212121;
+  --color-muted: #505050;
+  --color-line: #e8e8e8;
+  --color-night: #1f5c35;
+  --color-gold: #ffc107;
+
+  --font-head: var(--font-manrope), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+  --shadow-soft: 0 10px 30px rgba(33, 33, 33, 0.1), 0 2px 6px rgba(33, 33, 33, 0.06);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream-soft font-body text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-head font-bold text-ink;
+    line-height: 1.15;
+  }
+  a {
+    @apply text-forest;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1200px] px-6;
+  }
+  .section {
+    @apply relative py-16;
+  }
+  .eyebrow {
+    @apply mb-2.5 inline-flex items-center gap-3 font-serif text-[1.35rem] font-semibold italic leading-tight text-forest;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply h-px w-[34px] bg-gold;
+  }
+  .serif {
+    @apply font-serif font-medium italic tracking-[0.01em];
+  }
+  .h1 {
+    font-size: clamp(2.4rem, 5.6vw, 4.6rem);
+    letter-spacing: -0.02em;
+  }
+  .h2 {
+    @apply text-forest;
+    font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+    letter-spacing: -0.01em;
+  }
+  .lead {
+    @apply max-w-[640px] text-[1.15rem] text-muted;
+  }
+  .btn {
+    @apply inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-transparent px-6 py-2.5 font-head text-base font-bold no-underline transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-sm {
+    @apply min-h-[38px] px-4 py-1.5 text-[0.92rem];
+  }
+  .btn-leaf {
+    @apply bg-leaf text-white hover:bg-leaf-dark;
+  }
+  .btn-forest {
+    @apply bg-forest text-white hover:bg-night;
+  }
+  .btn-sun {
+    @apply bg-sun text-ink hover:bg-gold;
+  }
+  .btn-ghost {
+    @apply border-current bg-transparent text-forest hover:bg-forest hover:text-white;
+  }
+  .btn-ghost-light {
+    @apply border-white/70 bg-transparent text-white hover:bg-white hover:text-forest;
+  }
+  .card {
+    @apply flex flex-col overflow-hidden rounded-lg bg-white text-ink shadow-soft transition duration-300;
+  }
+  .card-link {
+    @apply hover:-translate-y-1 hover:shadow-xl;
+  }
+  .pill {
+    @apply inline-flex w-fit items-center gap-1.5 rounded-full bg-mist px-3 py-0.5 text-[0.78rem] font-bold capitalize text-muted;
+  }
+  .field label {
+    @apply mb-1.5 block font-head text-sm font-semibold text-ink;
+  }
+  .input {
+    @apply w-full rounded-sm border border-line bg-white px-3.5 py-2.5 text-base text-ink outline-none transition focus:border-forest focus:ring-2 focus:ring-forest/20;
+  }
+  .rich p {
+    @apply mb-3;
+  }
+  .rich ul,
+  .rich ol {
+    @apply mb-3 list-disc pl-6;
+  }
+  .rich img {
+    @apply h-auto max-w-full rounded-lg;
+  }
+}
+
+/* Gentle entrance for blocks as they scroll into view */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.7s ease both;
+}
+
+/* top-nav links with the gold underline */
+.nav-link {
+  @apply relative py-2 font-head text-[15px] font-medium whitespace-nowrap text-forest no-underline;
+}
+.nav-link::after {
+  content: "";
+  @apply absolute inset-x-0 bottom-0.5 h-0.5 origin-left scale-x-0 bg-gold transition-transform duration-300;
+}
+.nav-link:hover::after,
+.nav-link.active::after {
+  @apply scale-x-100;
+}
+.nav-link.active {
+  @apply font-bold;
 }

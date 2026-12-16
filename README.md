@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Samarthguru Dhara — Next.js website
 
-## Getting Started
+A rebuild of the Samarthguru Dhara site in **Next.js 15 (App Router), React 19, TypeScript and Tailwind CSS v4**, packaged to run in a Docker container.
 
-First, run the development server:
+## Run it in Docker
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env        # optional: change any setting
+docker compose up --build -d
+open http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Or without compose:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+docker build -t samarthguru-dhara .
+docker run -p 3000:3000 samarthguru-dhara
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Run it locally
 
-## Learn More
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm start
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Pages
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Path | Page |
+| --- | --- |
+| `/` | Home: hero, what is Sahaj Yoga, the method, four steps, upcoming programmes, tracks, the Master, stories, centres, books, blog |
+| `/about-us`, `/samarthguru` | About the organisation and Samarthguru Siddharth Aulia |
+| `/sahaj-yoga` | The 28-level ladder (Gyan / Bhakti tabs) with live descriptions and next dates |
+| `/siddharth-dhyan-yoga`, `/siddharth-yogapeeth`, `/program-families` | Program pages |
+| `/programs`, `/programs/[slug]` | All scheduled programmes with month/mode/venue filters, and each programme's detail page |
+| `/calendar` | Month grid of every programme, with a day panel |
+| `/ashrams` | The three Dhams and the enquiry form (`/contact` redirects here) |
+| `/centres` | Dhyan Kendra finder (country, state, city, search) |
+| `/books`, `/books/[slug]` | Books with an order form |
+| `/wisdom`, `/gallery`, `/faq` | Articles, photos and videos, questions |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Old hash links such as `/#about-us` or `/#programs/<slug>` are redirected to the new paths.
 
-## Deploy on Vercel
+## Where the data comes from
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Schedules, programme descriptions and Dhyan Kendras** are read live, server-side, from the public calendar API at `https://cal.samarthgurudhara.org/api/v1/…` (`src/lib/cal.ts`) and cached for 15 minutes (`CAL_REVALIDATE_SECONDS`). If the API cannot be reached, pages still render with a friendly message.
+- **Enquiries, book orders and newsletter sign-ups** post to this app's own API routes (`/api/enquiry`, `/api/order`, `/api/newsletter`), which validate the input and forward it to `FORMS_ENDPOINT`.
+- **Static content** (the ladder, families, FAQ, stories, books, ashrams) lives in `src/lib/content.ts`.
+- **Photos** are loaded from the original site's media host. To self-host them, copy them somewhere and set `NEXT_PUBLIC_MEDIA_BASE` before building.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+```
+src/
+  app/            routes (one folder per page) and API routes
+  components/     Header, Footer, ProgramCard, CalendarView, KendraFinder, forms…
+  lib/            cal.ts (live data), content.ts (static content), format.ts, site.ts
+```
+
+Brand tokens (colours, fonts, radii, shadow) are defined once in `src/app/globals.css` under `@theme`.

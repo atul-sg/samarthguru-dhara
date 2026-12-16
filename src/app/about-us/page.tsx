@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Band, CtaStrip, Eyebrow, PageHead, Section } from "@/components/ui";
+import { PHOTOS } from "@/lib/site";
+import { getKendraStats } from "@/lib/cal";
+
+export const metadata: Metadata = { title: "About us" };
+export const revalidate = 900;
+
+export default async function AboutPage() {
+  const stats = await getKendraStats();
+  return (
+    <>
+      <PageHead
+        crumbs={[{ label: "About us" }]}
+        eyebrow="Formerly Oshodhara"
+        title="About Samarthguru Dhara"
+        lead="A living school of Scientific Spirituality where meditation is taught step by step, verified in experience, and carried into everyday life. Enlightenment, we hold, is not a privilege of a few — it is everyone's birthright."
+      />
+      <Section>
+        <div className="grid grid-cols-2 gap-7 rounded-[22px] bg-sun p-10 md:grid-cols-4">
+          {[
+            ["70,000+", "seekers"],
+            [String(stats.total), "Dhyan Kendras"],
+            ["3", "residential ashrams"],
+            [String(stats.countries), "countries"],
+          ].map(([n, l]) => (
+            <div key={l}>
+              <b className="block font-head text-[clamp(2.2rem,4vw,3.2rem)] leading-none text-forest">{n}</b>
+              <span className="text-ink/80">{l}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section tone="cream">
+        <div className="grid items-center gap-14 md:grid-cols-[0.8fr_1.2fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PHOTOS.portrait} alt="Samarthguru Siddharth Aulia" className="w-full rounded-t-[999px] rounded-b-lg bg-white/40 object-cover" />
+          <div>
+            <Eyebrow>The Master</Eyebrow>
+            <h2 className="h2 mb-5">Samarthguru Siddharth Aulia</h2>
+            <div className="grid gap-4 text-[1.05rem] text-muted">
+              <p>
+                A Spiritual Scientist who walked from the laboratory to the inner world, Samarthguru Siddharth Aulia teaches meditation the
+                way a science is taught: a method, a practice, a result you can verify for yourself.
+              </p>
+              <p>
+                He guides seekers from three Dhams — Samarthguru Dham, Murthal (Haryana), Anand Dham, Madhopur in the Himalayan foothills,
+                and Karma Dham by the Ganga — and through online satsang reaching seekers in more than fifty countries.
+              </p>
+              <p>
+                His word for the way he lives and teaches is <i>Karma</i>: awakening is not escape from the world but a clearer, warmer,
+                more useful life inside it.
+              </p>
+            </div>
+            <Link href="/samarthguru" className="btn btn-forest mt-7">
+              Read his story <ArrowRight size={18} />
+            </Link>
+          </div>
+        </div>
+      </Section>
+      <Section>
+        <div className="grid items-center gap-14 md:grid-cols-2">
+          <div>
+            <Eyebrow>The organisation</Eyebrow>
+            <h2 className="h2 mb-5">Sahaj Yoga: the easy way</h2>
+            <div className="grid gap-4 text-[1.05rem] text-muted">
+              <p>
+                Samarthguru Dhara — formerly Oshodhara — brings the three classical paths together into one practicable whole:{" "}
+                <b className="text-ink">Sahaj Yoga = Gyan Yoga + Bhakti Yoga + Karma Yoga</b>. Knowing, loving and doing are not three
+                different lives; they are three faces of the same awakening.
+              </p>
+              <p>
+                Around this sit 28 spiritual programs and 34 wisdom programs, taught both online and offline, so a seeker anywhere can begin
+                and keep going.
+              </p>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/sahaj-yoga" className="btn btn-leaf">
+                The 28 levels
+              </Link>
+              <Link href="/program-families" className="btn btn-ghost">
+                Program families
+              </Link>
+            </div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PHOTOS.celebrate} alt="Seekers celebrating at the Dham" loading="lazy" className="aspect-[4/5] w-full rounded-lg object-cover shadow-soft" />
+        </div>
+      </Section>
+      <Section tone="mist">
+        <div className="mx-auto max-w-3xl text-center">
+          <Eyebrow>Our vision</Eyebrow>
+          <h2 className="h2 mb-4">Enlightenment is everyone&apos;s right</h2>
+          <p className="lead mx-auto">
+            Not for monks alone, not for another lifetime, not for those who leave the world. For a householder, a student, a doctor, a
+            driver — here, now, with the life they already have.
+          </p>
+        </div>
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Meditation", "Dhyan: the mind learns to rest, and thought loses its grip."],
+            ["Sakshi", "Witnessing: watching what happens without being swept into it."],
+            ["Samadhi", "Absorption: the witness and the witnessed dissolve into one."],
+            ["Sumiran", "Remembrance: carrying that stillness into every hour of the day."],
+          ].map(([t, d]) => (
+            <div key={t} className="rounded-lg bg-white p-6 shadow-soft">
+              <i className="serif mb-1 block text-2xl text-forest">{t}</i>
+              <p className="text-muted">{d}</p>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-center">
+          <CtaStrip />
+        </div>
+      </Section>
+      <Band image={PHOTOS.murthal}>
+        <Eyebrow light>Come and see</Eyebrow>
+        <h2 className="h2 mb-4">Three Dhams, one path</h2>
+        <p className="mb-7 text-lg text-white/85">Murthal, Madhopur and Karma welcome seekers through the year for residential retreats, satsang and silence.</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/ashrams" className="btn btn-sun">
+            Our ashrams
+          </Link>
+          <Link href="/calendar" className="btn btn-ghost-light">
+            See the dates
+          </Link>
+        </div>
+      </Band>
+    </>
+  );
+}

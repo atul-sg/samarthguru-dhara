@@ -1,0 +1,70 @@
+"use client";
+
+import { useState } from "react";
+import { CheckCircle2, Send } from "lucide-react";
+import { SUBJECTS } from "@/lib/content";
+import { postForm } from "@/lib/client-api";
+
+export default function EnquiryForm() {
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState("");
+  const [msg, setMsg] = useState("");
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setState("busy");
+    setError("");
+    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const res = await postForm("/api/enquiry", data);
+    if (res.ok) {
+      setMsg(res.message || "Thank you — we will reply soon.");
+      setState("done");
+    } else {
+      setError(res.error);
+      setState("idle");
+    }
+  }
+
+  if (state === "done")
+    return (
+      <div className="flex items-start gap-3 rounded-lg bg-leaf/10 p-6 text-forest">
+        <CheckCircle2 className="shrink-0" />
+        <p>{msg}</p>
+      </div>
+    );
+
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="field">
+          <label htmlFor="eq-name">Name *</label>
+          <input id="eq-name" name="name" required className="input" autoComplete="name" />
+        </div>
+        <div className="field">
+          <label htmlFor="eq-email">Email *</label>
+          <input id="eq-email" name="email" type="email" required className="input" autoComplete="email" />
+        </div>
+        <div className="field">
+          <label htmlFor="eq-phone">Phone</label>
+          <input id="eq-phone" name="phone" type="tel" className="input" autoComplete="tel" />
+        </div>
+        <div className="field">
+          <label htmlFor="eq-subject">Subject</label>
+          <select id="eq-subject" name="subject" className="input">
+            {SUBJECTS.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="eq-message">Message *</label>
+        <textarea id="eq-message" name="message" rows={5} required className="input" />
+      </div>
+      {error && <p className="text-sm text-red-700">{error}</p>}
+      <button type="submit" className="btn btn-leaf w-fit" disabled={state === "busy"}>
+        <Send size={17} /> {state === "busy" ? "Sending…" : "Send enquiry"}
+      </button>
+    </form>
+  );
+}

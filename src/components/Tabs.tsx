@@ -1,0 +1,41 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+
+/** Simple accessible tabs; the initial tab can come from ?tab= or ?family= in the address. */
+export default function Tabs({ tabs, param = "tab" }: { tabs: { key: string; label: string; content: ReactNode }[]; param?: string }) {
+  const [active, setActive] = useState(tabs[0]?.key);
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get(param);
+    if (want && tabs.some((t) => t.key === want)) setActive(want);
+  }, [param, tabs]);
+  return (
+    <div>
+      <div className="mb-8 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            aria-selected={active === t.key}
+            onClick={() => {
+              setActive(t.key);
+              const url = new URL(window.location.href);
+              url.searchParams.set(param, t.key);
+              window.history.replaceState(null, "", url);
+            }}
+            className={`-mb-px min-h-12 whitespace-nowrap border-b-2 px-4 py-3 font-head font-bold transition ${
+              active === t.key ? "border-gold text-forest" : "border-transparent text-muted hover:text-forest"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tabs.map((t) => (
+        <div key={t.key} role="tabpanel" hidden={active !== t.key}>
+          {t.content}
+        </div>
+      ))}
+    </div>
+  );
+}

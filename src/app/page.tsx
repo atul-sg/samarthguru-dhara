@@ -1,103 +1,503 @@
-import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  Eye,
+  Flower2,
+  Globe,
+  Heart,
+  HandHeart,
+  Infinity as InfinityIcon,
+  Brain,
+  Building2,
+  ExternalLink,
+  Users,
+} from "lucide-react";
+import { getKendras, getUpcoming, type Program } from "@/lib/cal";
+import { dateRange, isoDay, parseDay, shiftDays } from "@/lib/format";
+import { PHOTOS, waLink } from "@/lib/site";
+import { BOOKS, JOURNEY_ARTICLES, SEEKER_STORIES, articleImage, articleUrl } from "@/lib/content";
+import { Eyebrow, SectionHead } from "@/components/ui";
+import { WhatsappIcon } from "@/components/SocialIcons";
+import YouTube from "@/components/YouTube";
+import HomePrograms from "@/components/home/HomePrograms";
+import CentresPreview from "@/components/home/CentresPreview";
+import BookCard from "@/components/BookCard";
 
-export default function Home() {
+export const revalidate = 900;
+
+const isDhyan = (p: Program) => /siddh?arth\s+dhyan\s+yog/i.test(p.title);
+
+function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boolean; story?: (typeof SEEKER_STORIES)[number] }) {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <figure
+      className={`flex max-w-sm items-center gap-3 rounded-lg p-3 pr-5 ${light ? "bg-white shadow-soft" : "bg-black/35 backdrop-blur"}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={story.photo} alt={story.name} className="h-12 w-12 shrink-0 rounded-full object-cover" />
+      <figcaption>
+        <q className={`serif block text-[1.05rem] leading-snug ${light ? "text-ink" : "text-white"}`}>{story.quote}</q>
+        <span className={`text-xs ${light ? "text-muted" : "text-white/75"}`}>
+          {story.name} · {story.role.split(" · ")[0]}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+export default async function HomePage() {
+  const [{ programs, today }, { kendras }] = await Promise.all([getUpcoming(120), getKendras()]);
+  const t = parseDay(today)!;
+  const fresh = programs.filter((p) => p.start_date >= today);
+  const dhyan = fresh.filter(isDhyan);
+  const nextDhyan = dhyan.find((p) => p.mode === "Residential") || dhyan[0];
+  const weekEnd = isoDay(shiftDays(t, 7));
+  const soon = fresh.filter((p) => p.start_date <= weekEnd);
+  const upcoming = soon.length >= 3 ? soon : fresh.slice(0, 18);
+  const kendraCount = kendras.length || 244;
+  const countries = new Set(kendras.map((k) => k.country?.id).filter((x) => x != null)).size || 6;
+
+  return (
+    <>
+      {/* ---------- hero ---------- */}
+      <section className="relative flex min-h-[min(86vh,760px)] items-center overflow-hidden bg-night text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PHOTOS.hero} alt="Samarthguru Dham, Murthal" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(33,33,33,.25)_0%,rgba(33,33,33,.55)_45%,rgba(12,30,18,.85)_100%)]" />
+        <div className="wrap relative z-10 flex flex-col items-end py-24 text-right md:py-32">
+          <Eyebrow light className="rise">
+            Samarthguru Dhara · scientific spirituality
+          </Eyebrow>
+          <h1 className="h1 rise mb-5 max-w-3xl !text-white">Sahaj Yoga: the natural path to awakening</h1>
+          <p className="rise mb-7 max-w-2xl text-lg text-white/85">
+            Gyan Yoga, Bhakti Yoga and Karma Yoga united in 28 levels, carved by the Enlightened Master Samarthguru Siddharth Aulia from
+            his own inner experience — so that every seeker who practises them comes to the same experience.
+          </p>
+          <Link
+            href="/siddharth-dhyan-yoga"
+            className="rise mb-3 inline-flex items-center gap-2 rounded-full border border-leaf/70 bg-night/60 px-4 py-2 font-head font-bold !text-white no-underline backdrop-blur hover:bg-night"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+            <ArrowUpRight size={16} /> Start here: Siddharth Dhyan Yoga
+          </Link>
+          {nextDhyan && (
+            <p className="rise mb-6 text-white/90">
+              Next: <b className="text-sun">{dateRange(nextDhyan.start_date, nextDhyan.end_date)}</b>,{" "}
+              {nextDhyan.mode === "Online" ? "Online" : nextDhyan.venue}
+            </p>
+          )}
+          <div className="rise flex w-full flex-wrap items-center justify-end gap-6">
+            <div className="flex flex-col items-end gap-2">
+              <a
+                href={nextDhyan ? nextDhyan.booking_url : "/programs"}
+                target={nextDhyan ? "_blank" : undefined}
+                rel="noopener"
+                className="btn btn-leaf"
+              >
+                Register for this programme <ArrowUpRight size={18} />
+              </a>
+              <Link href="/programs" className="text-sm !text-white underline underline-offset-4">
+                Explore all programmes
+              </Link>
+            </div>
+            <MiniQuote />
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      </section>
+
+      {/* ---------- what is Sahaj Yoga ---------- */}
+      <section className="relative overflow-hidden bg-forest py-20 text-white">
+        <div className="wrap">
+          <Eyebrow light>Sahaj Yoga, and how we teach it · formerly Oshodhara</Eyebrow>
+          <h2 className="h2 mb-4 !text-white">What is Sahaj Yoga?</h2>
+          <p className="serif mb-10 max-w-4xl text-[clamp(1.4rem,2.6vw,2rem)] leading-snug">
+            The natural path to awakening: <span className="text-sun">Gyan, Bhakti and Karma Yoga united in one practicable way</span>,
+            carved by Samarthguru Siddharth Aulia from his own inner experience.
+          </p>
+          <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_1fr]">
+            <div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  { icon: Brain, t: "Gyan Yoga", d: "Knowledge: seeing what is, in your own experience rather than in belief." },
+                  { icon: Heart, t: "Bhakti Yoga", d: "Devotion: that seeing ripening into love and remembrance." },
+                  { icon: HandHeart, t: "Karma Yoga", d: "Action: the same awakening carried into everything you do." },
+                ].map(({ icon: Icon, t, d }) => (
+                  <div key={t} className="rounded-lg border border-white/15 bg-white/5 p-5">
+                    <Icon size={20} className="mb-3 text-sun" />
+                    <h3 className="mb-1 text-base !text-white">{t}</h3>
+                    <p className="text-[0.92rem] text-white/80">{d}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="my-8 grid grid-cols-2 gap-6">
+                {[
+                  ["28", "levels of spiritual programmes"],
+                  ["34", "wisdom (Pragya) programmes"],
+                ].map(([n, l]) => (
+                  <div key={l} className="border-t-2 border-sun pt-3">
+                    <b className="block font-head text-5xl text-sun">{n}</b>
+                    <span className="text-white/85">{l}</span>
+                  </div>
+                ))}
+              </div>
+              <Link href="/sahaj-yoga" className="btn btn-sun">
+                Discover the Sahaj Yoga path <ArrowRight size={18} />
+              </Link>
+            </div>
+            <div>
+              <YouTube id="iSaGq1zYYJk" title="What is Sahaj Yoga? — Samarthguru Dhara" thumb={PHOTOS.sahajVideo} caption="Samarthguru Dhara" />
+              <a
+                href="https://www.youtube.com/watch?v=iSaGq1zYYJk"
+                target="_blank"
+                rel="noopener"
+                className="mt-3 inline-flex items-center gap-1.5 text-sm !text-sun"
+              >
+                Watch on YouTube <ExternalLink size={14} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- how we teach ---------- */}
+      <section className="section bg-white">
+        <div className="wrap">
+          <Eyebrow>The method</Eyebrow>
+          <h2 className="h2 mb-4">How we teach it</h2>
+          <p className="mb-10 max-w-3xl text-lg text-muted">
+            We teach it through <mark className="bg-sun/50 px-1 text-ink">Scientific Spirituality</mark>: ancient wisdom with modern
+            scientific method, verified in your own experience rather than believed. Enlightenment is not for a few; it is the right of
+            every human being.
+          </p>
+          <p className="eyebrow">The 4 pillars of the practice</p>
+          <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { icon: Flower2, t: "Meditation", d: "The gateway to peace, mindfulness and spiritual growth." },
+              { icon: Eye, t: "Sakshi (Witnessing)", d: "Learning to observe thoughts and emotions with clarity." },
+              { icon: InfinityIcon, t: "Samadhi (Union)", d: "Deep union with the Divine through higher states of meditation." },
+              { icon: Heart, t: "Sumiran", d: "Staying grounded in Divine Remembrance throughout daily life." },
+            ].map(({ icon: Icon, t, d }, i) => (
+              <div key={t} className="rounded-lg bg-cream-soft p-6 shadow-soft">
+                <div className="mb-4 flex items-center justify-between">
+                  <span className="grid h-[54px] w-[54px] place-items-center rounded-full border border-gold bg-cream text-forest">
+                    <Icon size={24} />
+                  </span>
+                  <span className="font-head text-3xl font-extrabold text-sun">{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <h3 className="mb-1.5 text-lg">{t}</h3>
+                <p className="text-muted">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- begin your journey ---------- */}
+      <section className="section bg-cream">
+        <div className="wrap">
+          <SectionHead center eyebrow="Four simple steps" title="Begin your journey" lead="Where to start, and what comes after it, on the Sahaj Yoga path." />
+          <ol className="mx-auto grid max-w-4xl gap-6">
+            {[
+              {
+                t: "Start with Siddharth Dhyan Yoga",
+                d: "Level 1 of Sahaj Yoga and the free entry program: 3 days at the ashram or 6 days online. No experience needed.",
+                dates: true,
+                href: "/siddharth-dhyan-yoga",
+              },
+              {
+                t: "Continue on the Gyan Yoga levels 1–14",
+                d: "Level by level through sound, light, elixir and word to Adwait, Kaivalya and Nirvaan, each with its Essential Pragya wisdom program alongside it.",
+                href: "/sahaj-yoga",
+              },
+              {
+                t: "Deepen through the Bhakti Yoga levels 15–28",
+                d: "Open after all 14 Gyan Yoga levels are complete: Sumiran deepens into Pad, and Pad into Charaiveti.",
+                href: "/sahaj-yoga?tab=bhakti",
+              },
+              {
+                t: "Live it daily through Sumiran and your Dhyan Kendra",
+                d: "Carry the practice into every hour through Sumiran, and sit with other seekers at the Dhyan Kendra near you.",
+                href: "/centres",
+              },
+            ].map((s, i) => (
+              <li key={s.t} className="grid gap-5 rounded-lg bg-white p-6 shadow-soft sm:grid-cols-[64px_1fr]">
+                <span className="serif grid h-16 w-16 place-items-center rounded-full bg-forest text-3xl text-sun">{i + 1}</span>
+                <div>
+                  <h3 className="mb-1.5 text-xl">
+                    <Link href={s.href} className="text-ink no-underline hover:text-forest">
+                      {s.t}
+                    </Link>
+                  </h3>
+                  <p className="text-muted">{s.d}</p>
+                  {s.dates && dhyan.length > 0 && (
+                    <ul className="my-3 grid gap-1 text-[0.95rem]">
+                      {dhyan.slice(0, 3).map((p) => (
+                        <li key={p.code} className="flex items-center gap-2">
+                          <CalendarDays size={16} className="text-forest" />
+                          <Link href={`/programs/${p.slug}`}>
+                            {dateRange(p.start_date, p.end_date)} · {p.mode}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                    <Link href={i === 0 && nextDhyan ? `/programs/${nextDhyan.slug}` : "/programs"} className="btn btn-leaf btn-sm">
+                      Register <ArrowRight size={16} />
+                    </Link>
+                    <a href={waLink(`Namaste, I would like to know more about: ${s.t}`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-head text-sm font-semibold">
+                      <WhatsappIcon width={16} height={16} /> Ask on WhatsApp
+                    </a>
+                  </div>
+                  {i === 0 && (
+                    <div className="mt-4">
+                      <MiniQuote light story={SEEKER_STORIES[1]} />
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ---------- upcoming programmes ---------- */}
+      <section className="section bg-mist">
+        <div className="wrap">
+          <SectionHead
+            eyebrow="Walk the path with us"
+            title="Upcoming programmes"
+            lead={soon.length >= 3 ? "Starting in the next 7 days." : "The next programmes on the calendar."}
+            action={
+              <Link href="/programs" className="btn btn-ghost">
+                See all programs <ArrowRight size={18} />
+              </Link>
+            }
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
+          <HomePrograms programs={upcoming} today={today} />
+          <div className="mt-10 text-center">
+            <Link href="/calendar" className="btn btn-forest">
+              <CalendarDays size={18} /> See full calendar
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- program tracks ---------- */}
+      <section className="section bg-cream">
+        <div className="wrap">
+          <SectionHead
+            center
+            eyebrow="From your first breath to Samadhi"
+            title="Transformative Programs for Every Soul"
+            lead="Samarthguru Dhara offers programs for every stage of your journey, from beginner to advanced. Each one is designed to bring harmony, peace and bliss."
           />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { img: PHOTOS.dhyanOutdoor, t: "Advanced Meditation", d: "Explore deeper layers of your consciousness with advanced practices.", cta: "Explore advanced meditation programmes", href: "/sahaj-yoga" },
+              { img: PHOTOS.healthGarden, t: "Holistic Health Programs", d: "Transform your physical, mental and emotional health through Ayurveda, Mudra healing, nature healing and more.", cta: "Explore health & healing programmes", href: "/program-families?family=health" },
+              { img: PHOTOS.corporateWellness, t: "Corporate Wellness Programs", d: "Reduce stress and increase clarity and productivity at work.", cta: "Explore corporate wellness programmes", href: "/program-families#corporate" },
+              { img: PHOTOS.motherChild, t: "Relationship & Parenting", d: "Build nurturing, compassionate family and personal bonds.", cta: "Explore family & parenting programmes", href: "/program-families?family=family" },
+            ].map((c) => (
+              <Link key={c.t} href={c.href} className="card card-link no-underline">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.img} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  <h3 className="text-lg">{c.t}</h3>
+                  <p className="flex-1 text-[0.95rem] text-muted">{c.d}</p>
+                  <span className="mt-2 inline-flex items-center gap-1.5 font-head text-sm font-bold text-forest">
+                    {c.cta} <ArrowRight size={15} />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- the guru ---------- */}
+      <section className="section bg-sun">
+        <div className="wrap grid items-center gap-12 md:grid-cols-[0.9fr_1.1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PHOTOS.guru} alt="Samarthguru Siddharth Aulia" loading="lazy" className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-lg object-cover shadow-soft" />
+          <div>
+            <Eyebrow>Guided by the wisdom of</Eyebrow>
+            <h2 className="h2 mb-5 !text-ink">Samarthguru Siddharth Aulia</h2>
+            <div className="grid gap-4 text-[1.05rem] text-ink/85">
+              <p>
+                The founder of Samarthguru Dhara: an Enlightened Master, Spiritual Scientist, Mystic, Siddha Yogi, Poet and Author whose
+                teachings have touched seekers around the world.
+              </p>
+              <p>
+                Born Virendra Kumar Singh on 23 September 1942 in Karma, Bihar, he studied at the prestigious Netarhat Residential School,
+                then earned his M.Sc., AISM and Ph.D. from IIT (Indian School of Mines), Dhanbad. He completed a Senior Executive Course at
+                Manchester Business School, UK, worked as a lecturer and author in Geology (his book Koyle Ki Gaveshna earned the Indira
+                Gandhi Award, 1984) and served as General Manager at Coal India Ltd. until 2002.
+              </p>
+              <p>
+                His wisdom unites Gyan Yoga (Knowledge), Bhakti Yoga (Devotion) and Karma Yoga (Action), together known as Sahaj Yoga, the
+                natural path to awakening. His vision is to make Sanatan Dharma, the eternal path of truth and peace, accessible to all.
+              </p>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/samarthguru" className="btn btn-forest">
+                His journey
+              </Link>
+              <Link href="/siddharth-dhyan-yoga" className="btn btn-ghost">
+                Learn with him
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- seekers' stories ---------- */}
+      <section className="section bg-mist">
+        <div className="wrap">
+          <SectionHead
+            eyebrow="Seekers' stories"
+            title="What changed, in their own words"
+            action={
+              <Link href="/gallery#stories" className="btn btn-ghost">
+                See all stories <ArrowRight size={18} />
+              </Link>
+            }
           />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {SEEKER_STORIES.map((s) => (
+              <article key={s.name} className="card">
+                <a href={`https://youtu.be/${s.video}`} target="_blank" rel="noopener" className="group relative block" aria-label={`Watch ${s.name}'s story`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={s.photo} alt={s.name} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <span className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow transition group-hover:scale-110">
+                    ▶
+                  </span>
+                </a>
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  <h3 className="text-lg">{s.name}</h3>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">{s.role}</p>
+                  <q className="serif text-[1.2rem] leading-snug text-forest">{s.quote}</q>
+                  <p className="text-[0.92rem] text-muted">{s.summary}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- ashrams & centres ---------- */}
+      <section className="section bg-cream">
+        <div className="wrap">
+          <SectionHead
+            eyebrow="Come and sit with us"
+            title="The ashram and the centres"
+            lead="Three residential ashrams — Murthal, Karma and Madhopur — and a Dhyan Kendra in towns across India and abroad, where seekers meet for meditation and satsang."
+            action={
+              <Link href="/ashrams" className="btn btn-ghost">
+                Our ashrams <ArrowRight size={18} />
+              </Link>
+            }
+          />
+          <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.3fr]">
+            <div className="grid gap-6 rounded-[22px] bg-sun p-10">
+              {[
+                { icon: Users, n: "70000+", l: "Seekers worldwide" },
+                { icon: Globe, n: String(kendraCount), l: `Dhyan Kendras in ${countries} countries` },
+                { icon: Building2, n: "3", l: "Residential ashrams across India" },
+              ].map(({ icon: Icon, n, l }) => (
+                <div key={l} className="flex items-center gap-4">
+                  <span className="grid h-12 w-12 place-items-center rounded-full bg-white/60 text-forest">
+                    <Icon size={22} />
+                  </span>
+                  <div>
+                    <b className="block font-head text-4xl leading-none text-forest">{n}</b>
+                    <span className="text-ink/80">{l}</span>
+                  </div>
+                </div>
+              ))}
+              <Link href="/centres" className="btn btn-forest w-fit">
+                All centres <ArrowRight size={18} />
+              </Link>
+            </div>
+            <div>
+              <h3 className="mb-4 text-2xl text-forest">{kendraCount} Dhyan Kendras</h3>
+              <CentresPreview kendras={kendras} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- books ---------- */}
+      <section className="section bg-cream-soft">
+        <div className="wrap">
+          <SectionHead
+            eyebrow="Wisdom you can hold"
+            title="Books by Samarthguru"
+            action={
+              <Link href="/books" className="btn btn-sun">
+                <BookOpen size={18} /> Our books
+              </Link>
+            }
+          />
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+            {BOOKS.slice(0, 5).map((b) => (
+              <BookCard key={b.code} book={b} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- blog ---------- */}
+      <section className="section bg-white">
+        <div className="wrap">
+          <SectionHead
+            eyebrow="From the blog"
+            title="Guidance for Your Journey"
+            lead="Wisdom on meditation, devotion, family and living well — written for seekers walking the path today."
+          />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {JOURNEY_ARTICLES.map(([slug, title, date]) => (
+              <a key={slug} href={articleUrl(slug)} target="_blank" rel="noopener" className="card card-link no-underline">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={articleImage(slug)} alt="" loading="lazy" className="aspect-[342/252] w-full object-cover" />
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  <span className="text-xs font-bold uppercase tracking-widest text-forest">{date}</span>
+                  <h3 className="flex-1 text-lg">{title}</h3>
+                  <span className="inline-flex items-center gap-1 font-head text-sm font-bold text-forest">
+                    Read more <ArrowUpRight size={15} />
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+          <div className="mt-10 text-center">
+            <Link href="/wisdom" className="btn btn-ghost">
+              All articles
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- closing call to action ---------- */}
+      <section className="relative flex min-h-[460px] items-center overflow-hidden bg-night text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PHOTOS.lake} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(12,30,18,.85)_0%,rgba(33,33,33,.55)_55%,rgba(33,33,33,.25)_100%)]" />
+        <div className="wrap relative z-10 py-24">
+          <Eyebrow light>Come as you are</Eyebrow>
+          <h2 className="h1 mb-4 max-w-2xl !text-white">Your first step is a breath.</h2>
+          <p className="mb-8 max-w-xl text-lg text-white/85">Join a program at the ashram or from home. Our team will guide you from there.</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/programs" className="btn btn-forest">
+              Register now
+            </Link>
+            <a href={waLink()} target="_blank" rel="noopener" className="btn btn-ghost-light">
+              <WhatsappIcon /> WhatsApp us
+            </a>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
