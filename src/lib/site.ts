@@ -86,7 +86,7 @@ export const NAV: NavItem[] = [
       { label: "Wisdom & blog", href: "/wisdom/" },
       { label: "Blog", href: wp("/blog/") },
       { label: "Festival significance", href: wp("/festival-significance/") },
-      { label: "Spiritual gurus", href: wp("/spiritual-gurus/") },
+      { label: "Insight", href: "/spiritual-gurus/" },
       { label: "Books", href: "/books-catalog/" },
       { label: "Gallery", href: "/gallery/" },
       { label: "FAQ", href: "/frequently-asked-questions/" },

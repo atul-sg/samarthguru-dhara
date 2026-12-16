@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 import { LEGACY_PAGES, LEGACY_POSTS, PAGE_REDIRECTS } from "./src/lib/legacy-urls";
+import gurus from "./src/content/wp/gurus.json";
+
+// The spiritual-guru articles (Insight) are imported and served here at their old URLs.
+const GURUS_SERVED = gurus.length > 0;
 
 /** The old WordPress site, kept running somewhere private, e.g. https://old.samarthgurudhara.org */
 const LEGACY_ORIGIN = (process.env.LEGACY_ORIGIN || "").replace(/\/$/, "");
@@ -19,8 +23,19 @@ const nextConfig: NextConfig = {
   async redirects() {
     const r = PAGE_REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true }));
     if (!LEGACY_ORIGIN) {
-      r.push(...LEGACY_PAGES.map(([source, destination]) => ({ source, destination: toWp(source, destination), permanent: true })));
+      r.push(
+        ...LEGACY_PAGES.filter(([source]) => !(GURUS_SERVED && source.startsWith("/spiritual-gurus/"))).map(([source, destination]) => ({
+          source,
+          destination: toWp(source, destination),
+          permanent: true,
+        }))
+      );
       r.push(...LEGACY_POSTS.map((slug) => ({ source: `/${slug}/`, destination: toWp(`/${slug}/`, "/wisdom/"), permanent: true })));
+    }
+    if (GURUS_SERVED) {
+      // WordPress paginated the listing; it is one page here.
+      r.push({ source: "/spiritual-gurus/page/:n/", destination: "/spiritual-gurus/", permanent: true });
+      r.push({ source: "/country-spiritual/:slug/page/:n/", destination: "/country-spiritual/:slug/", permanent: true });
     }
     return r;
   },

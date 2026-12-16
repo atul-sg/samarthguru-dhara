@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMeta("/wisdom/");
 const TRACKS = [
   { icon: BookOpen, t: "The blog", d: "About forty articles on meditation, yoga, relationships and inner science — written for seekers, not scholars.", cta: "Read the blog", href: wp("/blog/") },
   { icon: CalendarHeart, t: "Festival significance", d: "What each festival of the year actually points to in a seeker's life, beyond ritual and date.", cta: "Explore festivals", href: wp("/festival-significance/") },
-  { icon: Users, t: "Saints of the path", d: "Dadu Dayal, Malukdas, Guru Arjun Dev Ji and other masters whose songs carry the same silence we practise.", cta: "Meet the saints", href: wp("/spiritual-gurus/") },
+  { icon: Users, t: "Insight: spiritual gurus", d: "Dadu Dayal, Malukdas, Guru Arjun Dev Ji and other masters whose songs carry the same silence we practise.", cta: "Read Insight", href: "/spiritual-gurus/" },
 ];
 
 export default function WisdomPage() {

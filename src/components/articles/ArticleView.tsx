@@ -1,0 +1,93 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import type { Article } from "@/lib/articles";
+import { INSIGHT, readMinutes, related } from "@/lib/articles";
+import { SITE_URL, ldJson, snippet } from "@/lib/seo";
+import { CtaStrip, Crumbs, Section, SectionHead } from "@/components/ui";
+import { ArticleGrid, fmtArticleDate } from "./ArticleCard";
+
+/** Title, description, canonical and social tags of an imported article, as Rank Math had them. */
+export function articleMeta(a: Article | undefined): Metadata {
+  if (!a) return {};
+  // Rank Math's title, without the "- Samarthgurudhara" suffix it added; the brand goes back on
+  // only when the whole title still fits in Google's ~60 characters.
+  const base = (a.seoTitle || a.title).replace(/\s*[-|–]\s*Samarthgurudhara\s*$/i, "").trim();
+  const title = base.length <= 40 ? `${base} | Samarthguru Dhara` : base;
+  const description = snippet(a.description || a.excerpt);
+  const images = a.image ? [{ url: a.image.url, alt: a.image.alt || a.title }] : undefined;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: a.path },
+    openGraph: {
+      title,
+      description,
+      url: a.path,
+      siteName: "Samarthguru Dhara",
+      type: "article",
+      locale: "en_IN",
+      publishedTime: a.date,
+      modifiedTime: a.modified,
+      images,
+    },
+    twitter: { card: "summary_large_image", title, description, images: images?.map((i) => i.url) },
+  };
+}
+
+export function ArticleView({ a }: { a: Article | undefined }) {
+  if (!a) notFound();
+  const section = INSIGHT;
+  const crumbs: { label: string; href?: string }[] = [{ label: "Wisdom", href: "/wisdom/" }, section, { label: a.title }];
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: a.title,
+    description: a.description,
+    image: a.image ? [new URL(a.image.url, SITE_URL).href] : undefined,
+    datePublished: a.date,
+    dateModified: a.modified,
+    mainEntityOfPage: SITE_URL + a.path,
+    author: { "@type": "Organization", name: "Samarthguru Dhara", url: SITE_URL },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+  const more = related(a);
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
+      <article>
+        <header className="border-b border-gold bg-cream pb-12 pt-10">
+          <div className="wrap max-w-[860px]">
+            <Crumbs items={crumbs} />
+            <h1 className="mb-4 text-forest" style={{ fontSize: "clamp(1.9rem, 3.8vw, 2.9rem)" }}>
+              {a.title}
+            </h1>
+            <p className="text-sm font-semibold text-muted">
+              {a.kind === "post" && <>{fmtArticleDate(a.date)} · </>}
+              {readMinutes(a)} min read
+            </p>
+          </div>
+        </header>
+        <div className="wrap max-w-[860px] py-12">
+          {a.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={a.image.url}
+              alt={a.image.alt || a.title}
+              width={a.image.width}
+              height={a.image.height}
+              className="mb-10 w-full rounded-lg object-cover shadow-soft"
+            />
+          )}
+          <div className="article-body" dangerouslySetInnerHTML={{ __html: a.html }} />
+        </div>
+      </article>
+      {more.length > 0 && (
+        <Section tone="cream">
+          <SectionHead eyebrow={section.label} title="More spiritual gurus" />
+          <ArticleGrid items={more} showDate={a.kind === "post"} />
+          <CtaStrip ask="Ask a question on WhatsApp" />
+        </Section>
+      )}
+    </>
+  );
+}
