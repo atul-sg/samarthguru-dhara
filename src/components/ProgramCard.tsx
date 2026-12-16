@@ -3,6 +3,7 @@ import { CalendarDays, MapPin, User, ArrowUpRight } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { dateRange, daysBetween, FEE_HINT, FEE_MEMBERS, FEE_ON_REQUEST } from "@/lib/format";
 import { programImage } from "@/lib/program-images";
+import { registerLink } from "@/lib/register";
 
 export function Fee({ text }: { text: string }) {
   if (text === FEE_ON_REQUEST)
@@ -61,7 +62,7 @@ export default function ProgramCard({ p, today }: { p: Program; today?: string }
           <Link href={`/upcoming-program/${p.slug}/`} className="btn btn-ghost btn-sm flex-1">
             Full details
           </Link>
-          <a href={p.booking_url} target="_blank" rel="noopener" className="btn btn-leaf btn-sm flex-1">
+          <a href={registerLink(p).href} target="_blank" rel="noopener" className="btn btn-leaf btn-sm flex-1">
             Register <ArrowUpRight size={16} />
           </a>
         </div>
