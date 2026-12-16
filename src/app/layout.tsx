@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import BottomBar from "@/components/BottomBar";
 import HashRedirect from "@/components/HashRedirect";
 import { CONTACT, LOGO, PHOTOS, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from "@/lib/site";
-import { DEFAULT_IMAGE, SITE_URL, ldJson } from "@/lib/seo";
+import { DEFAULT_IMAGE, NOINDEX, SITE_URL, ldJson } from "@/lib/seo";
 import { getKendraStats } from "@/lib/cal";
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-manrope" });
@@ -26,7 +26,9 @@ export const metadata: Metadata = {
   authors: [{ name: "Samarthguru Dhara", url: SITE_URL }],
   publisher: "Samarthguru Dhara",
   formatDetection: { telephone: false, email: false, address: false },
-  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  robots: NOINDEX
+    ? { index: false, follow: false }
+    : { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   description: SITE_DESCRIPTION,
   icons: { icon: LOGO },
   openGraph: { title: SITE_TITLE, description: SITE_DESCRIPTION, type: "website", siteName: "Samarthguru Dhara", locale: "en_IN", images: [DEFAULT_IMAGE] },

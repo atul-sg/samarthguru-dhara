@@ -5,6 +5,12 @@
 import type { Metadata } from "next";
 import { PHOTOS } from "@/lib/site";
 
+/**
+ * Set NOINDEX=1 when building for a preview or staging address (e.g. ab.samarthgurudhara.org), so
+ * search engines don't index a second copy of the site next to samarthgurudhara.org.
+ */
+export const NOINDEX = process.env.NOINDEX === "1" || process.env.NOINDEX === "true";
+
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://samarthgurudhara.org").replace(/\/$/, "");
 
 type Seo = { title: string; description: string; image?: string; imageAlt?: string };

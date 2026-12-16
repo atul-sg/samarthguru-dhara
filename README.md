@@ -61,6 +61,10 @@ When the new site takes over samarthgurudhara.org, those article URLs still need
 
 Old hash links such as `/#about-us` or `/#programs/<slug>` are redirected to the new paths.
 
+## Preview / staging deployments
+
+For a second address such as `ab.samarthgurudhara.org`, build with `NOINDEX=1`. That makes `/robots.txt` disallow everything and marks every page `noindex`, so Google never indexes a duplicate of samarthgurudhara.org. Canonical links still point to `NEXT_PUBLIC_SITE_URL`. Leave `NOINDEX` empty for the real domain.
+
 ## Where the data comes from
 
 - **Schedules, programme descriptions and Dhyan Kendras** are read live, server-side, from the public calendar API at `https://cal.samarthgurudhara.org/api/v1/…` (`src/lib/cal.ts`) and cached for 15 minutes (`CAL_REVALIDATE_SECONDS`). If the API cannot be reached, pages still render with a friendly message.
