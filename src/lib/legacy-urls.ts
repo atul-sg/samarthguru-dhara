@@ -3,9 +3,10 @@
  * the same path in this site, and where it now goes. Redirects are permanent (301/308) so search
  * engines move their ranking to the new address.
  *
- * Blog posts, festival and saint articles, and thank-you / payment pages of the old WordPress site
- * are not rebuilt here. If LEGACY_ORIGIN is set, those paths are served from the old site
- * unchanged (same URL, no redirect). If it is not set, they redirect to the closest page here.
+ * Blog posts, festival and saint articles, and thank-you / payment pages stay on WordPress.
+ * - LEGACY_ORIGIN set: those paths are proxied from WordPress unchanged (same URL, no redirect).
+ * - NEXT_PUBLIC_WORDPRESS_URL on another host: they 301 to the same path there.
+ * - Neither: they redirect to the closest page here.
  */
 
 /** Old page → new page. Always applied. */

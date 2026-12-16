@@ -1,5 +1,6 @@
 /** Building blocks shared by every page. */
 import Link from "next/link";
+import { SITE_URL, ldJson } from "@/lib/seo";
 import { ArrowRight, ChevronLeft, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { WhatsappIcon } from "./SocialIcons";
@@ -39,6 +40,17 @@ export type Crumb = { label: string; href?: string };
 
 export function Crumbs({ items, light = false }: { items: Crumb[]; light?: boolean }) {
   const back = items.length > 1 ? items[items.length - 2] : { label: "Home", href: "/" };
+  const all = [{ label: "Home", href: "/" }, ...items];
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: all.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.label,
+      ...(c.href && i < all.length - 1 ? { item: new URL(c.href, SITE_URL + "/").href } : {}),
+    })),
+  };
   return (
     <div className={`mb-6 flex flex-wrap items-center gap-4 text-sm ${light ? "text-white/85" : "text-muted"}`}>
       <Link
@@ -65,6 +77,7 @@ export function Crumbs({ items, light = false }: { items: Crumb[]; light?: boole
           ))}
         </ol>
       </nav>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
     </div>
   );
 }

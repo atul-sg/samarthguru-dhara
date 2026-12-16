@@ -45,14 +45,19 @@ Every page uses the same path as the live WordPress site, with a trailing slash,
 
 Each page has the old site's title and meta description, a canonical URL, Open Graph tags, and is listed in `/sitemap.xml`; `/robots.txt` points to it. The domain used in these comes from `NEXT_PUBLIC_SITE_URL` (default `https://samarthgurudhara.org`).
 
-### Old URLs with no page of their own
+### Articles stay on WordPress
 
-`src/lib/legacy-urls.ts` lists them and `next.config.ts` turns them into permanent (308) redirects:
+The blog posts (`/<slug>/`), `/blog/`, `/category/…`, `/festival-significance/…` and `/spiritual-gurus/…` are not rebuilt here. They stay on WordPress at their current URLs, and this site links to them (Wisdom page, home page articles, the Wisdom menu). Set `NEXT_PUBLIC_WORDPRESS_URL` to wherever WordPress runs; it defaults to `NEXT_PUBLIC_SITE_URL`.
 
-- Old pages with a close match go there (for example `/about-samarthguru-dhara/` → `/about-us/`, `/faq/` → `/frequently-asked-questions/`).
-- Blog posts, `/blog/`, `/festival-significance/…`, `/spiritual-gurus/…` and `/category/…` go to `/wisdom/`; donation, volunteer, payment and thank-you pages go to `/contact/` or `/`.
+When the new site takes over samarthgurudhara.org, those article URLs still need to reach WordPress. Pick one:
 
-To keep the old articles live instead, run WordPress on another host and set `LEGACY_ORIGIN` (for example `https://blog-origin.samarthgurudhara.org`). Any path this app doesn't serve is then proxied to that host at the same URL instead of redirected. Doing the same split in your reverse proxy also works.
+- **Reverse proxy (recommended):** send those paths, plus `/wp-content/`, `/wp-includes/`, `/wp-json/` and `/wp-admin/`, to WordPress and everything else to this container. Nothing changes for Google.
+- **`LEGACY_ORIGIN`:** run WordPress on a private address and set `LEGACY_ORIGIN` to it; this app proxies every path it has no page for to WordPress, same URL.
+- **WordPress on its own address** (e.g. `NEXT_PUBLIC_WORDPRESS_URL=https://blog.samarthgurudhara.org`): old article URLs that reach this app 301 to the same path there. Rankings move to the new address over a few weeks.
+
+### Old pages with no page of their own
+
+`src/lib/legacy-urls.ts` lists them and `next.config.ts` turns them into permanent (308) redirects. Old pages with a close match go there (for example `/about-samarthguru-dhara/` → `/about-us/`, `/faq/` → `/frequently-asked-questions/`). Article, donation, volunteer, payment and thank-you URLs follow the WordPress choice above; with none of the three set up they fall back to `/wisdom/`, `/contact/` or `/`.
 
 Old hash links such as `/#about-us` or `/#programs/<slug>` are redirected to the new paths.
 

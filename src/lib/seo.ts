@@ -3,138 +3,177 @@
  * samarthgurudhara.org are kept word for word, so rankings and search snippets carry over.
  */
 import type { Metadata } from "next";
+import { PHOTOS } from "@/lib/site";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://samarthgurudhara.org").replace(/\/$/, "");
 
-type Seo = { title: string; description: string };
+type Seo = { title: string; description: string; image?: string; imageAlt?: string };
 
+/**
+ * Titles are kept under ~60 characters and descriptions between 120 and 160, so Google shows
+ * them whole. Each keeps the main search phrase of the old page's title (e.g. "Dhyan Yoga",
+ * "Formerly Oshodhara", "Positive Parenting") so the page stays relevant for what it ranked for.
+ */
 export const SEO: Record<string, Seo> = {
   "/": {
     title: "Samarthguru Dhara: The Science of Spiritual Awakening",
     description:
-      "Experience spiritual growth, meditation retreats, and inner awakening with Samarthguru, a living Enlightened Master – at Samarthguru Dhara.",
+      "Meditation retreats, online Dhyan Yoga and the 28-level Sahaj Yoga path with Samarthguru Siddharth Aulia, a living Enlightened Master. Formerly Oshodhara.",
+    image: PHOTOS.hero,
+    imageAlt: "Seekers meditating at a Samarthguru Dhara ashram",
   },
   "/about-us/": {
-    title: "Samarthguru Dhara (Formerly Oshodhara) | Meditation & Spiritual Growth",
+    title: "About Samarthguru Dhara (Formerly Oshodhara)",
     description:
-      "Samarthguru Dhara, formerly Oshodhara, offers meditation programs, spiritual retreats, and guidance for inner transformation, self-discovery, and higher consciousness.",
+      "Samarthguru Dhara, formerly Oshodhara, offers meditation programs, spiritual retreats and guidance for inner transformation and higher consciousness.",
+    image: PHOTOS.sangha,
+    imageAlt: "The Samarthguru Dhara sangha together",
   },
   "/samarthguru-siddharth-aulia/": {
-    title: "Samarthguru Siddharth Aulia – A living Enlightened Master",
+    title: "Samarthguru Siddharth Aulia – A Living Enlightened Master",
     description:
-      "Meet Samarthguru Siddharth Aulia – a living Enlightened Master dedicated to spiritual upliftment, inner peace, and guiding seekers toward self-realization - Samarthguru Dhara.",
+      "Meet Samarthguru Siddharth Aulia, a living Enlightened Master guiding seekers toward self-realization, inner peace and spiritual awakening through Sahaj Yoga.",
+    image: PHOTOS.sage,
+    imageAlt: "Samarthguru Siddharth Aulia",
   },
   "/samarthguru-sahaj-yoga/": {
-    title: "SAMARTHGURU SAHAJ YOGA - Samarthgurudhara",
+    title: "Samarthguru Sahaj Yoga: 28 Levels of Gyan & Bhakti Yoga",
     description:
-      "Gyan Yoga is related to discovery of Soul or the True Self and making identity with it instead of our body. It has 14 levels of 3-day offline (6-day online) programs, followed by 14 levels of Bhakti Yoga.",
+      "Sahaj Yoga is a 28-level path to the True Self: 14 levels of Gyan Yoga and 14 of Bhakti Yoga, each a 3-day residential or 6-day online program.",
+    image: PHOTOS.sahajVideo,
   },
   "/siddharth-dhyan-yoga/": {
-    title: "Dhyan Yoga : Guided Meditation for Inner Peace & Clarity",
+    title: "Dhyan Yoga: Guided Meditation for Inner Peace & Clarity",
     description:
-      "Master meditation techniques from Dhyan Yoga to reduce stress and find clarity. Learn with Samarthguru Siddharth at Samarthguru Dhara.",
+      "Learn meditation that reduces stress and brings clarity in Siddharth Dhyan Yoga, the first step of the path, residential or online at Samarthguru Dhara.",
+    image: PHOTOS.lakeMeditation,
+    imageAlt: "Dhyan Yoga by the lake",
   },
   "/siddharth-yogapeeth/": {
-    title: "Siddharth Yogapeeth Certified Yoga Training in India | Samarthguru Dhara",
+    title: "Siddharth Yogapeeth: Certified Yoga Teacher Training",
     description:
-      "Train in authentic yoga, pranayama, and teaching techniques under Samarthguru Siddharth. Enroll in Siddharth Yogapeeth at Samarthguru Dhara.",
+      "Train in authentic yoga, pranayama and teaching techniques under Samarthguru Siddharth. Certified yoga courses at Siddharth Yogapeeth, Samarthguru Dhara.",
+    image: PHOTOS.yogaClass,
   },
   "/upcoming-program/": {
-    title: "Upcoming Program - Samarthgurudhara",
+    title: "Upcoming Meditation Programs & Retreats | Samarthguru Dhara",
     description:
-      "Welcome to Samarthguru Dhara’s Online and Offline Programs, formerly known as Oshodhara Programs, where seekers from all walks of life embark on transformative spiritual journeys.",
+      "Dates, venues and registration for every upcoming Samarthguru Dhara program (formerly Oshodhara): residential retreats at the ashrams and online meditation.",
+    image: PHOTOS.hall,
   },
   "/offline-programs/": {
-    title: "Transformative Meditation Retreats with Samarthguru Dhara",
+    title: "Meditation Retreats in India | Samarthguru Dhara Ashrams",
     description:
-      "Attend in-person retreats with Samarthguru Siddharth to experience deep meditation, spiritual awakening, and lasting inner peace at Samarthguru Dhara.",
+      "In-person meditation retreats with Samarthguru Siddharth at the Murthal, Madhopur and Karma ashrams: deep meditation, spiritual awakening and lasting peace.",
+    image: PHOTOS.murthal,
   },
   "/online-meditation-programs/": {
-    title: "Online Meditation & Spiritual Growth with Samarthguru Dhara",
+    title: "Online Meditation Programs | Samarthguru Dhara",
     description:
-      "Learn online meditation, mindfulness, and self-realization with Samarthguru Siddharth. Begin your spiritual journey from home at Samarthguru Dhara.",
+      "Learn meditation, mindfulness and self-realization online with Samarthguru Siddharth. Live programs on Zoom, so you can begin your spiritual journey from home.",
+    image: PHOTOS.candle,
   },
   "/health-healing/": {
-    title: "Health & Healing for Holistic Wellness & Inner Peace | Samarthguru Dhara",
+    title: "Health & Healing for Holistic Wellness | Samarthguru Dhara",
     description:
-      "Discover physical, mental, and spiritual healing through ancient health practices guided by Samarthguru Siddharth at Samarthguru Dhara.",
+      "Physical, mental and spiritual healing through meditation, nature living and ancient health practices, guided by Samarthguru Siddharth at Samarthguru Dhara.",
+    image: PHOTOS.healthGarden,
   },
   "/lifestyle-wisdom/": {
-    title: "Lifestyle Wisdom for Mindfulness, Kundalini & Growth | Samarthguru Dhara",
+    title: "Lifestyle Wisdom: Mindfulness & Kundalini | Samarthguru Dhara",
     description:
-      "Explore personal growth, kundalini awakening, and past life wisdom with guided programs by Samarthguru Siddharth at Samarthguru Dhara.",
+      "Programs for personal growth, mindful living, kundalini awakening and past-life wisdom, guided by Samarthguru Siddharth at Samarthguru Dhara.",
+    image: PHOTOS.wellness,
   },
   "/relationship-and-parenting/": {
-    title: "Positive Parenting & Family Relationship Guide | Samarthguru Dhara",
+    title: "Positive Parenting & Family Relationships | Samarthguru Dhara",
     description:
-      "Learn positive parenting skills, build strong family bonds, and improve relationships with expert guidance and child-rearing tips at Samarthguru Dhara.",
+      "Learn positive parenting, build strong family bonds and heal relationships through meditation-based programs at Samarthguru Dhara.",
+    image: PHOTOS.motherChild,
   },
   "/learning-training/": {
-    title: "Learning & Training | Spiritual Education & Growth at SamarthGuru Dhara",
+    title: "Learning & Training: Spiritual Education | Samarthguru Dhara",
     description:
-      "Engage in spiritual learning & training at SamarthGuru Dhara, deepening your understanding of yoga, meditation, & conscious living.",
+      "Spiritual learning and training at Samarthguru Dhara: deepen your understanding of yoga, meditation and conscious living, and train to guide others.",
+    image: PHOTOS.river,
   },
   "/program-families/": {
-    title: "Program Families: Health, Wisdom, Family & Training | Samarthguru Dhara",
+    title: "Program Families: Health, Wisdom, Family & Training",
     description:
-      "34 wisdom (Pragya) programs in four families — health & healing, lifestyle & wisdom, relationship & parenting, and learning & training — beside the 28 levels of Sahaj Yoga.",
+      "34 wisdom (Pragya) programs in four families: health & healing, lifestyle & wisdom, relationship & parenting, and learning & training.",
+    image: PHOTOS.dhyanOutdoor,
   },
   "/ashrams/": {
-    title: "Ashrams | Spiritual Retreats & Meditation Centers at Samarthguru Dhara",
+    title: "Ashrams & Meditation Retreat Centres | Samarthguru Dhara",
     description:
-      "Visit Samarthguru Dhara's ashrams for transformative retreats, meditation programs, & immersive spiritual experiences in serene surroundings.",
+      "Stay at a Samarthguru Dhara ashram near Delhi, in the Himalayan foothills or in Bihar for meditation retreats and immersive spiritual experiences in nature.",
+    image: PHOTOS.murthal,
+    imageAlt: "Samarthguru Dham, Murthal",
   },
   "/contact/": {
-    title: "Contact SamarthGuru Dhara | Connect for Programs & Spiritual Guidance",
+    title: "Contact Samarthguru Dhara | Programs & Spiritual Guidance",
     description:
-      "Reach out to SamarthGuru Dhara for details on meditation, yoga, retreats, & personal guidance on your transformative spiritual journey.",
+      "Contact Samarthguru Dhara by phone, WhatsApp or email for program dates, ashram stays, retreats and personal guidance on your spiritual journey.",
+    image: PHOTOS.gate,
   },
   "/gallery/": {
-    title: "Gallery - Samarthgurudhara",
-    description: "Photos of the Dhams, the halls, the gardens and the seekers of Samarthguru Dhara — and seekers' own stories, in their own words.",
+    title: "Gallery: Ashrams, Retreats & Satsang | Samarthguru Dhara",
+    description:
+      "Photos and videos of the Samarthguru Dhara ashrams, meditation halls, gardens and celebrations, and seekers' own stories in their own words.",
+    image: PHOTOS.celebrate,
   },
   "/frequently-asked-questions/": {
-    title: "Frequently Asked Questions - Samarthgurudhara",
+    title: "FAQ: Meditation Programs & Ashrams | Samarthguru Dhara",
     description:
-      "Samarthguru Dhara (Samarthgurudhara.org) is founded by Samarthguru Siddharth Aulia — an Enlightened Master, Spiritual Scientist, Sufi Mystic, and Siddha Yogi. Answers about the path, the programs and the three Dhams.",
+      "Answers about Samarthguru Dhara (formerly Oshodhara): Samarthguru Siddharth Aulia, the Sahaj Yoga path, registering for programs and staying at the ashrams.",
   },
   "/books-catalog/": {
-    title: "Books Catalog - Samarthgurudhara",
+    title: "Books by Samarthguru Siddharth | Samarthguru Dhara",
     description:
-      "Explore our collection of books by Samarthguru Siddharth on spirituality, yoga, wellbeing and meditation. Each book is a step towards deeper wisdom and inner peace.",
+      "Books by Samarthguru Siddharth on spirituality, yoga, meditation and wellbeing. Order online; each book is a step towards deeper wisdom and inner peace.",
   },
   "/privacy-policy/": {
-    title: "Privacy Policy - Samarthgurudhara",
-    description:
-      "This privacy policy sets out how Samarthguru Dhara uses and protects any information that you provide when using this website. Samarthguru Dhara is committed to ensuring that your privacy is protected.",
+    title: "Privacy Policy | Samarthguru Dhara",
+    description: "How Samarthguru Dhara collects, uses and protects the information you give when you use this website, register for a program or order a book.",
   },
   "/terms-conditions/": {
-    title: "Terms & Conditions - Samarthgurudhara",
-    description:
-      "Welcome to our website. If you continue to browse and use this website, you agree to comply with and be bound by the following terms and conditions of use.",
+    title: "Terms & Conditions | Samarthguru Dhara",
+    description: "The terms and conditions for using the Samarthguru Dhara website, registering for programs and retreats, and ordering books.",
   },
   "/calendar/": {
-    title: "Program Calendar | Samarthguru Dhara",
-    description: "Every residential retreat and online meditation program of Samarthguru Dhara on its dates, month by month.",
+    title: "Meditation Program Calendar | Samarthguru Dhara",
+    description:
+      "Every residential retreat and online meditation program of Samarthguru Dhara on its dates, month by month, with venue, contribution and registration.",
+    image: PHOTOS.steps,
   },
   "/centres/": {
     title: "Dhyan Kendras: Meditation Centres Near You | Samarthguru Dhara",
-    description: "Find a Samarthguru Dhara Dhyan Kendra near you for Dhyan Yoga sittings, satsang and group meditation, across India, Nepal and abroad.",
+    description:
+      "Find a Samarthguru Dhara Dhyan Kendra near you for Dhyan Yoga sittings, satsang and group meditation, across India, Nepal and abroad.",
   },
   "/wisdom/": {
     title: "Wisdom: Articles, Festivals & Saints | Samarthguru Dhara",
-    description: "Writings from the path: articles on meditation and living, the meaning behind festivals, and the saints whose words still guide seekers.",
+    description:
+      "Writings from the path: articles on meditation and living, the meaning behind festivals, and the saints whose words still guide seekers.",
+    image: PHOTOS.flame,
   },
 };
+
+/** Share image used when a page has none of its own. */
+export const DEFAULT_IMAGE = { url: PHOTOS.hero, alt: "Samarthguru Dhara" };
 
 /** Metadata for a page: its title, description, canonical URL and social cards. */
 export function pageMeta(path: string, override?: Partial<Seo>): Metadata {
   const seo = { ...(SEO[path] || { title: "Samarthguru Dhara", description: "" }), ...override };
+  const images = [{ url: seo.image || DEFAULT_IMAGE.url, alt: seo.imageAlt || seo.title }];
   return {
     title: { absolute: seo.title },
     description: seo.description,
     alternates: { canonical: path },
-    openGraph: { title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", type: "website", locale: "en_IN" },
-    twitter: { card: "summary_large_image", title: seo.title, description: seo.description },
+    openGraph: { title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", type: "website", locale: "en_IN", images },
+    twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: images.map((i) => i.url) },
   };
 }
+
+/** A JSON-LD script tag. */
+export const ldJson = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</g, "\\u003c") });

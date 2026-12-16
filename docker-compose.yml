@@ -6,6 +6,7 @@ services:
         NEXT_PUBLIC_MEDIA_BASE: ${NEXT_PUBLIC_MEDIA_BASE:-}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://samarthgurudhara.org}
         LEGACY_ORIGIN: ${LEGACY_ORIGIN:-}
+        NEXT_PUBLIC_WORDPRESS_URL: ${NEXT_PUBLIC_WORDPRESS_URL:-}
     image: samarthguru-dhara:latest
     container_name: samarthguru-dhara
     ports:

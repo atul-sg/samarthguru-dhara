@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL, ldJson } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { Crumbs, Section } from "@/components/ui";
 import BookOrderForm from "@/components/BookOrderForm";
@@ -17,15 +18,37 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const b = find((await params).slug);
   if (!b) return { title: "Book" };
-  return { title: `${b.title} by Samarthguru Siddharth Aulia`, description: b.blurb, alternates: { canonical: `/books-catalog/${bookSlug(b)}/` }, openGraph: { images: [b.cover] } };
+  const title = `${b.title} by Samarthguru Siddharth Aulia`;
+  const url = `/books-catalog/${bookSlug(b)}/`;
+  return {
+    title,
+    description: b.blurb,
+    alternates: { canonical: url },
+    openGraph: { title, description: b.blurb, url, type: "book", siteName: "Samarthguru Dhara", images: [{ url: b.cover, alt: b.title }] },
+    twitter: { card: "summary_large_image", title, description: b.blurb, images: [b.cover] },
+  };
 }
 
 export default async function BookPage({ params }: Props) {
   const book = find((await params).slug);
   if (!book) notFound();
   const more = BOOKS.filter((b) => b.code !== book.code).slice(0, 5);
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "Book",
+    name: book.title,
+    author: { "@type": "Person", name: book.author },
+    inLanguage: book.language,
+    image: book.cover,
+    description: book.blurb,
+    url: `${SITE_URL}/books-catalog/${bookSlug(book)}/`,
+    ...(book.pages ? { numberOfPages: book.pages } : {}),
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    ...(book.price ? { offers: { "@type": "Offer", price: book.price, priceCurrency: "INR", availability: "https://schema.org/InStock" } } : {}),
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
       <Section>
         <Crumbs items={[{ label: "Books", href: "/books-catalog/" }, { label: book.title }]} />
         <div className="grid items-start gap-10 md:grid-cols-[300px_1fr] lg:grid-cols-[320px_1fr_340px]">

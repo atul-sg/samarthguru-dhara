@@ -10,6 +10,7 @@ import { codeFromSlug, dateRange, daysBetween, todayIso } from "@/lib/format";
 import { programImage } from "@/lib/program-images";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS, waLink } from "@/lib/site";
+import { SITE_URL, ldJson } from "@/lib/seo";
 
 export const revalidate = 900;
 
@@ -22,7 +23,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = data.program;
   const title = `${p.title}, ${dateRange(p.start_date, p.end_date)} · ${p.mode === "Online" ? "Online" : p.venue}`;
   const description = (data.info?.description?.text || `${p.title}: a ${p.mode.toLowerCase()} program of Samarthguru Dhara`).slice(0, 160);
-  return { title, description, alternates: { canonical: `/upcoming-program/${p.slug}/` }, openGraph: { title, description, images: [programImage(p.title, p.program_id)] } };
+  const url = `/upcoming-program/${p.slug}/`;
+  const images = [{ url: programImage(p.title, p.program_id), alt: p.title }];
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website", siteName: "Samarthguru Dhara", locale: "en_IN", images },
+    twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) },
+  };
 }
 
 export default async function ProgramPage({ params }: Props) {
@@ -35,6 +44,35 @@ export default async function ProgramPage({ params }: Props) {
   const description = info?.description?.html ? cleanHtml(info.description.html) : "";
   const ask = waLink(`Namaste, I have a question about ${p.title} (${dateRange(p.start_date, p.end_date)}).`);
   const today = todayIso();
+  const amount = /(?:₹|rs\.?|inr)\s*([\d,]+)/i.exec(p.fee_text || "");
+  const eventLd = {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: p.title,
+    description: (info?.description?.text || info?.shortDescription || `${p.title}, a ${p.mode.toLowerCase()} program of Samarthguru Dhara.`).slice(0, 500),
+    startDate: p.start_date,
+    endDate: p.end_date,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: p.mode === "Online" ? "https://schema.org/OnlineEventAttendanceMode" : "https://schema.org/OfflineEventAttendanceMode",
+    location:
+      p.mode === "Online"
+        ? { "@type": "VirtualLocation", url: p.booking_url || `${SITE_URL}/upcoming-program/${p.slug}/` }
+        : { "@type": "Place", name: p.venue, address: p.venue_address || p.venue },
+    image: [programImage(p.title, p.program_id)],
+    url: `${SITE_URL}/upcoming-program/${p.slug}/`,
+    organizer: { "@type": "Organization", name: "Samarthguru Dhara", url: SITE_URL },
+    ...(p.lead_acharya ? { performer: { "@type": "Person", name: p.lead_acharya } } : {}),
+    ...(p.booking_url
+      ? {
+          offers: {
+            "@type": "Offer",
+            url: p.booking_url,
+            availability: "https://schema.org/InStock",
+            ...(amount ? { price: amount[1].replace(/,/g, ""), priceCurrency: "INR" } : {}),
+          },
+        }
+      : {}),
+  };
 
   const facts = [
     { icon: CalendarDays, k: "Dates", v: `${dateRange(p.start_date, p.end_date)} · ${days} ${days === 1 ? "day" : "days"}` },
@@ -45,6 +83,7 @@ export default async function ProgramPage({ params }: Props) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(eventLd)} />
       <section className="section !pt-6">
         <div className="wrap">
           <Crumbs items={[{ label: "Programs", href: "/upcoming-program/" }, { label: p.title }]} />

@@ -5,6 +5,13 @@ export const SITE_TITLE = "Samarthguru Dhara | Scientific spirituality & Dhyan Y
 export const SITE_DESCRIPTION =
   "Samarthguru Dhara offers Siddharth Dhyan Yoga, residential retreats and online meditation programs guided by Samarthguru Siddharth Aulia at ashrams in Murthal, the Himalayas and by the Ganga.";
 
+/**
+ * The WordPress site that keeps the blog, festival and saint articles. Links to articles go there.
+ * Set NEXT_PUBLIC_WORDPRESS_URL if WordPress moves to its own address (e.g. https://blog.samarthgurudhara.org).
+ */
+export const WORDPRESS_URL = (process.env.NEXT_PUBLIC_WORDPRESS_URL || "https://samarthgurudhara.org").replace(/\/$/, "");
+export const wp = (path: string) => WORDPRESS_URL + path;
+
 /** Where the photos are served from. Override with NEXT_PUBLIC_MEDIA_BASE to self-host them. */
 export const MEDIA_BASE = (
   process.env.NEXT_PUBLIC_MEDIA_BASE || "https://samarthguru-dhara.mitra.personaas.ai/api/media/fbuzzbj1"
@@ -77,6 +84,9 @@ export const NAV: NavItem[] = [
     href: "/wisdom/",
     children: [
       { label: "Wisdom & blog", href: "/wisdom/" },
+      { label: "Blog", href: wp("/blog/") },
+      { label: "Festival significance", href: wp("/festival-significance/") },
+      { label: "Spiritual gurus", href: wp("/spiritual-gurus/") },
       { label: "Books", href: "/books-catalog/" },
       { label: "Gallery", href: "/gallery/" },
       { label: "FAQ", href: "/frequently-asked-questions/" },
