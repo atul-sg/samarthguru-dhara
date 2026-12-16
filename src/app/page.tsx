@@ -12,7 +12,6 @@ import {
   Infinity as InfinityIcon,
   Brain,
   Building2,
-  ExternalLink,
   Users,
 } from "lucide-react";
 import { getKendras, getUpcoming, type Program } from "@/lib/cal";
@@ -147,14 +146,6 @@ export default async function HomePage() {
             </div>
             <div>
               <YouTube id="iSaGq1zYYJk" title="What is Sahaj Yoga? — Samarthguru Dhara" thumb={PHOTOS.sahajVideo} caption="Samarthguru Dhara" />
-              <a
-                href="https://www.youtube.com/watch?v=iSaGq1zYYJk"
-                target="_blank"
-                rel="noopener"
-                className="mt-3 inline-flex items-center gap-1.5 text-sm !text-sun"
-              >
-                Watch on YouTube <ExternalLink size={14} />
-              </a>
             </div>
           </div>
         </div>
@@ -367,13 +358,7 @@ export default async function HomePage() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {SEEKER_STORIES.map((s) => (
               <article key={s.name} className="card">
-                <a href={`https://youtu.be/${s.video}`} target="_blank" rel="noopener" className="group relative block" aria-label={`Watch ${s.name}'s story`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.photo} alt={s.name} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                  <span className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow transition group-hover:scale-110">
-                    ▶
-                  </span>
-                </a>
+                <YouTube id={s.video} title={`${s.name}: ${s.quote}`} thumb={s.photo} className="aspect-[4/3]" />
                 <div className="flex flex-1 flex-col gap-2 p-5">
                   <h3 className="text-lg">{s.name}</h3>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">{s.role}</p>

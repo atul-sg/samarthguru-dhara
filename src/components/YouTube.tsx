@@ -4,15 +4,27 @@ import { useState } from "react";
 import { Play } from "lucide-react";
 
 /** Shows a thumbnail first and only loads the YouTube player when it is clicked. */
-export default function YouTube({ id, title, thumb, caption }: { id: string; title: string; thumb?: string; caption?: string }) {
+export default function YouTube({
+  id,
+  title,
+  thumb,
+  caption,
+  className = "aspect-video rounded-lg shadow-soft",
+}: {
+  id: string;
+  title: string;
+  thumb?: string;
+  caption?: string;
+  className?: string;
+}) {
   const [play, setPlay] = useState(false);
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   return (
-    <div className="relative aspect-video overflow-hidden rounded-lg bg-ink shadow-soft">
+    <div className={`relative overflow-hidden bg-ink ${className}`}>
       {play ? (
         <iframe
           className="absolute inset-0 h-full w-full"
-          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
           title={title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
