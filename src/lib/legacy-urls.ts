@@ -3,7 +3,8 @@
  * the same path in this site, and where it now goes. Redirects are permanent (301/308) so search
  * engines move their ranking to the new address.
  *
- * Blog posts, festival and saint articles, and thank-you / payment pages stay on WordPress.
+ * Blog posts and thank-you / payment pages stay on WordPress. (The spiritual-guru and festival
+ * articles are imported once `npm run import:wp` has run; their entries below then no longer apply.)
  * - LEGACY_ORIGIN set: those paths are proxied from WordPress unchanged (same URL, no redirect).
  * - NEXT_PUBLIC_WORDPRESS_URL on another host: they 301 to the same path there.
  * - Neither: they redirect to the closest page here.

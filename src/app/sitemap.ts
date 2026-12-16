@@ -3,7 +3,7 @@ import { SEO, SITE_URL } from "@/lib/seo";
 import { BOOKS } from "@/lib/content";
 import { bookSlug } from "@/components/BookCard";
 import { getUpcoming } from "@/lib/cal";
-import { GURUS, GURU_TERMS } from "@/lib/articles";
+import { GURUS, GURU_TERMS, FESTIVALS, FESTIVAL_TERMS } from "@/lib/articles";
 
 export const revalidate = 3600;
 
@@ -27,5 +27,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...GURUS.map((g) => ({ url: SITE_URL + g.path, lastModified: new Date(g.modified || g.date), priority: 0.6 })),
       ]
     : [];
-  return [...pages, ...insight, ...books, ...progs];
+  const festivals = FESTIVALS.length
+    ? [
+        { url: `${SITE_URL}/festival-significance/`, changeFrequency: "weekly" as const, priority: 0.7 },
+        ...FESTIVAL_TERMS.map((t) => ({ url: SITE_URL + t.path, priority: 0.5 })),
+        ...FESTIVALS.map((f) => ({ url: SITE_URL + f.path, lastModified: new Date(f.modified || f.date), priority: 0.6 })),
+      ]
+    : [];
+  return [...pages, ...insight, ...festivals, ...books, ...progs];
 }

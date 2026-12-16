@@ -1,10 +1,15 @@
 import type { NextConfig } from "next";
 import { LEGACY_PAGES, LEGACY_POSTS, PAGE_REDIRECTS } from "./src/lib/legacy-urls";
 import gurus from "./src/content/wp/gurus.json";
+import festivals from "./src/content/wp/festivals.json";
 import { REGIONAL_GURU_REDIRECTS } from "./src/lib/guru-paths";
 
-// The spiritual-guru articles (Insight) are imported and served here at their old URLs.
+// The Insight articles (spiritual gurus, festival significance) are imported and served here at
+// their old URLs; until they are imported, those URLs go to WordPress like the blog posts.
 const GURUS_SERVED = gurus.length > 0;
+const FESTIVALS_SERVED = festivals.length > 0;
+const served = (source: string) =>
+  (GURUS_SERVED && source.startsWith("/spiritual-gurus/")) || (FESTIVALS_SERVED && source.startsWith("/festival-significance/"));
 
 /** The old WordPress site, kept running somewhere private, e.g. https://old.samarthgurudhara.org */
 const LEGACY_ORIGIN = (process.env.LEGACY_ORIGIN || "").replace(/\/$/, "");
@@ -25,7 +30,7 @@ const nextConfig: NextConfig = {
     const r = PAGE_REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true }));
     if (!LEGACY_ORIGIN) {
       r.push(
-        ...LEGACY_PAGES.filter(([source]) => !(GURUS_SERVED && source.startsWith("/spiritual-gurus/"))).map(([source, destination]) => ({
+        ...LEGACY_PAGES.filter(([source]) => !served(source)).map(([source, destination]) => ({
           source,
           destination: toWp(source, destination),
           permanent: true,
@@ -39,6 +44,11 @@ const nextConfig: NextConfig = {
       r.push(...REGIONAL_GURU_REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true })));
       r.push({ source: "/:region(in|us)/en/spiritual-gurus/", destination: "/spiritual-gurus/", permanent: true });
       r.push({ source: "/country-spiritual/:slug/page/:n/", destination: "/country-spiritual/:slug/", permanent: true });
+    }
+    if (FESTIVALS_SERVED) {
+      // WordPress paginated the listing (10 a page); it is one page here.
+      r.push({ source: "/festival-significance/page/:n/", destination: "/festival-significance/", permanent: true });
+      r.push({ source: "/country/:slug/page/:n/", destination: "/country/:slug/", permanent: true });
     }
     return r;
   },

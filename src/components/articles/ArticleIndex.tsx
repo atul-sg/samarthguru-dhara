@@ -6,13 +6,15 @@ export function ArticleIndex({
   title,
   lead,
   crumb,
+  crumbs,
   items,
   showDate = true,
   categories,
 }: {
   title: string;
   lead: string;
-  crumb: string;
+  crumb?: string;
+  crumbs?: { label: string; href?: string }[];
   items: Article[];
   showDate?: boolean;
   categories?: Category[];
@@ -20,7 +22,7 @@ export function ArticleIndex({
   return (
     <>
       <PageHead
-        crumbs={crumb === "Insight" ? [{ label: "Wisdom", href: "/wisdom/" }, { label: crumb }] : [{ label: "Wisdom", href: "/wisdom/" }, { label: "Insight", href: "/spiritual-gurus/" }, { label: crumb }]}
+        crumbs={crumbs ?? (crumb === "Insight" ? [{ label: "Wisdom", href: "/wisdom/" }, { label: crumb }] : [{ label: "Wisdom", href: "/wisdom/" }, { label: "Insight", href: "/spiritual-gurus/" }, { label: crumb || "" }])}
         eyebrow="Insight"
         title={title}
         lead={lead}

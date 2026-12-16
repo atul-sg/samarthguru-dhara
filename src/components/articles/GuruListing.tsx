@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The Insight (spiritual gurus) listing, laid out like the old WordPress archive page: a search
+ * An Insight listing (spiritual gurus, festival significance), laid out like the old WordPress archive page: a search
  * box, then cards with the picture, the title in capitals and a "Read More" button, newest first;
  * on wide screens a "Recent Articles" column sits beside it.
  */
@@ -11,7 +11,7 @@ import { Search } from "lucide-react";
 export type GuruCard = { path: string; title: string; image: string; alt: string };
 export type RecentArticle = { href: string; title: string; image: string };
 
-export default function GuruListing({ items, recent }: { items: GuruCard[]; recent: RecentArticle[] }) {
+export default function GuruListing({ items, recent, noun = "spiritual guru" }: { items: GuruCard[]; recent: RecentArticle[]; noun?: string }) {
   const [q, setQ] = useState("");
   const [applied, setApplied] = useState("");
   const shown = useMemo(() => {
@@ -31,7 +31,7 @@ export default function GuruListing({ items, recent }: { items: GuruCard[]; rece
           className="mb-8 flex gap-3"
         >
           <label htmlFor="guru-search" className="sr-only">
-            Search spiritual gurus
+            Search {noun}s
           </label>
           <input
             id="guru-search"
@@ -51,7 +51,7 @@ export default function GuruListing({ items, recent }: { items: GuruCard[]; rece
         </form>
 
         {shown.length === 0 ? (
-          <p className="text-muted">No spiritual guru matches “{applied}”.</p>
+          <p className="text-muted">No {noun} matches “{applied}”.</p>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2">
             {shown.map((g) => (

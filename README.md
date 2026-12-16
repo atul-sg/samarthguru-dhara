@@ -45,20 +45,25 @@ Every page uses the same path as the live WordPress site, with a trailing slash,
 
 Each page has the old site's title and meta description, a canonical URL, Open Graph tags, and is listed in `/sitemap.xml`; `/robots.txt` points to it. The domain used in these comes from `NEXT_PUBLIC_SITE_URL` (default `https://samarthgurudhara.org`).
 
-### Insight: spiritual gurus (imported)
+### Insight: spiritual gurus and festival significance (imported)
 
-The spiritual-guru articles are copied into this project and served at their old URLs: `/spiritual-gurus/`, `/spiritual-gurus/<slug>/` and `/country-spiritual/<tag>/`. They appear as **Insight** under Wisdom. To import them, or refresh them before WordPress changes:
+Two WordPress sections are copied into this project and served at their old URLs, as **Insight** under Wisdom:
+
+- spiritual gurus: `/spiritual-gurus/`, `/spiritual-gurus/<slug>/` and `/country-spiritual/<tag>/`
+- festival significance: `/festival-significance/`, `/festival-significance/<slug>/` and `/country/<tag>/`
+
+Both listings look like the old WordPress pages (banner, original intro, search, cards newest first, Recent Articles). WordPress's paginated listings (`/…/page/2/`) redirect to the single listing here. To import them, or refresh them before WordPress changes:
 
 ```bash
 npm run import:wp          # reads https://samarthgurudhara.org/wp-json, needs internet
 git add src/content/wp public/wp-content && git commit -m "Refresh Insight articles"
 ```
 
-That writes `src/content/wp/gurus.json` and `guru-terms.json`, and downloads their images to `public/wp-content/uploads/…`, keeping WordPress's image paths. Each article keeps its Rank Math title and description, and gets a canonical URL, Article and breadcrumb structured data and a sitemap entry.
+That writes `src/content/wp/gurus.json`, `guru-terms.json`, `festivals.json` and `festival-terms.json`, and downloads their images to `public/wp-content/uploads/…`, keeping WordPress's image paths. Each article keeps its Rank Math title and description (titles too long for Google are shortened in `src/lib/guru-seo.ts`), and gets a canonical URL, Article and breadcrumb structured data and a sitemap entry.
 
 ### Articles stay on WordPress
 
-The blog posts (`/<slug>/`), `/blog/`, `/category/…` and `/festival-significance/…` are not rebuilt here. They stay on WordPress at their current URLs, and this site links to them (Wisdom page, home page articles, the Wisdom menu). Set `NEXT_PUBLIC_WORDPRESS_URL` to wherever WordPress runs; it defaults to `NEXT_PUBLIC_SITE_URL`.
+The blog posts (`/<slug>/`), `/blog/` and `/category/…` are not rebuilt here. They stay on WordPress at their current URLs, and this site links to them (Wisdom page, home page articles, the Wisdom menu). Set `NEXT_PUBLIC_WORDPRESS_URL` to wherever WordPress runs; it defaults to `NEXT_PUBLIC_SITE_URL`.
 
 When the new site takes over samarthgurudhara.org, those article URLs still need to reach WordPress. Pick one:
 

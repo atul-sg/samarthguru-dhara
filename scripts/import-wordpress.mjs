@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Imports the old WordPress site's spiritual-guru articles (the Insight section) into this project,
- * so they are served at the same URLs (/spiritual-gurus/<slug>/) by the new site.
+ * Imports the old WordPress site's Insight articles into this project, so the new site serves them
+ * at the same URLs: the spiritual gurus (/spiritual-gurus/<slug>/, /country-spiritual/<tag>/) and
+ * the festival articles (/festival-significance/<slug>/, /country/<tag>/).
  *
  *   node scripts/import-wordpress.mjs            # import from https://samarthgurudhara.org
  *   WP_ORIGIN=https://staging.example node scripts/import-wordpress.mjs
  *
- * Writes src/content/wp/{gurus,guru-terms}.json and downloads every image
+ * Writes src/content/wp/{gurus,guru-terms,festivals,festival-terms}.json and downloads every image
  * the articles use into public/wp-content/uploads/ (same paths as on WordPress, so image URLs keep
  * working too). Safe to run again: it overwrites the JSON and skips images already downloaded.
  */
@@ -146,6 +147,17 @@ async function convertAll(type, kind) {
   return out.sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
+/** A taxonomy's tag pages that have articles, with their Rank Math title and description. */
+async function termsFor(taxonomy) {
+  const { data: terms } = await get(`${ORIGIN}/wp-json/wp/v2/${taxonomy}?per_page=100`);
+  const out = [];
+  for (const t of terms.filter((t) => t.count > 0)) {
+    const seo = await seoOf(t.link);
+    out.push({ id: t.id, slug: t.slug, path: pathOf(t.link), name: decode(t.name), description: seo.description || text(t.description), seoTitle: seo.seoTitle, count: t.count });
+  }
+  return out;
+}
+
 async function exists(p) {
   try { await access(p); return true; } catch { return false; }
 }
@@ -154,19 +166,19 @@ async function main() {
   console.log(`Importing from ${ORIGIN}`);
   await mkdir(OUT, { recursive: true });
 
-  const gurus = await convertAll("spiritual-gurus", "guru");
-
-  // the "country-spiritual" tag pages (e.g. /country-spiritual/global/)
-  const { data: terms } = await get(`${ORIGIN}/wp-json/wp/v2/country-spiritual?per_page=100`);
-  const guruTerms = [];
-  for (const t of terms.filter((t) => t.count > 0)) {
-    const seo = await seoOf(t.link);
-    guruTerms.push({ id: t.id, slug: t.slug, path: pathOf(t.link), name: decode(t.name), description: seo.description || text(t.description), seoTitle: seo.seoTitle, count: t.count });
-  }
-
   const write = (name, data) => writeFile(path.join(OUT, name), JSON.stringify(data, null, 1) + "\n");
-  await Promise.all([write("gurus.json", gurus), write("guru-terms.json", guruTerms)] );
+
+  // spiritual gurus, and their "country-spiritual" tag pages (e.g. /country-spiritual/global/)
+  const gurus = await convertAll("spiritual-gurus", "guru");
+  const guruTerms = await termsFor("country-spiritual");
+  await Promise.all([write("gurus.json", gurus), write("guru-terms.json", guruTerms)]);
   console.log(`  wrote ${gurus.length} guru articles and ${guruTerms.length} tag pages`);
+
+  // festival articles, and their "country" tag pages (e.g. /country/global/)
+  const festivals = await convertAll("festival", "festival");
+  const festivalTerms = await termsFor("country");
+  await Promise.all([write("festivals.json", festivals), write("festival-terms.json", festivalTerms)]);
+  console.log(`  wrote ${festivals.length} festival articles and ${festivalTerms.length} tag pages`);
 
   let got = 0, failed = 0, n = 0;
   for (const [p, from] of images) {

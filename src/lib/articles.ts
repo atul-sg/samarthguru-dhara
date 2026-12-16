@@ -1,9 +1,12 @@
 /**
- * The Insight section: spiritual-guru articles imported from the old WordPress site
- * (npm run import:wp), served at the same URLs they had there (/spiritual-gurus/<slug>/).
+ * The Insight section: articles imported from the old WordPress site (npm run import:wp), served
+ * at the same URLs they had there: spiritual gurus (/spiritual-gurus/<slug>/) and festival
+ * significance (/festival-significance/<slug>/).
  */
 import gurus from "@/content/wp/gurus.json";
 import guruTerms from "@/content/wp/guru-terms.json";
+import festivals from "@/content/wp/festivals.json";
+import festivalTerms from "@/content/wp/festival-terms.json";
 import { isMainGuruPath } from "./guru-paths";
 
 export type Term = { slug: string; name: string };
@@ -50,13 +53,33 @@ function plainExcerpt(html: string): string {
   return text.length > 220 ? text.slice(0, 220).replace(/\s+\S*$/, "") + "…" : text;
 }
 export const GURU_TERMS = guruTerms as unknown as Category[];
-export const ALL_ARTICLES = GURUS;
+
+/** The festival articles; all of them live under /festival-significance/. */
+export const FESTIVALS = (festivals as unknown as Article[])
+  .filter((f) => f.path.startsWith("/festival-significance/"))
+  .map((f) => ({
+    ...f,
+    excerpt: /^Table of Contents/i.test(f.excerpt) ? plainExcerpt(f.html) : f.excerpt,
+    title: f.title.replace(/\u00a0/g, " ").trim(),
+    slug: f.path.split("/").filter(Boolean).pop() || f.slug,
+  }));
+export const FESTIVAL_TERMS = festivalTerms as unknown as Category[];
+
+export const ALL_ARTICLES = [...GURUS, ...FESTIVALS];
 
 /** The section's name in menus and breadcrumbs. */
 export const INSIGHT = { label: "Insight", href: "/spiritual-gurus/" };
 
+/** The part of Insight an article belongs to: its listing page, and the heading above related articles. */
+export const sectionOf = (a: Pick<Article, "kind">) =>
+  a.kind === "festival"
+    ? { label: "Festival significance", href: "/festival-significance/", more: "More festivals" }
+    : { label: "Spiritual gurus", href: "/spiritual-gurus/", more: "More spiritual gurus" };
+
 export const findGuru = (slug: string) => GURUS.find((p) => p.slug === slug);
 export const gurusWithTerm = (slug: string) => GURUS.filter((g) => g.tags.some((t) => t.slug === slug));
+export const findFestival = (slug: string) => FESTIVALS.find((p) => p.slug === slug);
+export const festivalsWithTerm = (slug: string) => FESTIVALS.filter((f) => f.tags.some((t) => t.slug === slug));
 
 /** Up to `n` other articles of the same kind, preferring ones that share a category or tag. */
 export function related(a: Article, n = 3): Article[] {

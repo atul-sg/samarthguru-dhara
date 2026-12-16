@@ -1,3 +1,4 @@
+import festivals from "@/content/wp/festivals.json";
 /** Site-wide constants: contact details, navigation and the photo library. */
 
 export const SITE_NAME = "Samarthguru Dhara";
@@ -6,11 +7,14 @@ export const SITE_DESCRIPTION =
   "Samarthguru Dhara offers Siddharth Dhyan Yoga, residential retreats and online meditation programs guided by Samarthguru Siddharth Aulia at ashrams in Murthal, the Himalayas and by the Ganga.";
 
 /**
- * The WordPress site that keeps the blog, festival and saint articles. Links to articles go there.
+ * The WordPress site that keeps the blog articles. Links to articles go there.
  * Set NEXT_PUBLIC_WORDPRESS_URL if WordPress moves to its own address (e.g. https://blog.samarthgurudhara.org).
  */
 export const WORDPRESS_URL = (process.env.NEXT_PUBLIC_WORDPRESS_URL || "https://samarthgurudhara.org").replace(/\/$/, "");
 export const wp = (path: string) => WORDPRESS_URL + path;
+
+/** The festival articles are served here once imported (npm run import:wp); until then, on WordPress. */
+export const festivalsHref = festivals.length > 0 ? "/festival-significance/" : wp("/festival-significance/");
 
 /** Where the photos are served from. Override with NEXT_PUBLIC_MEDIA_BASE to self-host them. */
 export const MEDIA_BASE = (
@@ -85,8 +89,8 @@ export const NAV: NavItem[] = [
     children: [
       { label: "Wisdom & blog", href: "/wisdom/" },
       { label: "Blog", href: wp("/blog/") },
-      { label: "Festival significance", href: wp("/festival-significance/") },
-      { label: "Insight", href: "/spiritual-gurus/" },
+      { label: "Insight: Spiritual gurus", href: "/spiritual-gurus/" },
+      { label: "Insight: Festival significance", href: festivalsHref },
       { label: "Books", href: "/books-catalog/" },
       { label: "Gallery", href: "/gallery/" },
       { label: "FAQ", href: "/frequently-asked-questions/" },

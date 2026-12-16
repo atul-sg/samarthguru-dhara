@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { Article } from "@/lib/articles";
-import { INSIGHT, readMinutes, related } from "@/lib/articles";
+import { INSIGHT, readMinutes, related, sectionOf } from "@/lib/articles";
 import { SITE_URL, ldJson, snippet } from "@/lib/seo";
-import { GURU_TITLES } from "@/lib/guru-seo";
+import { GURU_TITLES, FESTIVAL_TITLES } from "@/lib/guru-seo";
 import { CtaStrip, Crumbs, Section, SectionHead } from "@/components/ui";
 import { ArticleGrid, fmtArticleDate } from "./ArticleCard";
 
@@ -13,7 +13,7 @@ export function articleMeta(a: Article | undefined): Metadata {
   // Rank Math's title, without the "- Samarthgurudhara" suffix it added; the brand goes back on
   // only when the whole title still fits in Google's ~60 characters.
   const base =
-    GURU_TITLES[a.slug] ||
+    (a.kind === "festival" ? FESTIVAL_TITLES : GURU_TITLES)[a.slug] ||
     (a.seoTitle || a.title)
       .replace(/\s*[-|–]\s*Samarthgurudhara\s*$/i, "")
       .replace(/\s*[-–]\s*(Global|India|IN|US)\s*$/, "")
@@ -43,8 +43,10 @@ export function articleMeta(a: Article | undefined): Metadata {
 
 export function ArticleView({ a }: { a: Article | undefined }) {
   if (!a) notFound();
-  const section = INSIGHT;
-  const crumbs: { label: string; href?: string }[] = [{ label: "Wisdom", href: "/wisdom/" }, section, { label: a.title }];
+  const section = sectionOf(a);
+  // spiritual gurus: Wisdom › Insight › article; festivals: Wisdom › Festival significance › article
+  const parent = a.kind === "festival" ? { label: section.label, href: section.href } : INSIGHT;
+  const crumbs: { label: string; href?: string }[] = [{ label: "Wisdom", href: "/wisdom/" }, parent, { label: a.title }];
   const ld = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -90,7 +92,7 @@ export function ArticleView({ a }: { a: Article | undefined }) {
       </article>
       {more.length > 0 && (
         <Section tone="cream">
-          <SectionHead eyebrow={section.label} title="More spiritual gurus" />
+          <SectionHead eyebrow={INSIGHT.label} title={section.more} />
           <ArticleGrid items={more} showDate={a.kind === "post"} />
           <CtaStrip ask="Ask a question on WhatsApp" />
         </Section>

@@ -18,3 +18,28 @@ export const GURU_TITLES: Record<string, string> = {
   "sant-dharamdas-the-eternal-flame-of-devotion-and-spiritual-wisdom": "Sant Dharamdas: The Eternal Flame of Devotion",
   "saint-namdev-life-teachings-and-spiritual-legacy-in-the-bhakti-movement": "Saint Namdev: Life, Teachings and Spiritual Legacy",
 };
+
+/**
+ * The same for the festival articles: Rank Math titles over ~60 characters, shortened so Google
+ * shows them whole, keeping the festival's name first and the year where the article is dated.
+ */
+export const FESTIVAL_TITLES: Record<string, string> = {
+  "ganesh-chaturthi-2026-significance-spiritual-meaning-rituals-and-the-wisdom-of-lord-ganesha": "Ganesh Chaturthi 2026: Significance, Rituals & Meaning",
+  "ugadi-2026-date-meaning-rituals-significance-greetings": "Ugadi 2026: Date, Meaning, Rituals & Ugadi Wishes",
+  "holi-2026-date-meaning-traditions-celebration-guide": "Holi 2026: Date, Meaning & Why We Celebrate It",
+  "maha-shivaratri-the-ultimate-guide-to-the-great-night-of-shiva": "Maha Shivaratri 2026: Date, Significance & Rituals",
+  "celebrate-saraswathi-puja-ritualssignificance-and-traditions": "Saraswathi Puja 2026: Date, Rituals & Significance",
+  "bhai-dooj-the-festival-celebrating-the-eternal-bond-between-brothers-and-sisters": "Bhai Dooj: Festival of the Brother and Sister Bond",
+  "chitragupta-and-the-dwitiya-vrat-story-significance-and-how-to-observe": "Chitragupta & the Dwitiya Vrat: Story, Ritual & Meaning",
+  "lord-dhanvantari-jayanti-2025-the-divine-healer-and-the-origin-of-dhanteras": "Dhanvantari Jayanti: The Divine Healer and Dhanteras",
+  "anant-chaturdashi-2025-date-puja-muhurat-rituals-vrat-katha": "Anant Chaturdashi: Puja Muhurat, Rituals & Vrat Katha",
+  "how-to-celebrate-radha-ashtami-radha-ashtami-vrat-katha": "How to Celebrate Radha Ashtami & the Vrat Katha",
+  "rishi-panchami-vrat-katha-stories-of-respect-repentance-and-liberation": "Rishi Panchami Vrat Katha: Respect, Repentance, Liberation",
+  "significance-importance-and-few-facts-of-krishna-janmashtami": "Krishna Janmashtami 2026: Significance & Meaning",
+  "devshayani-ekadashi-its-significance-story-behind-it-and-how-to-observe-it": "Devshayani Ekadashi: Significance, Story & How to Observe",
+  "the-truth-behind-naga-panchami-stories-beliefs-science-and-mysteries-of-nagas": "Naga Panchami: Stories, Beliefs, Science and Mysteries",
+  "guru-purnima-why-and-when-it-is-celebrated-across-faiths-and-nations": "Guru Purnima: Why and When It Is Celebrated",
+  "vat-savitri-puja-2025-significance-rituals-and-observed-date": "Vat Savitri Puja: Significance, Rituals and Date",
+  "akshaya-tritiya-the-eternal-festival-of-prosperity-and-spiritual-abundance": "Akshaya Tritiya: Festival of Prosperity and Abundance",
+  "celebrating-ram-navami-devotion-rituals-and-cultural-significance": "Ram Navami: Devotion, Rituals and Cultural Significance",
+};
