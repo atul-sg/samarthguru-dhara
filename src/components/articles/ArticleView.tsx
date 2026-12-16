@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Article } from "@/lib/articles";
 import { INSIGHT, readMinutes, related } from "@/lib/articles";
 import { SITE_URL, ldJson, snippet } from "@/lib/seo";
+import { GURU_TITLES } from "@/lib/guru-seo";
 import { CtaStrip, Crumbs, Section, SectionHead } from "@/components/ui";
 import { ArticleGrid, fmtArticleDate } from "./ArticleCard";
 
@@ -11,7 +12,13 @@ export function articleMeta(a: Article | undefined): Metadata {
   if (!a) return {};
   // Rank Math's title, without the "- Samarthgurudhara" suffix it added; the brand goes back on
   // only when the whole title still fits in Google's ~60 characters.
-  const base = (a.seoTitle || a.title).replace(/\s*[-|–]\s*Samarthgurudhara\s*$/i, "").trim();
+  const base =
+    GURU_TITLES[a.slug] ||
+    (a.seoTitle || a.title)
+      .replace(/\s*[-|–]\s*Samarthgurudhara\s*$/i, "")
+      .replace(/\s*[-–]\s*(Global|India|IN|US)\s*$/, "")
+      .replace(/\u00a0/g, " ")
+      .trim();
   const title = base.length <= 40 ? `${base} | Samarthguru Dhara` : base;
   const description = snippet(a.description || a.excerpt);
   const images = a.image ? [{ url: a.image.url, alt: a.image.alt || a.title }] : undefined;

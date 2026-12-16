@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { LEGACY_PAGES, LEGACY_POSTS, PAGE_REDIRECTS } from "./src/lib/legacy-urls";
 import gurus from "./src/content/wp/gurus.json";
+import { REGIONAL_GURU_REDIRECTS } from "./src/lib/guru-paths";
 
 // The spiritual-guru articles (Insight) are imported and served here at their old URLs.
 const GURUS_SERVED = gurus.length > 0;
@@ -35,6 +36,8 @@ const nextConfig: NextConfig = {
     if (GURUS_SERVED) {
       // WordPress paginated the listing; it is one page here.
       r.push({ source: "/spiritual-gurus/page/:n/", destination: "/spiritual-gurus/", permanent: true });
+      r.push(...REGIONAL_GURU_REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true })));
+      r.push({ source: "/:region(in|us)/en/spiritual-gurus/", destination: "/spiritual-gurus/", permanent: true });
       r.push({ source: "/country-spiritual/:slug/page/:n/", destination: "/country-spiritual/:slug/", permanent: true });
     }
     return r;

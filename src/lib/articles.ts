@@ -4,6 +4,7 @@
  */
 import gurus from "@/content/wp/gurus.json";
 import guruTerms from "@/content/wp/guru-terms.json";
+import { isMainGuruPath } from "./guru-paths";
 
 export type Term = { slug: string; name: string };
 export type Article = {
@@ -25,7 +26,29 @@ export type Article = {
 };
 export type Category = { id: number; slug: string; path: string; name: string; description: string; seoTitle: string; count: number };
 
-export const GURUS = gurus as unknown as Article[];
+/** The main guru articles; the regional /in/en/ and /us/en/ copies only redirect (see guru-paths.ts). */
+// The URL segment is what counts: a few WordPress slugs ("…-2-2") differ from their public URL.
+export const GURUS = (gurus as unknown as Article[])
+  .filter((g) => isMainGuruPath(g.path))
+  .map((g) => ({
+    ...g,
+    excerpt: /^Table of Contents/i.test(g.excerpt) ? plainExcerpt(g.html) : g.excerpt,
+    title: g.title.replace(/\u00a0/g, " ").trim(),
+    slug: g.path.split("/").filter(Boolean).pop() || g.slug,
+  }));
+
+/** First ~220 characters of an article's text, skipping its table of contents. */
+function plainExcerpt(html: string): string {
+  const text = html
+    .replace(/<div[^>]*id="ez-toc-container"[\s\S]*?<\/nav>\s*<\/div>/, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&#8217;|&rsquo;/g, "’")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > 220 ? text.slice(0, 220).replace(/\s+\S*$/, "") + "…" : text;
+}
 export const GURU_TERMS = guruTerms as unknown as Category[];
 export const ALL_ARTICLES = GURUS;
 

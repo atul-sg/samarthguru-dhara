@@ -191,3 +191,20 @@
   display: inline-block; background: var(--color-sun); color: var(--color-ink); text-decoration: none;
   font-weight: 700; padding: 0.7em 1.4em; border-radius: 999px;
 }
+
+/* "Table of Contents" box from the WordPress Easy TOC plugin */
+.article-body #ez-toc-container {
+  background: var(--color-cream-soft);
+  border: 1px solid var(--color-gold);
+  border-radius: 0.5rem;
+  padding: 1em 1.25em;
+  font-size: 0.95rem;
+}
+.article-body .ez-toc-title { font-family: var(--font-head, inherit); font-weight: 700; color: var(--color-forest); margin: 0; }
+.article-body .ez-toc-title-toggle, .article-body .ez-toc-title-container svg { display: none; }
+.article-body #ez-toc-container nav { margin-top: 0.5em; }
+.article-body #ez-toc-container ul { list-style: none; padding-left: 0; }
+.article-body #ez-toc-container ul ul { padding-left: 1.1em; }
+.article-body #ez-toc-container a { text-decoration: none; }
+.article-body #ez-toc-container a:hover { text-decoration: underline; }
+.article-body h2, .article-body h3 { scroll-margin-top: 110px; }

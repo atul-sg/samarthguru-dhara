@@ -12,6 +12,7 @@
  */
 import { mkdir, writeFile, access } from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 const ORIGIN = (process.env.WP_ORIGIN || "https://samarthgurudhara.org").replace(/\/$/, "");
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -69,12 +70,21 @@ async function seoOf(link) {
   }
 }
 
-const images = new Set();
+/** Local path → where to download it from. */
+const images = new Map();
+// Images pasted from Google Docs are hot-linked from lh*.googleusercontent.com; those links can
+// expire, so they are downloaded too and served from /wp-content/uploads/external/.
+const EXTERNAL = /^https:\/\/lh\d(-rt)?\.googleusercontent\.com\//;
 const local = (url) => {
   if (!url) return "";
   const u = new URL(url, ORIGIN);
+  if (EXTERNAL.test(u.href)) {
+    const p = `/wp-content/uploads/external/${createHash("sha1").update(u.href).digest("hex").slice(0, 16)}.jpg`;
+    images.set(p, u.href);
+    return p;
+  }
   if (u.origin !== new URL(ORIGIN).origin || !u.pathname.startsWith("/wp-content/uploads/")) return url;
-  images.add(u.pathname);
+  images.set(u.pathname, ORIGIN + u.pathname);
   return u.pathname;
 };
 
@@ -114,7 +124,7 @@ async function convert(item, kind) {
     title: decode(item.title?.rendered),
     seoTitle: seo.seoTitle,
     description: seo.description || text(item.excerpt?.rendered).slice(0, 160),
-    excerpt: text(item.excerpt?.rendered) || text(html).slice(0, 220),
+    excerpt: (text(item.excerpt?.rendered) || text(html.replace(/<div[^>]*id="ez-toc-container"[\s\S]*?<\/nav>\s*<\/div>/, "")).slice(0, 220)).replace(/^Table of Contents\s*Toggle\s*/i, ""),
     date: item.date_gmt ? item.date_gmt + "Z" : item.date,
     modified: item.modified_gmt ? item.modified_gmt + "Z" : item.modified,
     image: img ? { ...img, url: local(img.url) } : seo.ogImage ? { url: local(seo.ogImage), alt: "" } : null,
@@ -159,13 +169,13 @@ async function main() {
   console.log(`  wrote ${gurus.length} guru articles and ${guruTerms.length} tag pages`);
 
   let got = 0, failed = 0, n = 0;
-  for (const p of images) {
+  for (const [p, from] of images) {
     n++;
     process.stdout.write(`\r  images: ${n}/${images.size}   `);
     const dest = path.join(PUBLIC, decodeURIComponent(p));
     if (await exists(dest)) continue;
     try {
-      const buf = await get(ORIGIN + p, "buffer");
+      const buf = await get(from, "buffer");
       await mkdir(path.dirname(dest), { recursive: true });
       await writeFile(dest, buf);
       got++;
