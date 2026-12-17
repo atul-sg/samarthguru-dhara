@@ -77,9 +77,9 @@ export default async function SpiritualGuidePage({ searchParams }: { searchParam
       </Section>
 
       <Section tone="cream">
-        <div className="grid gap-12 lg:grid-cols-2">
+        <SectionHead eyebrow="How it works" title="One hour, online, just for you" center />
+        <div className="mx-auto grid max-w-5xl items-center gap-10 lg:grid-cols-2">
           <div>
-            <SectionHead eyebrow="How it works" title="One hour, online, just for you" />
             <Ticks
               items={[
                 "Enter your mobile or diary number and we fill in your member details.",
