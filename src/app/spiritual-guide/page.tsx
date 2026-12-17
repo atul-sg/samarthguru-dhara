@@ -52,7 +52,7 @@ export default async function SpiritualGuidePage({ searchParams }: { searchParam
         <SectionHead
           eyebrow="Chosen by Samarthguru"
           title="The Acharyas who guide you"
-          lead="Samarthguru himself has chosen three of his most senior Acharyas to give these consultations on his behalf. He guides them constantly in this work."
+          lead="Samarthguru himself has personally chosen three of his most senior Acharyas to conduct these consultations on his behalf. They remain under his constant guidance to ensure that every seeker progresses well on their spiritual journey."
           center
         />
         <div className="grid gap-8 md:grid-cols-3">
