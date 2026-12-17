@@ -104,3 +104,16 @@ export const GUIDE_FAQ: [string, string][] = [
     "Use the mobile number you registered with. If we can't find you, you can still book by typing your name, email and mobile.",
   ],
 ];
+
+/** What seekers wrote after a consultation (sent by the owner; kept word for word). */
+export const GUIDE_TESTIMONIALS: { name: string; place: string; highlight: string; text: string[] }[] = [
+  {
+    name: "Maa Gurinder Kaur",
+    place: "Canada",
+    highlight: "More than a blessing… within a day of practicing the technique, I felt very less resistance during dhyan.",
+    text: [
+      "I am grateful for the private spiritual guidance I received, it is more than a blessing, gave me positivity and clarity regarding multiple doubts I had in my sadhna path. I sincerely appreciate the time, kindness and guidance provided by acharyaji, it will help me in positive transformation in my spiritual journey. Acharyaji within a day of practicing the technique given by you, I felt very less resistance during dhyan. I am genuinely thankful for invaluable guidance I received.",
+      "I am going to continuously receive this blessing hopefully every week, it will help me from distracting from the spiritual path. 🙏🙏🙏🙏🙏",
+    ],
+  },
+];
