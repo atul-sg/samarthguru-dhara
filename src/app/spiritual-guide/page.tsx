@@ -67,7 +67,7 @@ export default async function SpiritualGuidePage({ searchParams }: { searchParam
                 <p className="mt-3 text-sm text-muted">Speaks {g.languages.join(", ")}</p>
                 {g.bookable && (
                   <a href={`?guide=${g.slug}#book`} className="btn btn-leaf btn-sm mt-4">
-                    Book with {g.name.replace(/^Acharya\s+/i, "")}
+                    Book with {g.name}
                   </a>
                 )}
               </div>

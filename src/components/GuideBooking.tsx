@@ -168,7 +168,7 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
     );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {/* 1. Member */}
       <div className="rounded-lg bg-white p-6 shadow-soft">
         <h3 className="mb-1 flex items-center gap-2 text-xl"><UserRound size={20} className="text-forest" /> 1. Your details</h3>
