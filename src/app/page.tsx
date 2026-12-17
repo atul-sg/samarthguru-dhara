@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { getKendras, getUpcoming, type Program } from "@/lib/cal";
+import { FEES, getGuides } from "@/lib/guides";
 import { dateRange, isoDay, parseDay, shiftDays } from "@/lib/format";
 import { PHOTOS, waLink } from "@/lib/site";
 import { BOOKS, JOURNEY_ARTICLES, SEEKER_STORIES, articleImage, articleUrl } from "@/lib/content";
@@ -52,7 +53,7 @@ function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boole
 }
 
 export default async function HomePage() {
-  const [{ programs, today }, { kendras }] = await Promise.all([getUpcoming(120), getKendras()]);
+  const [{ programs, today }, { kendras }, guides] = await Promise.all([getUpcoming(120), getKendras(), getGuides()]);
   const t = parseDay(today)!;
   const fresh = programs.filter((p) => p.start_date >= today);
   const dhyan = fresh.filter(isDhyan);
@@ -262,21 +263,40 @@ export default async function HomePage() {
       {/* ---------- spiritual guide ---------- */}
       <section className="section bg-white">
         <div className="wrap">
-          <div className="grid items-center gap-12 md:grid-cols-[0.8fr_1.2fr]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={PHOTOS.candle}
-              alt="A seeker in meditation"
-              loading="lazy"
-              className="mx-auto aspect-[4/5] w-full max-w-[380px] rounded-b-lg rounded-t-[999px] object-cover shadow-soft"
-            />
-            <div>
+          <div className="grid overflow-hidden rounded-[22px] bg-cream shadow-soft md:grid-cols-[0.9fr_1.1fr]">
+            <div className="relative min-h-[320px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={PHOTOS.candle} alt="A seeker in meditation" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-7 text-white">
+                <p className="serif text-2xl text-sun">An hour alone with an Acharya</p>
+                <p className="mt-1 text-white/85">One-to-one on Zoom, in Hindi or English</p>
+              </div>
+            </div>
+            <div className="p-8 md:p-12">
               <Eyebrow>One-to-one guidance</Eyebrow>
-              <h2 className="h2 mb-5">Connect with Your Spiritual Guide</h2>
-              <p className="text-[1.1rem] text-muted">
+              <h2 className="h2 mb-4">Connect with Your Spiritual Guide</h2>
+              <p className="text-[1.08rem] text-muted">
                 Have doubts or feel confused while practising the Sahaj Yoga path? Connect one-on-one with a dedicated Spiritual Guide
                 assigned by Samarthguru. Receive personal guidance and clarity at every step, so your Sadhana journey continues to grow and
                 deepen.
+              </p>
+              <div className="mt-6 flex items-center gap-4">
+                <div className="flex -space-x-3">
+                  {guides.map((g) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={g.slug} src={g.photo} alt={g.name} loading="lazy" className="h-14 w-14 rounded-full border-[3px] border-cream bg-white object-cover object-top" />
+                  ))}
+                </div>
+                <p className="text-sm leading-snug text-ink/80">
+                  <b className="font-head text-forest">{guides.map((g) => g.name.replace(/^Acharya\s+/, "")).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>
+                  <br />
+                  Senior Acharyas chosen by Samarthguru
+                </p>
+              </div>
+              <p className="mt-6 rounded-lg bg-white/70 px-5 py-3 text-[0.95rem] text-ink/80">
+                First consultation <b className="text-forest">₹{FEES.new.INR.toLocaleString("en-IN")}</b> or ${FEES.new.USD} · follow-up{" "}
+                <b className="text-forest">₹{FEES.followup.INR.toLocaleString("en-IN")}</b> or ${FEES.followup.USD}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link href="/spiritual-guide/#book" className="btn btn-leaf">
