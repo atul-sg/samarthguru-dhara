@@ -321,11 +321,12 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
                     disabled={!s.available}
                     onClick={() => setTime(s.start)}
                     aria-pressed={time === s.start}
-                    className={`rounded-md border px-3 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through ${
+                    title={s.available ? undefined : "Already booked"}
+                    className={`rounded-md border px-3 py-2 text-sm transition disabled:cursor-not-allowed disabled:border-dashed disabled:bg-mist disabled:text-muted ${
                       time === s.start ? "border-forest bg-forest text-white" : "border-line hover:border-forest/40"
                     }`}
                   >
-                    {timeLabel(s.start)}
+                    {s.available ? timeLabel(s.start) : <><span className="line-through">{timeLabel(s.start)}</span> · Booked</>}
                   </button>
                 ))}
               </div>
