@@ -259,6 +259,38 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ---------- spiritual guide ---------- */}
+      <section className="section bg-white">
+        <div className="wrap">
+          <div className="grid items-center gap-12 md:grid-cols-[0.8fr_1.2fr]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={PHOTOS.candle}
+              alt="A seeker in meditation"
+              loading="lazy"
+              className="mx-auto aspect-[4/5] w-full max-w-[380px] rounded-b-lg rounded-t-[999px] object-cover shadow-soft"
+            />
+            <div>
+              <Eyebrow>One-to-one guidance</Eyebrow>
+              <h2 className="h2 mb-5">Connect with Your Spiritual Guide</h2>
+              <p className="text-[1.1rem] text-muted">
+                Have doubts or feel confused while practising the Sahaj Yoga path? Connect one-on-one with a dedicated Spiritual Guide
+                assigned by Samarthguru. Receive personal guidance and clarity at every step, so your Sadhana journey continues to grow and
+                deepen.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="/spiritual-guide/#book" className="btn btn-leaf">
+                  Book a consultation <ArrowRight size={18} />
+                </Link>
+                <Link href="/spiritual-guide/" className="btn btn-ghost">
+                  Meet the Acharyas
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ---------- upcoming programmes ---------- */}
       <section className="section bg-mist">
         <div className="wrap">
