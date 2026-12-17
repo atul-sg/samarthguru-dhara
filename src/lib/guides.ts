@@ -7,8 +7,9 @@
 import "server-only";
 
 export const CRM_BASE = (process.env.CRM_API_BASE || process.env.KENDRA_API_BASE || "https://crm.samarthgurudhara.org").replace(/\/$/, "");
-/** Key the CRM expects in X-Api-Key for the member lookup and for bookings. */
-const CRM_KEY = process.env.CRM_API_KEY || "";
+/** The CRM's member-API credentials (MEMBER_API_AUTH_ID / MEMBER_API_TOKEN in sg-crm's crm-api.env), needed for the lookup and for bookings. */
+const CRM_AUTH_ID = process.env.CRM_API_AUTH_ID || "";
+const CRM_TOKEN = process.env.CRM_API_TOKEN || "";
 
 export type Guide = {
   id: number;
@@ -18,13 +19,15 @@ export type Guide = {
   bio: string;
   photo: string;
   languages: string[];
+  /** False until the guide is linked to a member and has free hours in the CRM. */
+  bookable: boolean;
 };
 
 /** Shown if the CRM can't be reached, so the page never renders empty. Photos are placeholders until the real ones arrive. */
 export const FALLBACK_GUIDES: Guide[] = [
-  { id: 0, slug: "acharya-darshan", name: "Acharya Darshan", title: "Senior Acharya, Samarthguru Dhara", bio: "", photo: "/guides/placeholder.svg", languages: ["Hindi", "English"] },
-  { id: 0, slug: "acharya-amol", name: "Acharya Amol", title: "Senior Acharya, Samarthguru Dhara", bio: "", photo: "/guides/placeholder.svg", languages: ["Hindi", "English"] },
-  { id: 0, slug: "acharya-kuldeep", name: "Acharya Kuldeep", title: "Senior Acharya, Samarthguru Dhara", bio: "", photo: "/guides/placeholder.svg", languages: ["Hindi", "English"] },
+  { id: 0, slug: "acharya-darshan", name: "Acharya Darshan", title: "Senior Acharya, Samarthguru Dhara", bio: "", photo: "/guides/placeholder.svg", languages: ["Hindi", "English"], bookable: false },
+  { id: 0, slug: "acharya-amol", name: "Acharya Amol", title: "Senior Acharya, Samarthguru Dhara", bio: "", photo: "/guides/placeholder.svg", languages: ["Hindi", "English"], bookable: false },
+  { id: 0, slug: "acharya-kuldeep", name: "Acharya Kuldeep", title: "Senior Acharya, Samarthguru Dhara", bio: "", photo: "/guides/placeholder.svg", languages: ["Hindi", "English"], bookable: false },
 ];
 
 /** Contribution per one-hour session. "New" is a seeker's first consultation; every later one is a follow-up. */
@@ -41,6 +44,7 @@ type RawGuide = {
   bio?: string;
   photoUrl?: string | null;
   languages?: string[];
+  bookable?: boolean;
 };
 
 export async function getGuides(): Promise<Guide[]> {
@@ -58,6 +62,7 @@ export async function getGuides(): Promise<Guide[]> {
       bio: g.bio || "",
       photo: g.photoUrl ? (g.photoUrl.startsWith("http") ? g.photoUrl : CRM_BASE + g.photoUrl) : "/guides/placeholder.svg",
       languages: g.languages?.length ? g.languages : ["Hindi", "English"],
+      bookable: g.bookable !== false,
     }));
   } catch {
     return FALLBACK_GUIDES;
@@ -69,7 +74,7 @@ export async function crm(path: string, init: { method?: string; body?: unknown 
   try {
     const res = await fetch(CRM_BASE + path, {
       method: init.method || "GET",
-      headers: { Accept: "application/json", "Content-Type": "application/json", ...(CRM_KEY ? { "X-Api-Key": CRM_KEY } : {}) },
+      headers: { Accept: "application/json", "Content-Type": "application/json", "X-Auth-Id": CRM_AUTH_ID, Authorization: `Bearer ${CRM_TOKEN}` },
       body: init.body ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
     });

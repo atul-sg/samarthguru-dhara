@@ -65,7 +65,7 @@ export default async function SpiritualGuidePage({ searchParams }: { searchParam
                 <p className="serif text-muted">{g.title}</p>
                 {g.bio && <p className="mt-3 text-[0.95rem] text-muted">{g.bio}</p>}
                 <p className="mt-3 text-sm text-muted">Speaks {g.languages.join(", ")}</p>
-                {g.id > 0 && (
+                {g.bookable && (
                   <a href={`?guide=${g.slug}#book`} className="btn btn-leaf btn-sm mt-4">
                     Book with {g.name.replace(/^Acharya\s+/i, "")}
                   </a>
@@ -110,7 +110,7 @@ export default async function SpiritualGuidePage({ searchParams }: { searchParam
         <SectionHead eyebrow="Book a consultation" title="Book your hour with an Acharya" center />
         <div className="mx-auto max-w-3xl">
           <GuideBooking
-            guides={guides.map((g) => ({ id: g.id, name: g.name, title: g.title, photo: g.photo, languages: g.languages }))}
+            guides={guides.filter((g) => g.bookable).map((g) => ({ id: g.id, name: g.name, title: g.title, photo: g.photo, languages: g.languages }))}
             fees={FEES}
             initialGuide={initial}
           />

@@ -38,12 +38,13 @@ const timeLabel = (hhmm: string) => {
 };
 
 export default function GuideBooking({ guides, fees, initialGuide }: { guides: GuideOption[]; fees: Fees; initialGuide?: number }) {
-  const bookable = guides.filter((g) => g.id > 0);
+  const bookable = guides;
 
   // step 1: who
   const [query, setQuery] = useState("");
   const [lookup, setLookup] = useState<"idle" | "busy" | "found" | "missing">("idle");
   const [member, setMember] = useState<Member | null>(null);
+  const [lookupError, setLookupError] = useState("");
   const [kind, setKind] = useState<"new" | "followup">("new");
   const [guest, setGuest] = useState({ name: "", email: "", phone: "", city: "" });
 
@@ -95,19 +96,22 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
 
   async function find(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
+    setLookupError("");
     setLookup("busy");
     const res = await postForm("/api/spiritual-guide/lookup", { query });
     if (res.ok && res.data?.found) {
       setMember(res.data.member as Member);
       setKind(res.data.consultationType === "followup" ? "followup" : "new");
       setLookup("found");
+    } else if (res.ok && res.data?.message) {
+      setLookupError(String(res.data.message));
+      setLookup("idle");
     } else if (res.ok) {
       setMember(null);
       setKind("new");
       setLookup("missing");
     } else {
-      setError(res.error);
+      setLookupError(res.error);
       setLookup("idle");
     }
   }
@@ -129,7 +133,9 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
       ...(lookup === "missing" ? { guest: true, ...guest } : {}),
     });
     if (res.ok) {
-      setDone((res.data?.booking as Record<string, unknown>) || {});
+      const booking = (res.data?.booking as Record<string, unknown>) || {};
+      if (booking.consultationType === "followup" || booking.consultationType === "new") setKind(booking.consultationType);
+      setDone(booking);
       setState("done");
     } else {
       setError(res.error);
@@ -185,6 +191,7 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
             {lookup === "busy" ? <Loader2 size={17} className="animate-spin" /> : <Search size={17} />} Find me
           </button>
         </form>
+        {lookupError && <p className="mt-3 text-sm text-red-700">{lookupError}</p>}
 
         {lookup === "found" && member && (
           <dl className="mt-5 grid gap-x-6 gap-y-2 rounded-md bg-cream-soft p-4 text-sm sm:grid-cols-2">
@@ -328,7 +335,6 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
           {state === "busy" ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />} Book consultation
         </button>
       </div>
-      {error && lookup === "idle" && <p className="text-sm text-red-700">{error}</p>}
     </div>
   );
 }
