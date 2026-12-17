@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { clean, isEmail } from "@/lib/forms";
-import { crm } from "@/lib/guides";
+import { CAL_BASE } from "@/lib/cal";
 
 /**
- * Books a one-hour Zoom consultation. The member is found again on the CRM from the same
- * mobile or diary number, so the browser never holds a member id. Seekers who are not yet in
- * the member list send their name, email and phone instead.
+ * Starts paying for a one-hour Zoom consultation. Nothing is booked here: the choice goes to the
+ * calendar (sg-sched), which asks the CRM that it can be booked and what it costs, and answers the
+ * address of its payment page. The booking is saved in the CRM only once the payment goes through
+ * (owner, 2026-12-17). The member is found again on the CRM from the same mobile or diary number,
+ * so the browser never holds a member id. Seekers who are not yet members send their name, email
+ * and phone instead.
  */
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
@@ -34,11 +37,23 @@ export async function POST(req: Request) {
   } else if (!body.memberQuery) {
     return NextResponse.json({ success: false, error: "Enter your mobile number or diary number first." }, { status: 400 });
   }
-  const r = await crm("/api/v1/spiritual-guide-bookings", { method: "POST", body });
-  if (!r.ok)
+  let res: Response;
+  try {
+    res = await fetch(`${CAL_BASE}/api/spiritual-guide/intents`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    return NextResponse.json({ success: false, error: "The payment page could not be reached. Please try again." }, { status: 502 });
+  }
+  const json = (await res.json().catch(() => ({}))) as { error?: string; payPath?: string; quote?: Record<string, unknown> };
+  if (!res.ok || !json.payPath)
     return NextResponse.json(
-      { success: false, error: (r.json.error as string) || "The booking could not be completed. Please try again." },
-      { status: r.status === 409 ? 409 : 502 },
+      { success: false, error: json.error || "The booking could not be started. Please try again." },
+      { status: res.status === 409 ? 409 : res.status === 429 ? 429 : 502 },
     );
-  return NextResponse.json({ success: true, ...r.json });
+  return NextResponse.json({ success: true, payUrl: CAL_BASE + json.payPath, quote: json.quote });
 }

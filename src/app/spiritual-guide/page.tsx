@@ -15,7 +15,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "How does the session happen?",
-    "It is a one-hour, one-to-one session on Zoom. After you book, the team sends the Zoom link and how to offer the contribution to your registered mobile and email.",
+    "It is a one-hour, one-to-one session on Zoom. You offer the contribution online when you book (cards, UPI and net banking), and the team sends the Zoom link to your registered mobile and email.",
   ],
   [
     "What is the contribution?",
@@ -84,7 +84,8 @@ export default async function SpiritualGuidePage({ searchParams }: { searchParam
               items={[
                 "Enter your mobile or diary number and we fill in your member details.",
                 "Choose an Acharya, a date and a free hour (India time).",
-                "The team sends you the Zoom link and how to offer the contribution.",
+                "Offer the contribution online; your hour is booked as soon as it is paid.",
+                "The team sends you the Zoom link.",
                 "Join from a quiet place, a few minutes early.",
               ]}
             />

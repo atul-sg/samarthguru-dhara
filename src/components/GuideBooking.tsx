@@ -5,10 +5,11 @@
  * 1. The seeker enters a mobile or diary number and the CRM fills in their member details
  *    (or they type them in if they are not a member yet).
  * 2. They choose an Acharya, a day and a free hour.
- * 3. They confirm; the CRM stores the booking and the team sends the Zoom link and payment details.
+ * 3. They pay the contribution on the calendar's payment page (sg-sched, Razorpay), shown in a popup.
+ *    The booking is saved in the CRM only once the payment goes through; the page then tells us here.
  */
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Clock, Loader2, Search, UserRound, Video } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, CheckCircle2, Clock, CreditCard, ExternalLink, Loader2, Search, UserRound, Video, X } from "lucide-react";
 import { postForm } from "@/lib/client-api";
 
 export type GuideOption = { id: number; name: string; title: string; photo: string; languages: string[] };
@@ -62,7 +63,8 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
   const [topic, setTopic] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
-  const [done, setDone] = useState<Record<string, unknown> | null>(null);
+  const [done, setDone] = useState<{ reference: string; slotTaken: boolean; paymentId: string } | null>(null);
+  const [payUrl, setPayUrl] = useState("");
 
   const days = useMemo(() => {
     const t = istToday();
@@ -132,11 +134,14 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
       topic,
       ...(lookup === "missing" ? { guest: true, ...guest } : {}),
     });
-    if (res.ok) {
-      const booking = (res.data?.booking as Record<string, unknown>) || {};
-      if (booking.consultationType === "followup" || booking.consultationType === "new") setKind(booking.consultationType);
-      setDone(booking);
-      setState("done");
+    if (res.ok && typeof res.data?.payUrl === "string") {
+      const quote = (res.data.quote as Record<string, unknown>) || {};
+      if (quote.consultationType === "followup" || quote.consultationType === "new") setKind(quote.consultationType);
+      setPayUrl(res.data.payUrl);
+      setState("idle");
+    } else if (res.ok) {
+      setError("The payment page could not be opened. Please try again.");
+      setState("idle");
     } else {
       setError(res.error);
       setState("idle");
@@ -144,8 +149,29 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
     }
   }
 
+  function paid(r: { reference: string; slotTaken: boolean; paymentId: string }) {
+    setPayUrl("");
+    setDone(r);
+    setState("done");
+  }
+
   if (state === "done" && done)
-    return (
+    return done.slotTaken ? (
+      <div className="rounded-lg bg-white p-6 shadow-soft sm:p-8">
+        <div className="flex items-start gap-3 text-forest">
+          <CheckCircle2 className="mt-1 shrink-0" />
+          <div>
+            <h3 className="text-2xl">We received your contribution</h3>
+            <p className="mt-2 text-ink">
+              The hour you chose was booked by someone else while you were paying. The team will contact you to choose another
+              time with {chosen?.name}, or refund you.
+            </p>
+            {done.reference ? <p className="mt-1 text-muted">Reference: <strong>{done.reference}</strong></p> : null}
+            {done.paymentId ? <p className="mt-1 text-muted">Payment id: {done.paymentId}</p> : null}
+          </div>
+        </div>
+      </div>
+    ) : (
       <div className="rounded-lg bg-white p-6 shadow-soft sm:p-8">
         <div className="flex items-start gap-3 text-forest">
           <CheckCircle2 className="mt-1 shrink-0" />
@@ -154,13 +180,14 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
             <p className="mt-2 text-ink">
               {chosen?.name} · {dayLabel(date)} · {timeLabel(time)} India time · 1 hour on Zoom
             </p>
-            {done.reference ? <p className="mt-1 text-muted">Booking reference: <strong>{String(done.reference)}</strong></p> : null}
+            {done.reference ? <p className="mt-1 text-muted">Booking reference: <strong>{done.reference}</strong></p> : null}
             <p className="mt-1 text-muted">
-              Contribution: <strong>{money(currency, Number(done.amount) || fee)}</strong> ({kind === "new" ? "first consultation" : "follow-up"})
+              Contribution received: <strong>{money(currency, fee)}</strong> ({kind === "new" ? "first consultation" : "follow-up"})
+              {done.paymentId ? ` · payment id ${done.paymentId}` : ""}
             </p>
             <p className="mt-4">
-              The team will send the Zoom link and how to offer the contribution to your registered mobile and email. Please join a
-              few minutes early, from a quiet place.
+              The team will send the Zoom link to your registered mobile and email. Please join a few minutes early, from a quiet
+              place.
             </p>
           </div>
         </div>
@@ -332,9 +359,92 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
         </p>
         {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
         <button type="button" className="btn btn-leaf" onClick={book} disabled={state === "busy" || !who || !time}>
-          {state === "busy" ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />} Book consultation
+          {state === "busy" ? <Loader2 size={17} className="animate-spin" /> : <CreditCard size={17} />} Continue to payment
         </button>
+        <p className="mt-3 text-sm text-muted">Your consultation is booked as soon as the contribution is paid.</p>
       </div>
+      {payUrl && <PayDialog url={payUrl} title={chosen ? `Consultation with ${chosen.name}` : "Consultation"} onClose={() => setPayUrl("")} onPaid={paid} />}
     </div>
+  );
+}
+
+/** The calendar's payment page in a popup; it tells us (postMessage) once the booking is paid and saved. */
+function PayDialog({
+  url,
+  title,
+  onClose,
+  onPaid,
+}: {
+  url: string;
+  title: string;
+  onClose: () => void;
+  onPaid: (r: { reference: string; slotTaken: boolean; paymentId: string }) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    d.showModal();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  useEffect(() => {
+    const origin = new URL(url).origin;
+    const listen = (e: MessageEvent) => {
+      if (e.origin !== origin || !e.data || e.data.type !== "sg-guide-paid") return;
+      onPaid({ reference: String(e.data.reference || ""), slotTaken: Boolean(e.data.slotTaken), paymentId: String(e.data.paymentId || "") });
+    };
+    window.addEventListener("message", listen);
+    return () => window.removeEventListener("message", listen);
+  }, [url, onPaid]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current?.close()}
+      aria-labelledby="pay-title"
+      className="m-0 h-[100dvh] max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/60 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-[min(760px,92dvh)] sm:max-w-2xl sm:rounded-lg"
+    >
+      <div className="flex h-full flex-col overflow-hidden bg-white sm:rounded-lg sm:shadow-soft">
+        <header className="flex items-start gap-3 border-b border-gold bg-cream px-4 py-3 sm:px-6 sm:py-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-head text-xs font-bold uppercase tracking-wide text-forest">Spiritual Guide · Contribution</p>
+            <h2 id="pay-title" className="truncate text-xl text-ink sm:text-2xl">{title}</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => ref.current?.close()}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink shadow-sm hover:bg-mist"
+            aria-label="Close"
+            autoFocus
+          >
+            <X size={20} />
+          </button>
+        </header>
+        <div className="relative flex-1 bg-white">
+          {!loaded && (
+            <div className="absolute inset-0 grid place-items-center text-muted">
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="animate-spin" size={20} /> Loading the payment page…
+              </span>
+            </div>
+          )}
+          <iframe src={url} title="Pay the contribution" onLoad={() => setLoaded(true)} className="h-full w-full border-0" allow="payment" />
+        </div>
+        <p className="border-t border-line px-4 py-2 text-center text-xs text-muted">
+          Secure payment by Samarthguru Dhara&apos;s calendar.{" "}
+          <a href={url} target="_blank" rel="noopener" className="inline-flex items-center gap-0.5">
+            Open in a new tab <ExternalLink size={12} />
+          </a>
+        </p>
+      </div>
+    </dialog>
   );
 }
