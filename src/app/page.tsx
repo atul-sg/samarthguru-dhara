@@ -294,7 +294,7 @@ export default async function HomePage() {
                   ))}
                 </div>
                 <p className="text-sm leading-snug text-white/75">
-                  <b className="font-head text-base text-sun">{guides.map((g) => g.name.replace(/^Acharya\s+/, "")).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>
+                  <b className="font-head text-base text-sun">Acharya {guides.map((g) => g.name.replace(/^Acharya\s+/, "")).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>
                   <br />
                   Senior Acharyas chosen by Samarthguru
                 </p>
