@@ -84,3 +84,23 @@ export async function crm(path: string, init: { method?: string; body?: unknown 
     return { status: 502, ok: false, json: { error: "The booking service can't be reached right now. Please try again shortly, or message us on WhatsApp." } };
   }
 }
+
+/** Questions shown on the Spiritual Guide pages. */
+export const GUIDE_FAQ: [string, string][] = [
+  [
+    "Who is a consultation for?",
+    "For seekers who find it hard to understand or practise what they learnt in a program they have attended, and for those who simply want an Acharya to look at how their practice is going.",
+  ],
+  [
+    "How does the session happen?",
+    "It is a one-hour, one-to-one session on Zoom. You offer the contribution online when you book (cards, UPI and net banking), and the team sends the Zoom link to your registered mobile and email.",
+  ],
+  [
+    "What is the contribution?",
+    `₹${FEES.new.INR.toLocaleString("en-IN")} or $${FEES.new.USD} for your first consultation, and ₹${FEES.followup.INR.toLocaleString("en-IN")} or $${FEES.followup.USD} for each follow-up.`,
+  ],
+  [
+    "I don't know my diary number.",
+    "Use the mobile number you registered with. If we can't find you, you can still book by typing your name, email and mobile.",
+  ],
+];

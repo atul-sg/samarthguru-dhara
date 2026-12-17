@@ -2,30 +2,12 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { PageHead, Section, SectionHead, FaqList, Ticks } from "@/components/ui";
 import GuideBooking from "@/components/GuideBooking";
-import { FEES, getGuides } from "@/lib/guides";
+import { FEES, GUIDE_FAQ as FAQ, getGuides } from "@/lib/guides";
 import { PHOTOS } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/spiritual-guide/");
 export const revalidate = 600;
 
-const FAQ: [string, string][] = [
-  [
-    "Who is a consultation for?",
-    "For seekers who find it hard to understand or practise what they learnt in a program they have attended, and for those who simply want an Acharya to look at how their practice is going.",
-  ],
-  [
-    "How does the session happen?",
-    "It is a one-hour, one-to-one session on Zoom. You offer the contribution online when you book (cards, UPI and net banking), and the team sends the Zoom link to your registered mobile and email.",
-  ],
-  [
-    "What is the contribution?",
-    `₹${FEES.new.INR.toLocaleString("en-IN")} or $${FEES.new.USD} for your first consultation, and ₹${FEES.followup.INR.toLocaleString("en-IN")} or $${FEES.followup.USD} for each follow-up.`,
-  ],
-  [
-    "I don't know my diary number.",
-    "Use the mobile number you registered with. If we can't find you, you can still book by typing your name, email and mobile.",
-  ],
-];
 
 export default async function SpiritualGuidePage({ searchParams }: { searchParams: Promise<{ guide?: string }> }) {
   const guides = await getGuides();
