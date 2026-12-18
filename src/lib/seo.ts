@@ -157,6 +157,13 @@ export const SEO: Record<string, Seo> = {
     description:
       "Find a Samarthguru Dhara Dhyan Kendra near you for Dhyan Yoga sittings, satsang and group meditation, across India, Nepal and abroad.",
   },
+  "/spiritual-guide/": {
+    title: "Spiritual Guide: 1-to-1 Consultation with an Acharya",
+    description:
+      "Book a one-hour Zoom consultation with a senior Acharya chosen by Samarthguru, for guidance on your practice and the programs you have attended.",
+    image: PHOTOS.candle,
+    imageAlt: "A seeker in meditation",
+  },
   "/wisdom/": {
     title: "Wisdom: Articles, Festivals & Saints | Samarthguru Dhara",
     description:

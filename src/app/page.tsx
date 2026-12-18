@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { getKendras, getUpcoming, type Program } from "@/lib/cal";
+import { FEES, getGuides } from "@/lib/guides";
 import { dateRange, isoDay, parseDay, shiftDays } from "@/lib/format";
 import { PHOTOS, waLink } from "@/lib/site";
 import { BOOKS, JOURNEY_ARTICLES, SEEKER_STORIES, articleImage, articleUrl } from "@/lib/content";
@@ -52,7 +53,7 @@ function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boole
 }
 
 export default async function HomePage() {
-  const [{ programs, today }, { kendras }] = await Promise.all([getUpcoming(120), getKendras()]);
+  const [{ programs, today }, { kendras }, guides] = await Promise.all([getUpcoming(120), getKendras(), getGuides()]);
   const t = parseDay(today)!;
   const fresh = programs.filter((p) => p.start_date >= today);
   const dhyan = fresh.filter(isDhyan);
@@ -256,6 +257,68 @@ export default async function HomePage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* ---------- spiritual guide: a dark band so it stands out between the light sections ---------- */}
+      <section className="relative overflow-hidden bg-night py-20 text-white">
+        <div aria-hidden className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-sun/15 blur-3xl" />
+        <div aria-hidden className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-leaf/20 blur-3xl" />
+        <div className="wrap relative">
+          <div className="grid items-center gap-12 md:grid-cols-[0.85fr_1.15fr]">
+            <div className="relative mx-auto w-full max-w-[400px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={PHOTOS.candle}
+                alt="Samarthguru Siddharth Aulia"
+                loading="lazy"
+                className="aspect-[4/5] w-full rounded-b-lg rounded-t-[999px] border-4 border-sun/80 object-cover shadow-2xl"
+              />
+              <span className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-sun px-5 py-2 font-head text-sm font-bold text-ink shadow-soft">
+                New · One-to-one on Zoom
+              </span>
+            </div>
+            <div>
+              <Eyebrow light>Personal guidance on your Sadhana</Eyebrow>
+              <h2 className="h2 mb-5 !text-white">Connect with Your Spiritual Guide</h2>
+              <p className="text-[1.12rem] leading-relaxed text-white/85">
+                Have doubts or feel confused while practising the Sahaj Yoga path? Connect one-on-one with a dedicated Spiritual Guide
+                assigned by Samarthguru. Receive personal guidance and clarity at every step, so your Sadhana journey continues to grow and
+                deepen.
+              </p>
+              <div className="mt-7 flex items-center gap-4">
+                <div className="flex -space-x-3">
+                  {guides.map((g) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={g.slug} src={g.photo} alt={g.name} loading="lazy" className="h-14 w-14 rounded-full border-[3px] border-night bg-white object-cover object-top" />
+                  ))}
+                </div>
+                <p className="text-sm leading-snug text-white/75">
+                  <b className="font-head text-base text-sun">Acharya {guides.map((g) => g.name.replace(/^Acharya\s+/, "")).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>
+                  <br />
+                  Senior Acharyas chosen by Samarthguru
+                </p>
+              </div>
+              <div className="mt-6 grid max-w-md grid-cols-2 gap-3">
+                <div className="rounded-lg bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                  <p className="text-xs uppercase tracking-wide text-white/60">First consultation</p>
+                  <p className="font-head text-xl font-bold">₹{FEES.new.INR.toLocaleString("en-IN")} <span className="text-sm font-semibold text-white/60">or ${FEES.new.USD}</span></p>
+                </div>
+                <div className="rounded-lg bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                  <p className="text-xs uppercase tracking-wide text-white/60">Follow-up</p>
+                  <p className="font-head text-xl font-bold">₹{FEES.followup.INR.toLocaleString("en-IN")} <span className="text-sm font-semibold text-white/60">or ${FEES.followup.USD}</span></p>
+                </div>
+              </div>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/spiritual-guide/#book" className="btn btn-sun">
+                  Book a consultation <ArrowRight size={18} />
+                </Link>
+                <Link href="/spiritual-guide/" className="btn btn-ghost-light">
+                  Meet the Acharyas
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
