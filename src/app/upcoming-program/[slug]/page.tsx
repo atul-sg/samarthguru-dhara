@@ -24,7 +24,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const data = await getProgramByCode(codeFromSlug(slug));
   if (!data) return { title: "Program", robots: { index: false } };
   const p = data.program;
-  const title = `${p.title}, ${dateRange(p.start_date, p.end_date)} · ${p.mode === "Online" ? "Online" : p.venue}`;
+  // The longest form that stays under ~60 characters, so Google shows it whole.
+  const when = dateRange(p.start_date, p.end_date);
+  const where = p.mode === "Online" ? "Online" : p.venue;
+  const title =
+    [`${p.title}, ${when} · ${where} | Samarthguru Dhara`, `${p.title}, ${when} · ${where}`, `${p.title}, ${when}`].find((t) => t.length <= 60) ||
+    p.title;
   const description = snippet(
     data.info?.description?.text ||
       data.info?.shortDescription ||
@@ -33,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `/upcoming-program/${p.slug}/`;
   const images = [{ url: programImage(p.title, p.program_id), alt: p.title }];
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "website", siteName: "Samarthguru Dhara", locale: "en_IN", images },

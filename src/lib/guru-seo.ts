@@ -43,3 +43,14 @@ export const FESTIVAL_TITLES: Record<string, string> = {
   "akshaya-tritiya-the-eternal-festival-of-prosperity-and-spiritual-abundance": "Akshaya Tritiya: Festival of Prosperity and Abundance",
   "celebrating-ram-navami-devotion-rituals-and-cultural-significance": "Ram Navami: Devotion, Rituals and Cultural Significance",
 };
+
+/**
+ * Search descriptions for articles whose Rank Math description was too short to be a useful
+ * snippet (a lone quote or a greeting). Each says what the article covers in 120-160 characters.
+ */
+export const ARTICLE_DESCRIPTIONS: Record<string, string> = {
+  "saint-tulsidas-full-biography-literary-works-devotion-to-lord-ram":
+    "The life of Goswami Tulsidas, author of the Ramcharitmanas: his birth and childhood, his works and his lifelong devotion to Lord Ram.",
+  "sharad-purnima-celebration-vrat-and-divine-story":
+    "Sharad Purnima (Kojagari Purnima): its date, the vrat and its rituals, the divine story behind it and why the full moon night is so sacred.",
+};

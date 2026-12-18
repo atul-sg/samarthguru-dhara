@@ -18,11 +18,22 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const b = find((await params).slug);
   if (!b) return { title: "Book" };
-  const title = `${b.title} by Samarthguru Siddharth Aulia`;
+  // Kept under ~60 characters so Google shows it whole: the longest form that fits.
+  const title =
+    [`${b.title}: Book by Samarthguru Siddharth Aulia`, `${b.title}: Book by Samarthguru Siddharth`, `${b.title} | Samarthguru Dhara Books`].find(
+      (t) => t.length <= 60,
+    ) || b.title;
   const url = `/books-catalog/${bookSlug(b)}/`;
-  const description = snippet(b.blurb);
+  const facts = [`A ${b.language} book by Samarthguru Siddharth Aulia`, b.pages ? `${b.pages} pages` : "", b.price ? `₹${b.price}` : ""]
+    .filter(Boolean)
+    .join(", ");
+  // The blurb, then as many of the facts as fit in a 160-character snippet.
+  let description = snippet(b.blurb, 160);
+  for (const extra of [`${facts}.`, "Order online from Samarthguru Dhara."]) {
+    if (`${description} ${extra}`.length <= 160) description = `${description} ${extra}`;
+  }
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "book", siteName: "Samarthguru Dhara", locale: "en_IN", images: [{ url: b.cover, alt: b.title }] },

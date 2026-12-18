@@ -94,7 +94,7 @@ export const SEO: Record<string, Seo> = {
   "/relationship-and-parenting/": {
     title: "Positive Parenting & Family Relationships Guide",
     description:
-      "Learn positive parenting, build strong family bonds and heal relationships through meditation-based programs guided by Samarthguru Siddharth at Samarthguru Dhara.",
+      "Learn positive parenting, build strong family bonds and heal relationships through meditation-based programs guided by Samarthguru Siddharth Aulia.",
     image: PHOTOS.motherChild,
   },
   "/learning-training/": {
