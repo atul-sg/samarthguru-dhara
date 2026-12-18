@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { ldJson, pageMeta } from "@/lib/seo";
 import { CtaStrip, FaqList, PageHead, Section, SectionHead } from "@/components/ui";
 import { FAQ_ASHRAMS, FAQ_GENERAL } from "@/lib/content";
 
@@ -13,7 +13,7 @@ export default function FaqPage() {
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(jsonLd)} />
       <PageHead
         crumbs={[{ label: "FAQ" }]}
         eyebrow="Questions seekers ask"

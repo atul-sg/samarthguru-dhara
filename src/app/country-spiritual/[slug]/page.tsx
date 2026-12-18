@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!t) return {};
   return pageMeta(t.path, {
     title: `${t.name} Spiritual Gurus | Samarthguru Dhara`,
-    description: t.description || `The lives and teachings of ${t.name.toLowerCase()} spiritual gurus and saints, from Samarthguru Dhara's Insight section.`,
+    description: t.description || `The lives and teachings of ${t.name.toLowerCase()} spiritual gurus and saints, from Kabir and Dadu Dayal to Meerabai and Guru Nanak, in Samarthguru Dhara's Insight.`,
   });
 }
 

@@ -10,7 +10,7 @@ const HERO = wp("/wp-content/uploads/2025/03/P1490066_11zon-scaled.jpg");
 export const metadata = pageMeta("/spiritual-gurus/", {
   title: "Spiritual Gurus: Lives & Teachings of India's Saints",
   description:
-    "Insight from the lives and teachings of the saints and spiritual gurus of India, such as Dadu Dayal, Malukdas and Guru Arjun Dev Ji, whose words still guide seekers.",
+    "The lives and teachings of India's saints and spiritual gurus, such as Kabir, Dadu Dayal, Meerabai and Guru Nanak, whose words still guide seekers today.",
   image: HERO,
 });
 
