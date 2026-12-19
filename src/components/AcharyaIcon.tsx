@@ -1,13 +1,21 @@
+"use client";
+
+import { useState } from "react";
 import { UserRound } from "lucide-react";
 
 /**
  * A small round picture of an acharya, from the calendar's schedule API (acharyaPhotos), or, when no photo is
- * kept, a gender-neutral person icon in orange (owner, 2026-12-19).
+ * kept or it cannot be loaded, a gender-neutral person icon in orange (owner, 2026-12-19).
  */
 export function AcharyaIcon({ photo, name, size = 24 }: { photo?: string | null; name: string; size?: number }) {
-  if (photo)
+  const [failed, setFailed] = useState<string | null>(null);
+  // The picture may already have failed before React takes over the page, when onError is no longer called.
+  const check = (img: HTMLImageElement | null) => {
+    if (photo && img?.complete && img.naturalWidth === 0) setFailed(photo);
+  };
+  if (photo && failed !== photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={photo} alt="" title={name} width={size} height={size} loading="lazy" className="shrink-0 rounded-full object-cover ring-1 ring-orange-200" style={{ width: size, height: size }} />;
+    return <img ref={check} onError={() => setFailed(photo)} src={photo} alt="" title={name} width={size} height={size} loading="lazy" className="shrink-0 rounded-full object-cover ring-1 ring-orange-200" style={{ width: size, height: size }} />;
   return (
     <span aria-hidden className="grid shrink-0 place-items-center rounded-full bg-orange-100 text-orange-500 ring-1 ring-orange-200" style={{ width: size, height: size }}>
       <UserRound size={Math.round(size * 0.68)} strokeWidth={2.2} />
