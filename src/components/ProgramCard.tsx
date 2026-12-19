@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { CalendarDays, MapPin, User, ArrowUpRight } from "lucide-react";
+import { CalendarDays, MapPin, ArrowUpRight } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { dateRange, daysBetween, FEE_HINT, FEE_MEMBERS, FEE_ON_REQUEST } from "@/lib/format";
 import { programImage } from "@/lib/program-images";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
+import { AcharyaName } from "./AcharyaIcon";
 
 export function Fee({ text }: { text: string }) {
   if (text === FEE_ON_REQUEST)
@@ -52,7 +53,7 @@ export default function ProgramCard({ p, today }: { p: Program; today?: string }
           </li>
           {p.lead_acharya && (
             <li className="flex items-center gap-2">
-              <User size={16} className="text-forest" /> {p.lead_acharya}
+              <AcharyaName name={p.lead_acharya} photos={p.acharya_photos} size={22} />
             </li>
           )}
         </ul>

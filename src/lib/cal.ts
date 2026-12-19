@@ -31,6 +31,8 @@ export type Program = {
   eligibility: string;
   parts: Part[];
   booking_url: string;
+  /** Small photo of each acharya by name (full address); acharyas without a photo are left out. */
+  acharya_photos: Record<string, string>;
 };
 
 export type ProgramInfo = {
@@ -78,6 +80,7 @@ type RawResidential = {
   eligibility?: string;
   venue?: { name?: string; address?: string; phone?: string };
   links?: { program?: string; booking?: string };
+  acharyaPhotos?: Record<string, string | null>;
 };
 type RawPart = {
   startDate: string;
@@ -94,12 +97,21 @@ type RawOnline = {
   first?: RawPart;
   second?: RawPart | null;
   links?: { program?: string; booking?: string };
+  acharyaPhotos?: Record<string, string | null>;
 };
 
 /** The calendar's own booking link. Only online schedules have one; residential ones are registered by message. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const bookingUrl = (links: { booking?: string } | undefined, _programId: number, _scheduleId: number) =>
   links?.booking ? CAL_BASE + links.booking : "";
+
+/** The acharyas' photos as full addresses on the calendar (it gives paths); null ones are left out. */
+const photosFrom = (photos: Record<string, string | null> | undefined): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(photos || {})
+      .filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== "")
+      .map(([name, path]) => [name, /^https?:/.test(path) ? path : CAL_BASE + path]),
+  );
 
 function fromResidential(r: RawResidential): Program {
   const code = `RS-${r.scheduleId}`;
@@ -124,6 +136,7 @@ function fromResidential(r: RawResidential): Program {
     eligibility: r.eligibility || "",
     parts: [],
     booking_url: bookingUrl(r.links, r.programId, r.scheduleId),
+    acharya_photos: photosFrom(r.acharyaPhotos),
   };
 }
 
@@ -160,6 +173,7 @@ function fromOnline(r: RawOnline): Program {
     eligibility: r.eligibility || "",
     parts,
     booking_url: bookingUrl(r.links, r.programId, r.scheduleId),
+    acharya_photos: photosFrom(r.acharyaPhotos),
   };
 }
 
