@@ -105,13 +105,27 @@ type RawOnline = {
 const bookingUrl = (links: { booking?: string } | undefined, _programId: number, _scheduleId: number) =>
   links?.booking ? CAL_BASE + links.booking : "";
 
-/** The acharyas' photos as full addresses on the calendar (it gives paths); null ones are left out. */
-const photosFrom = (photos: Record<string, string | null> | undefined): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(photos || {})
-      .filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== "")
-      .map(([name, path]) => [name, /^https?:/.test(path) ? path : CAL_BASE + path]),
-  );
+/**
+ * The acharyas' photos, shown through this site's /api/acharya-photo/<id> (which reads the calendar's keyed
+ * /api/v1/acharyas/<id>/photo; owner, 2026-12-19). The calendar's schedules give each photo as
+ * /api/acharya-photo/<acharya id>?v=<version>, or null when there is none; without the key no photos are shown.
+ */
+const photosFrom = (photos: Record<string, string | null> | undefined): Record<string, string> => {
+  if (!calKey()) return {};
+  const out: Record<string, string> = {};
+  for (const [name, path] of Object.entries(photos || {})) {
+    const m = typeof path === "string" ? /\/acharya-photo\/(\d+)(?:\?v=([\w.-]+))?/.exec(path) : null;
+    if (m) out[name] = `/api/acharya-photo/${m[1]}/${m[2] ? `?v=${m[2]}` : ""}`;
+  }
+  return out;
+};
+
+/** The calendar's read key (CAL_API_AUTH_ID, CAL_API_TOKEN), for its keyed API. */
+export const calKey = () => {
+  const authId = (process.env.CAL_API_AUTH_ID || "").trim();
+  const token = (process.env.CAL_API_TOKEN || "").trim();
+  return authId && token ? { authId, token } : null;
+};
 
 function fromResidential(r: RawResidential): Program {
   const code = `RS-${r.scheduleId}`;
