@@ -14,6 +14,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const key = calKey();
   if (!/^\d{1,9}$/.test(id) || !key) return new Response(null, { status: 404 });
+  // Only as a picture in this site's own pages, as on the calendar: not opened by its address or shown by another site (browsers say which).
+  const use = req.headers.get("sec-fetch-dest");
+  const from = req.headers.get("sec-fetch-site");
+  if ((use && use !== "image") || (from && from !== "same-origin")) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
   const version = (new URL(req.url).searchParams.get("v") || "").slice(0, 40);
   const cacheKey = `${id}:${version}`;
   let photo = kept.get(cacheKey);
@@ -46,7 +50,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   return new Response(photo.bytes as unknown as BodyInit, {
     headers: {
       "Content-Type": photo.type,
-      "Cache-Control": version ? "public, max-age=2592000, immutable" : "public, max-age=86400",
+      "Cache-Control": version ? "private, max-age=2592000, immutable" : "private, max-age=86400",
+      Vary: "Sec-Fetch-Dest, Sec-Fetch-Site",
+      "Cross-Origin-Resource-Policy": "same-origin",
       "X-Content-Type-Options": "nosniff",
     },
   });
