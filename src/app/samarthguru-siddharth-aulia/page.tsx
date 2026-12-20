@@ -15,6 +15,13 @@ const TIMELINE = [
   ["Today", "Continues the Guru–Shishya Parampara through Samarthguru Dhara, guiding seekers to Enlightenment and beyond."],
 ];
 
+const CAREER = [
+  ["School", "Netarhat Residential School, Jharkhand."],
+  ["Higher studies", "M.Sc., AISM and Ph.D. from the Indian School of Mines (ISM), Dhanbad."],
+  ["Science", "Lecturer, researcher and author in Geology. His book Koyle Ki Gaveshna won the Indira Gandhi Award in 1984."],
+  ["Management", "Senior Executive Course at Manchester Business School, UK (1991), and General Manager of Coal India Ltd. until 2002."],
+];
+
 export default function GuruPage() {
   return (
     <>
@@ -41,6 +48,22 @@ export default function GuruPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={PHOTOS.portrait} alt="Samarthguru Siddharth Aulia" className="w-full rounded-t-[999px] rounded-b-lg object-cover" />
           </div>
+        </div>
+      </section>
+      <section className="section">
+        <div className="wrap grid gap-12 md:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <Eyebrow>Before the mission</Eyebrow>
+            <h2 className="h2">Education and career</h2>
+          </div>
+          <dl className="grid gap-px overflow-hidden rounded-lg bg-line shadow-soft">
+            {CAREER.map(([k, v]) => (
+              <div key={k} className="grid gap-1 bg-white p-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
+                <dt className="font-head font-bold text-forest">{k}</dt>
+                <dd className="text-muted">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
       <section className="section bg-night text-white">

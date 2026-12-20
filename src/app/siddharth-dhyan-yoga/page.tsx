@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { ldJson, pageMeta } from "@/lib/seo";
 import Link from "next/link";
-import { ArrowRight, Home, MonitorPlay } from "lucide-react";
+import { ArrowRight, Briefcase, Home, Lightbulb, MonitorPlay, Sprout } from "lucide-react";
 import { CtaStrip, Eyebrow, FaqList, PageHead, Section, SectionHead, Ticks } from "@/components/ui";
 import { DHYAN_FAQ } from "@/lib/content";
 import { getUpcoming } from "@/lib/cal";
@@ -12,11 +12,38 @@ import { PHOTOS } from "@/lib/site";
 export const metadata: Metadata = pageMeta("/siddharth-dhyan-yoga/");
 export const revalidate = 900;
 
+const BENEFITS: [string, string][] = [
+  ["Productivity and inner peace", "Sharper focus, more creativity and a deep calm that stays with you through the working day."],
+  ["Meditation you can keep", "Simple, powerful techniques that fit into a daily routine, not just a retreat."],
+  ["Harmonious relationships", "Clearer communication and emotional intelligence, at home and at work."],
+  ["The Eightfold path, lived", "Timeless wisdom applied to build a balanced, joyful life with less stress."],
+  ["A closer bond with yourself", "Self-awareness that brings authenticity, inner peace and steady personal growth."],
+  ["Better sleep and vitality", "Less anxiety, deeper rest and more energy through daily mindfulness."],
+];
+
+const WHO = [
+  { icon: Briefcase, t: "Professionals and entrepreneurs", d: "Better focus, decisions and stress management for a career that does not cost you your peace." },
+  { icon: Lightbulb, t: "Creative thinkers", d: "Mental clarity and fresh inspiration, and a way through creative blocks." },
+  { icon: Sprout, t: "Anyone seeking peace and growth", d: "Whether it is stress, emotional struggle or a search for meaning, the tools here last a lifetime." },
+];
+
+const VOICES: [string, string][] = [
+  ["It gave me the clarity and calm I needed. I feel more centred and better able to handle life's challenges.", "Rohan"],
+  ["I had tried many meditation courses before. This one reduced my stress and anxiety, and my productivity has gone up.", "Vikash"],
+  ["My mental health, productivity and relationships have all improved. I am more balanced and happier than ever.", "Vandana"],
+];
+
 export default async function DhyanPage() {
   const { programs, today } = await getUpcoming(180);
   const dates = programs.filter((p) => /siddh?arth\s+dhyan\s+yog/i.test(p.title) && p.start_date >= today).slice(0, 6);
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: DHYAN_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(faqLd)} />
       <PageHead
         crumbs={[{ label: "Programs", href: "/upcoming-program/" }, { label: "Siddharth Dhyan Yoga" }]}
         eyebrow="Level 1 of the Sahaj Yoga path"
@@ -91,6 +118,59 @@ export default async function DhyanPage() {
               "A sangha of seekers and an acharya you can ask.",
             ]}
           />
+        </div>
+      </Section>
+      <Section tone="cream">
+        <SectionHead
+          eyebrow="Benefits"
+          title="Why choose Siddharth Dhyan Yoga"
+          lead="More than a meditation class, it is a way of living: mindfulness, emotional mastery and practical wisdom you carry into work and family life."
+        />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {BENEFITS.map(([t, d]) => (
+            <div key={t} className="rounded-lg bg-white p-6 shadow-soft">
+              <h3 className="mb-2 text-lg">{t}</h3>
+              <p className="text-muted">{d}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section>
+        <SectionHead eyebrow="Who it is for" title="Who can benefit from Siddharth Dhyan Yoga" />
+        <div className="grid gap-6 md:grid-cols-3">
+          {WHO.map(({ icon: Icon, t, d }) => (
+            <div key={t} className="rounded-lg border border-line p-7">
+              <span className="mb-4 grid h-12 w-12 place-items-center rounded-full border border-gold bg-cream text-forest">
+                <Icon size={22} />
+              </span>
+              <h3 className="mb-2 text-xl">{t}</h3>
+              <p className="text-muted">{d}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-12 grid gap-8 rounded-lg bg-mist p-8 md:grid-cols-[1fr_1.4fr] md:items-center">
+          <div>
+            <Eyebrow>Designed by</Eyebrow>
+            <h2 className="h2">A program by Samarthguru Siddharth Aulia</h2>
+          </div>
+          <p className="text-muted">
+            Samarthguru Siddharth Aulia is a spiritual master, meditation teacher and author. His teaching joins ancient spiritual traditions
+            with practical self-development, and more than 50,000 people have taken this first step with him.{" "}
+            <Link href="/samarthguru-siddharth-aulia/" className="font-semibold text-forest">
+              About Samarthguru
+            </Link>
+          </p>
+        </div>
+      </Section>
+      <Section tone="cream">
+        <SectionHead eyebrow="In their words" title="What participants say" />
+        <div className="grid gap-6 md:grid-cols-3">
+          {VOICES.map(([q, n]) => (
+            <figure key={n} className="rounded-lg bg-white p-7 shadow-soft">
+              <blockquote className="mb-4 font-serif text-xl italic text-ink">&ldquo;{q}&rdquo;</blockquote>
+              <figcaption className="text-sm font-semibold text-forest">{n}</figcaption>
+            </figure>
+          ))}
         </div>
       </Section>
       <Section tone="mist">
