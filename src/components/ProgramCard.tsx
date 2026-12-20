@@ -48,9 +48,11 @@ export default function ProgramCard({ p, today }: { p: Program; today?: string }
           <li className="flex items-center gap-2">
             <CalendarDays size={16} className="text-forest" /> {dateRange(p.start_date, p.end_date)} · {days} {days === 1 ? "day" : "days"}
           </li>
-          <li className="flex items-center gap-2">
-            <MapPin size={16} className="text-forest" /> {p.venue}
-          </li>
+          {p.mode !== "Online" && (
+            <li className="flex items-center gap-2">
+              <MapPin size={16} className="text-forest" /> {p.venue}
+            </li>
+          )}
           {p.lead_acharya && (
             <li className="flex items-center gap-2">
               <AcharyaName name={p.lead_acharya} photos={p.acharya_photos} size={22} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { MONTHS, parseDay } from "@/lib/format";
 import ProgramCard from "../ProgramCard";
@@ -18,26 +18,43 @@ const monthLabel = (key: string) => {
 export default function ProgramsExplorer({ programs, today, initialMode = "all" }: { programs: Program[]; today: string; initialMode?: Mode }) {
   const running = programs.filter((p) => p.start_date < today);
   const upcoming = programs.filter((p) => p.start_date >= today);
-  const months = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const p of upcoming) m.set(monthKey(p.start_date), (m.get(monthKey(p.start_date)) || 0) + 1);
-    return [...m.entries()];
-  }, [upcoming]);
   const venues = useMemo(
     () => [...new Set(upcoming.filter((p) => p.mode === "Residential").map((p) => p.venue))].sort((a, b) => a.localeCompare(b)),
     [upcoming],
   );
 
+  const acharyas = useMemo(
+    () => [...new Set(programs.flatMap((p) => p.acharyas).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [programs],
+  );
+  // The online page has no venues to pick from, so it searches by program and acharya instead.
+  const online = initialMode === "Online";
+
   const [month, setMonth] = useState<string>("");
+  const [query, setQuery] = useState("");
+  const [acharya, setAcharya] = useState("");
   const [mode, setMode] = useState<Mode>(initialMode);
   const [venue, setVenue] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [showRunning, setShowRunning] = useState(false);
 
+  const q = query.trim().toLowerCase();
   const match = (p: Program) =>
-    (mode === "all" || (mode === "free" ? p.fee_text === "Free" : p.mode === mode)) && (!venue || p.venue === venue);
+    (mode === "all" || (mode === "free" ? p.fee_text === "Free" : p.mode === mode)) &&
+    (!venue || p.venue === venue) &&
+    (!acharya || p.acharyas.includes(acharya)) &&
+    (!q || p.title.toLowerCase().includes(q) || p.acharyas.some((a) => a.toLowerCase().includes(q)));
 
-  const list = upcoming.filter((p) => (!month || monthKey(p.start_date) === month) && match(p));
+  // Month tabs count only what the filters let through, so the online page doesn't count retreats.
+  const matching = upcoming.filter(match);
+  const months: [string, number][] = [];
+  for (const p of matching) {
+    const k = monthKey(p.start_date);
+    const last = months[months.length - 1];
+    if (last && last[0] === k) last[1]++;
+    else months.push([k, 1]);
+  }
+  const list = matching.filter((p) => !month || monthKey(p.start_date) === month);
   const runningList = running.filter(match);
 
   const groups = useMemo(() => {
@@ -65,7 +82,7 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
           className={`shrink-0 rounded-lg border px-4 py-2 text-left font-head transition ${!month ? "border-forest bg-forest text-white" : "border-line bg-white hover:border-forest"}`}
         >
           <b className="block text-sm">Upcoming</b>
-          <small className={!month ? "text-white/80" : "text-muted"}>{upcoming.length} programs</small>
+          <small className={!month ? "text-white/80" : "text-muted"}>{matching.length} programs</small>
         </button>
         {months.map(([k, n]) => (
           <button
@@ -81,18 +98,42 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
 
       {/* filters */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <select value={mode} onChange={(e) => reset(() => setMode(e.target.value as Mode))} className="input !w-auto" aria-label="Mode">
-          <option value="all">All modes</option>
-          <option value="Online">Online</option>
-          <option value="Residential">Residential</option>
-          <option value="free">Free programmes</option>
-        </select>
-        <select value={venue} onChange={(e) => reset(() => setVenue(e.target.value))} className="input !w-auto max-w-full" aria-label="Venue">
-          <option value="">All venues</option>
-          {venues.map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </select>
+        {online ? (
+          <>
+            <label className="relative w-full sm:w-72">
+              <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => reset(() => setQuery(e.target.value))}
+                placeholder="Search program or acharya"
+                aria-label="Search program or acharya"
+                className="input !pl-10"
+              />
+            </label>
+            <select value={acharya} onChange={(e) => reset(() => setAcharya(e.target.value))} className="input !w-auto max-w-full" aria-label="Acharya">
+              <option value="">All acharyas</option>
+              {acharyas.map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </>
+        ) : (
+          <>
+            <select value={mode} onChange={(e) => reset(() => setMode(e.target.value as Mode))} className="input !w-auto" aria-label="Mode">
+              <option value="all">All modes</option>
+              <option value="Online">Online</option>
+              <option value="Residential">Residential</option>
+              <option value="free">Free programmes</option>
+            </select>
+            <select value={venue} onChange={(e) => reset(() => setVenue(e.target.value))} className="input !w-auto max-w-full" aria-label="Venue">
+              <option value="">All venues</option>
+              {venues.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </>
+        )}
         <p className="text-sm text-muted">
           {list.length} programs {month ? `in ${monthLabel(month)}` : "coming up"} · {runningList.length} already running
         </p>
