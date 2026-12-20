@@ -86,6 +86,7 @@ export const PAGE_REDIRECTS: [string, string][] = [
   ...BHAKTI_LEVELS.map(([old, id]): [string, string] => [`/bhakti-yoga-course/${old}/`, `/samarthguru-sahaj-yoga/?tab=bhakti#${id}`]),
   ["/all-programs/", "/upcoming-program/"],
   ["/homepage-redesign/", "/"],
+  ["/festival/", "/festival-significance/"],
   ["/testimonials/:path*", "/"],
   ["/samarthguru-anand-dham-madhopur/", "/ashrams/"],
   ["/forest-wellness-resort-near-delhi/", "/ashrams/"],
