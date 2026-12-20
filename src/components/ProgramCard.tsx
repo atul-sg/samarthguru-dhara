@@ -22,7 +22,7 @@ export function Fee({ text }: { text: string }) {
 export function ModePill({ mode, started }: { mode: string; started?: boolean }) {
   return (
     <span className="flex gap-1.5">
-      <span className={`pill ${mode === "Online" ? "!bg-sky-100 !text-sky-800" : "!bg-leaf/15 !text-forest"}`}>{mode}</span>
+      <span className={`pill ${mode === "Online" ? "!bg-cream !text-forest" : "!bg-leaf/15 !text-forest"}`}>{mode}</span>
       {started && <span className="pill !bg-sun/40 !text-ink">Ongoing</span>}
     </span>
   );

@@ -1,36 +1,52 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, MessageCircle } from "lucide-react";
 import type { Book } from "@/lib/content";
-import { postForm } from "@/lib/client-api";
 import { rupees } from "@/lib/format";
+import { waLink } from "@/lib/site";
+
+/**
+ * Book orders go to the team on WhatsApp, as on the WordPress site ("Hi, I need to buy book = …"):
+ * the form fills in the message and opens WhatsApp, where the seeker presses Send.
+ */
 
 export default function BookOrderForm({ book }: { book: Book }) {
   const [qty, setQty] = useState(1);
-  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
-  const [error, setError] = useState("");
+  const [link, setLink] = useState("");
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setState("busy");
-    setError("");
-    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
-    const res = await postForm("/api/order", { ...data, book_code: book.code, qty });
-    if (res.ok) setState("done");
-    else {
-      setError(res.error);
-      setState("idle");
-    }
+    const f = new FormData(e.currentTarget);
+    const get = (k: string) => String(f.get(k) ?? "").trim();
+    const text = [
+      `Hi, I need to buy book = ${book.title} (${book.code})`,
+      `Quantity: ${qty}`,
+      book.price ? `Total: ${rupees(book.price * qty)}` : "",
+      `Name: ${get("name")}`,
+      `Phone: ${get("phone")}`,
+      `Delivery address: ${get("address")}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const url = waLink(text);
+    setLink(url);
+    window.open(url, "_blank", "noopener");
   }
 
-  if (state === "done")
+  if (link)
     return (
       <div className="flex items-start gap-3 rounded-lg bg-leaf/10 p-5 text-forest">
         <CheckCircle2 className="shrink-0" />
-        <p>
-          Your order for <b>{book.title}</b> is placed. We will call you to confirm delivery.
-        </p>
+        <div>
+          <p className="mb-3">
+            Your order for <b>{book.title}</b> is ready in WhatsApp. Press <b>Send</b> there and the team will confirm the price and
+            delivery.
+          </p>
+          <a href={link} target="_blank" rel="noopener" className="btn btn-leaf btn-sm">
+            <MessageCircle size={16} /> Open WhatsApp again
+          </a>
+        </div>
       </div>
     );
 
@@ -63,9 +79,8 @@ export default function BookOrderForm({ book }: { book: Book }) {
       ) : (
         <p className="text-sm text-muted">We will confirm the price when we call you.</p>
       )}
-      {error && <p className="text-sm text-red-700">{error}</p>}
-      <button type="submit" className="btn btn-leaf" disabled={state === "busy"}>
-        {state === "busy" ? "Placing order…" : "Place order"}
+      <button type="submit" className="btn btn-leaf">
+        <MessageCircle size={17} /> Place order on WhatsApp
       </button>
     </form>
   );

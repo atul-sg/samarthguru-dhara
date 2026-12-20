@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callBackend, clean, isEmail } from "@/lib/forms";
+import { callBackend, clean, isEmail, formFailure } from "@/lib/forms";
 
 /**
  * Registration request for a residential program. The calendar has no online booking for these,
@@ -40,6 +40,6 @@ export async function POST(req: Request) {
       message: `Thank you, ${name.split(" ")[0]}. The ashram team has your registration request for ${program} and will call you on ${phone} to confirm your place.`,
     });
   } catch (e) {
-    return NextResponse.json({ success: false, error: (e as Error).message }, { status: 502 });
+    return formFailure("send_enquiry", e);
   }
 }

@@ -18,7 +18,7 @@ const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 /** Colours of residential (offline) and online programs, shared by the grid and its legend. */
 const CHIP: Record<Program["mode"], string> = {
   Residential: "bg-leaf/15 text-forest border-l-[3px] border-forest",
-  Online: "bg-sky-100 text-sky-900 border-l-[3px] border-sky-600",
+  Online: "bg-cream text-forest border-l-[3px] border-sun",
 };
 
 export default function CalendarView({ programs, today }: { programs: Program[]; today: string }) {
