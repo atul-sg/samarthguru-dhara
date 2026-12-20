@@ -38,7 +38,7 @@ export type Family = {
   key: string;
   label: string;
   intro: string;
-  items: { name: string; meta: string; text: string }[];
+  items: { name: string; meta: string; text: string; href?: string }[];
 };
 
 export const PROGRAM_FAMILIES: Family[] = [
@@ -53,7 +53,7 @@ export const PROGRAM_FAMILIES: Family[] = [
       { name: "Homeo Pragya", meta: "3 days offline · 7 days online", text: "Practical homeopathy for the family — remedies, dosage and case taking for everyday complaints." },
       { name: "Kayakalpam", meta: "Residential", text: "Total health management: yoga therapy, weight loss and a reset of eating and sleeping, under guidance." },
       { name: "Nature Living retreat", meta: "Residential", text: "Living close to nature for a few days — simple food, sun, water, earth and silence doing their own work." },
-      { name: "Synergic Homeopathic Treatment", meta: "SHRI Clinic, Murthal", text: "Consultation and treatment at the SHRI Clinic at Samarthguru Dham, Murthal, alongside your practice." },
+      { name: "Synergic Homeopathic Treatment", meta: "SHRI Clinic, Murthal", text: "Consultation and treatment at the SHRI Clinic at Samarthguru Dham, Murthal, alongside your practice.", href: "/synergic-homeopathy/" },
     ],
   },
   {
@@ -271,6 +271,8 @@ export type Ashram = {
   tel: string;
   map: string;
   photo: string;
+  /** Its own page, where it has one. */
+  href?: string;
 };
 
 export const ASHRAMS: Ashram[] = [
@@ -290,6 +292,7 @@ export const ASHRAMS: Ashram[] = [
     tel: "+919671400196",
     map: "https://maps.google.com/?q=Samarthguru+Dham+Murthal+Sonipat",
     photo: PHOTOS.murthal,
+    href: "/forest-wellness-resort-near-delhi/",
   },
   {
     name: "Samarthguru Sahajanand Dham, Karma",
@@ -320,6 +323,7 @@ export const ASHRAMS: Ashram[] = [
     tel: "+919671400196",
     map: "https://maps.google.com/?q=Madhopur+Pathankot+Punjab",
     photo: PHOTOS.mountain,
+    href: "/samarthguru-anand-dham-madhopur/",
   },
 ];
 

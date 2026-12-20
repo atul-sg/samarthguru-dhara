@@ -138,6 +138,27 @@ export const SEO: Record<string, Seo> = {
     description:
       "Books by Samarthguru Siddharth on spirituality, yoga, meditation and wellbeing. Order online; each book is a step towards deeper wisdom and inner peace.",
   },
+  "/forest-wellness-resort-near-delhi/": {
+    title: "Forest Wellness Resort Near Delhi | Samarthguru Dham",
+    description:
+      "A forest meditation and wellness resort in Murthal, 50 km from Delhi: yoga, meditation, detox, sattvic meals and weekend retreats at Samarthguru Dham.",
+    image: PHOTOS.murthal,
+    imageAlt: "Samarthguru Dham, Murthal",
+  },
+  "/samarthguru-anand-dham-madhopur/": {
+    title: "Samarthguru Anand Dham, Madhopur | Himalayan Ashram",
+    description:
+      "A meditation ashram on the River Ravi near Pathankot, Punjab, facing the Himalaya: meditation camps, yoga courses and retreats with Samarthguru.",
+    image: PHOTOS.mountain,
+    imageAlt: "Anand Dham, Madhopur, below the Himalaya",
+  },
+  "/synergic-homeopathy/": {
+    title: "Synergic Homeopathy at SHRI Clinic | Samarthguru Dhara",
+    description:
+      "Synergic Homeopathy, developed by Samarthguru: personalised treatment by SHRI Clinic doctors at Samarthguru Dham, Murthal, couriered across India.",
+    image: PHOTOS.healthGarden,
+    imageAlt: "The garden pavilion at Samarthguru Dham",
+  },
   "/volunteer/": {
     title: "Volunteer With Samarthguru Dhara | Seva for Seekers",
     description:
