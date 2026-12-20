@@ -59,6 +59,9 @@ export const NAV: NavItem[] = [
     children: [
       { label: "About us", href: "/about-us/" },
       { label: "Samarthguru", href: "/samarthguru-siddharth-aulia/" },
+      { label: "Social initiatives", href: "/social-initiatives/" },
+      { label: "Volunteer", href: "/volunteer/" },
+      { label: "Donate", href: "/donate/" },
     ],
   },
   {
@@ -118,6 +121,9 @@ export const FOOTER_LINKS = {
   ],
   "Samarthguru Dhara": [
     { label: "About us", href: "/about-us/" },
+    { label: "Social initiatives", href: "/social-initiatives/" },
+    { label: "Volunteer", href: "/volunteer/" },
+    { label: "Donate", href: "/donate/" },
     { label: "Books by Samarthguru", href: "/books-catalog/" },
     { label: "FAQ", href: "/frequently-asked-questions/" },
     { label: "Wisdom & blog", href: "/wisdom/" },

@@ -100,7 +100,7 @@ export default async function DhyanPage() {
             {dates.map((p) => (
               <Link key={p.code} href={`/upcoming-program/${p.slug}/`} className="card card-link flex-row items-center gap-4 p-4 no-underline">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={programImage(p.title, p.program_id)} alt="" className="h-20 w-20 shrink-0 rounded-sm object-cover" />
+                <img src={programImage(p.title, p.program_id)} alt={p.title} className="h-20 w-20 shrink-0 rounded-sm object-cover" />
                 <div className="min-w-0">
                   <b className="block font-head text-ink">{dateRange(p.start_date, p.end_date)}</b>
                   <span className="block truncate text-sm text-muted">{p.mode === "Online" ? "Online" : p.venue}</span>

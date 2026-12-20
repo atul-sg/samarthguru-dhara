@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { ldJson, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -20,8 +20,8 @@ import { getKendras, getUpcoming, type Program } from "@/lib/cal";
 import { FEES, getGuides } from "@/lib/guides";
 import { dateRange, isoDay, parseDay, shiftDays } from "@/lib/format";
 import { PHOTOS, waLink } from "@/lib/site";
-import { BOOKS, JOURNEY_ARTICLES, SEEKER_STORIES, articleImage, articleUrl } from "@/lib/content";
-import { Eyebrow, SectionHead } from "@/components/ui";
+import { BOOKS, FAQ_GENERAL, JOURNEY_ARTICLES, SEEKER_STORIES, articleImage, articleUrl } from "@/lib/content";
+import { Eyebrow, FaqList, SectionHead } from "@/components/ui";
 import { WhatsappIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
 import HomePrograms from "@/components/home/HomePrograms";
@@ -362,7 +362,7 @@ export default async function HomePage() {
             ].map((c) => (
               <Link key={c.t} href={c.href} className="card card-link no-underline">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.img} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <img src={c.img} alt={c.t} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                 <div className="flex flex-1 flex-col gap-2 p-5">
                   <h3 className="text-lg">{c.t}</h3>
                   <p className="flex-1 text-[0.95rem] text-muted">{c.d}</p>
@@ -502,6 +502,30 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ---------- FAQ (also as FAQPage data, as on the old home page) ---------- */}
+      <section className="section bg-cream">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={ldJson({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQ_GENERAL.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+          })}
+        />
+        <div className="wrap max-w-4xl">
+          <SectionHead
+            eyebrow="Questions seekers ask"
+            title="Frequently asked questions"
+            action={
+              <Link href="/frequently-asked-questions/" className="btn btn-ghost">
+                All questions <ArrowRight size={18} />
+              </Link>
+            }
+          />
+          <FaqList items={FAQ_GENERAL} />
+        </div>
+      </section>
+
       {/* ---------- blog ---------- */}
       <section className="section bg-white">
         <div className="wrap">
@@ -514,7 +538,7 @@ export default async function HomePage() {
             {JOURNEY_ARTICLES.map(([slug, title, date]) => (
               <a key={slug} href={articleUrl(slug)} className="card card-link no-underline">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={articleImage(slug)} alt="" loading="lazy" className="aspect-[342/252] w-full object-cover" />
+                <img src={articleImage(slug)} alt={title} loading="lazy" className="aspect-[342/252] w-full object-cover" />
                 <div className="flex flex-1 flex-col gap-2 p-5">
                   <span className="text-xs font-bold uppercase tracking-widest text-forest">{date}</span>
                   <h3 className="flex-1 text-lg">{title}</h3>

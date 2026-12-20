@@ -44,7 +44,7 @@ export default function WisdomPage() {
           {ARTICLES.map(([slug, title]) => (
             <a key={slug} href={articleUrl(slug)} className="card card-link no-underline">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={articleImage(slug)} alt="" loading="lazy" className="aspect-[342/252] w-full object-cover" />
+              <img src={articleImage(slug)} alt={title} loading="lazy" className="aspect-[342/252] w-full object-cover" />
               <div className="flex flex-1 flex-col gap-2 p-5">
                 <h3 className="flex-1 text-lg">{title}</h3>
                 <span className="text-sm font-semibold text-forest">Read the article →</span>

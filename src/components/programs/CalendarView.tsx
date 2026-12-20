@@ -205,7 +205,7 @@ export default function CalendarView({ programs, today }: { programs: Program[];
           {detail ? (
             <div className="overflow-hidden rounded-lg bg-white shadow-soft">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={programImage(detail.title, detail.program_id)} alt="" className="aspect-[16/9] w-full object-cover" />
+              <img src={programImage(detail.title, detail.program_id)} alt={detail.title} className="aspect-[16/9] w-full object-cover" />
               <div className="p-6">
                 <ModePill mode={detail.mode} started={detail.start_date < today} />
                 <h3 className="mb-1 mt-2 text-2xl">{detail.title}</h3>

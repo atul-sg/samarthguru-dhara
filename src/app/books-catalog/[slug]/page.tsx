@@ -51,7 +51,7 @@ export default async function BookPage({ params }: Props) {
     name: book.title,
     author: { "@type": "Person", name: book.author },
     inLanguage: book.language,
-    image: book.cover,
+    image: book.cover.startsWith("/") ? SITE_URL + book.cover : book.cover,
     description: book.blurb,
     url: `${SITE_URL}/books-catalog/${bookSlug(book)}/`,
     ...(book.pages ? { numberOfPages: book.pages } : {}),

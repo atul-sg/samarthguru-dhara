@@ -4,14 +4,20 @@ import EnquiryForm from "@/components/EnquiryForm";
 import { WhatsappIcon } from "@/components/SocialIcons";
 import { CONTACT } from "@/lib/site";
 
-export default function ContactSection() {
+/** Address, phone and the enquiry form. `subject` preselects the form's subject. */
+export default function ContactSection({
+  subject,
+  eyebrow = "Write to us",
+  title = "Send an enquiry",
+  lead = "Plan your stay, ask about a program or a corporate session. We answer every message.",
+}: { subject?: string; eyebrow?: string; title?: string; lead?: string } = {}) {
   return (
     <Section id="contact">
       <div className="grid items-start gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <Eyebrow>Write to us</Eyebrow>
-          <h2 className="h2 mb-4">Send an enquiry</h2>
-          <p className="mb-6 text-muted">Plan your stay, ask about a program or a corporate session. We answer every message.</p>
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h2 className="h2 mb-4">{title}</h2>
+          <p className="mb-6 text-muted">{lead}</p>
           <ul className="grid gap-3">
             <li className="flex gap-2.5">
               <MapPin size={18} className="mt-1 shrink-0 text-forest" />
@@ -38,7 +44,7 @@ export default function ContactSection() {
           </ul>
         </div>
         <div className="rounded-lg bg-white p-7 shadow-soft">
-          <EnquiryForm />
+          <EnquiryForm subject={subject} />
         </div>
       </div>
     </Section>

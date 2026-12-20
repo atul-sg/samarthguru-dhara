@@ -35,7 +35,7 @@ export default async function ProgramsView({
           ].map((c) => (
             <Link key={c.t} href={c.href} className="card card-link flex-row items-stretch no-underline">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.img} alt="" className="w-28 shrink-0 object-cover" />
+              <img src={c.img} alt={c.t} className="w-28 shrink-0 object-cover" />
               <div className="flex flex-col gap-1 p-5">
                 <h3 className="text-lg">{c.t}</h3>
                 <p className="flex-1 text-sm text-muted">{c.d}</p>
