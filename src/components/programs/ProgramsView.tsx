@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { PageHead, Section } from "@/components/ui";
+import type { ReactNode } from "react";
+import { FaqList, PageHead, Section, SectionHead } from "@/components/ui";
+import { ldJson } from "@/lib/seo";
 import ProgramsExplorer, { type Mode } from "@/components/programs/ProgramsExplorer";
 import { getUpcoming } from "@/lib/cal";
 import { PHOTOS } from "@/lib/site";
@@ -11,15 +13,29 @@ export default async function ProgramsView({
   title = "Programs & retreats",
   eyebrow = "Learn, breathe, awaken",
   lead = "Residential retreats at our ashrams, online courses and workshops guided by Samarthguru Siddharth Aulia and his teachers.",
+  listTitle,
+  children,
+  faq,
 }: {
   mode?: Mode;
   title?: string;
   eyebrow?: string;
   lead?: string;
+  /** Heading over the program list. */
+  listTitle?: string;
+  /** The page's own text, shown under the program list. */
+  children?: ReactNode;
+  faq?: [string, string][];
 }) {
   const { ok, programs, today } = await getUpcoming(365);
+  const faqLd = faq && {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  };
   return (
     <>
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(faqLd)} />}
       <PageHead
         crumbs={title === "Programs & retreats" ? [{ label: "Programs" }] : [{ label: "Programs", href: "/upcoming-program/" }, { label: title }]}
         eyebrow={eyebrow}
@@ -46,6 +62,7 @@ export default async function ProgramsView({
             </Link>
           ))}
         </div>
+        {listTitle && <h2 className="h2 mb-6">{listTitle}</h2>}
         {ok ? (
           <ProgramsExplorer programs={programs} today={today} initialMode={mode} />
         ) : (
@@ -58,6 +75,13 @@ export default async function ProgramsView({
           </p>
         )}
       </Section>
+      {children}
+      {faq && (
+        <Section tone="mist">
+          <SectionHead eyebrow="Questions" title="Frequently asked questions" />
+          <FaqList items={faq} />
+        </Section>
+      )}
     </>
   );
 }

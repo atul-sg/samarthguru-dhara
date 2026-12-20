@@ -51,6 +51,10 @@ export default async function AboutPage() {
                 and Karma Dham by the Ganga — and through online satsang reaching seekers in more than fifty countries.
               </p>
               <p>
+                Before his spiritual mission he studied at Netarhat Residential School, took his M.Sc. and Ph.D. at the Indian School of
+                Mines, Dhanbad, and served as General Manager of Coal India.
+              </p>
+              <p>
                 His word for the way he lives and teaches is <i>Karma</i>: awakening is not escape from the world but a clearer, warmer,
                 more useful life inside it.
               </p>
@@ -99,6 +103,11 @@ export default async function AboutPage() {
             driver — here, now, with the life they already have.
           </p>
         </div>
+        <div className="mx-auto mt-14 max-w-3xl text-center">
+          <Eyebrow>Our methodology</Eyebrow>
+          <h2 className="h2 mb-4">The four pillars of Samarthguru Dhara</h2>
+          <p className="text-muted">Every practice we teach rests on four pillars. Together they help seekers move quickly and steadily on the path.</p>
+        </div>
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Meditation", "Dhyan: the mind learns to rest, and thought loses its grip."],
@@ -107,13 +116,35 @@ export default async function AboutPage() {
             ["Sumiran", "Remembrance: carrying that stillness into every hour of the day."],
           ].map(([t, d]) => (
             <div key={t} className="rounded-lg bg-white p-6 shadow-soft">
-              <i className="serif mb-1 block text-2xl text-forest">{t}</i>
+              <h3 className="serif mb-1 text-2xl font-medium italic text-forest">{t}</h3>
               <p className="text-muted">{d}</p>
             </div>
           ))}
         </div>
         <div className="flex justify-center">
           <CtaStrip />
+        </div>
+      </Section>
+      <Section>
+        <div className="mx-auto max-w-3xl">
+          <Eyebrow>Our journey</Eyebrow>
+          <h2 className="h2 mb-5">From one seeker&apos;s search to ashrams across India</h2>
+          <div className="grid gap-4 text-[1.05rem] text-muted">
+            <p>
+              Samarthguru Siddharth Aulia was initiated into meditation by Osho, received the blessings of Sufi Baba Shah Qalandar, and
+              was given Omkar Diksha by the divine form of Guru Nanak Dev Ji. Satori and then Enlightenment followed, and from them came
+              Samarthguru Dhara.
+            </p>
+            <p>
+              From a humble beginning it has grown into ashrams across India and a sanctuary for seekers worldwide, with step-by-step
+              pathways to Satori, Self-Realisation and beyond. Our programs help turn a life of stress and complaint into one of
+              gratitude, joy and peace.
+            </p>
+          </div>
+          <blockquote className="serif mt-8 border-l border-gold pl-6 text-[clamp(1.3rem,2.2vw,1.8rem)] leading-snug text-forest">
+            “Enlightenment is not something you attain; it is something you realise, something that has always been with you.”
+            <footer className="mt-2 font-body text-base not-italic text-muted">Samarthguru Siddharth Aulia</footer>
+          </blockquote>
         </div>
       </Section>
       <Section id="sant-sangh">

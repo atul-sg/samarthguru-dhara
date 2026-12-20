@@ -105,24 +105,32 @@ export const FAQ_GENERAL: [string, string][] = [
   ["What is Samarthguru Dhara?", "Samarthguru Dhara is the spiritual organisation founded by Samarthguru Siddharth Aulia, known until recently as Oshodhara. It teaches Scientific Spirituality: meditation taught step by step, verified in your own experience, and carried into daily life. Today it reaches 70,000+ seekers through its Dhyan Kendras in India and abroad and three residential ashrams."],
   ["Who is Samarthguru Siddharth Aulia?", "Born Virendra Kumar Singh in Karma, Bihar in 1942, he holds an M.Sc. and a Ph.D. from IIT-ISM Dhanbad and was a General Manager at Coal India until 2002. Initiated by Osho in 1980, he attained Enlightenment on 5 March 1997 — now marked as Samarthguru Dhara Day — and has guided seekers ever since as a Spiritual Scientist."],
   ["Which is the official website?", "samarthgurudhara.org is the official website. samarthgurusiddharth.org redirects to it, and \"Samarthgurudhara\" is simply Samarthguru Dhara written as one word."],
+  ["Is Samarthgurudhara the same as Samarthguru Dhara?", "Yes. Both names refer to the same spiritual organisation founded by Samarthguru Siddharth Aulia, offering meditation programs, wisdom courses and spiritual retreats for seekers worldwide."],
+  ["What is the vision of Samarthguru Dhara?", "To make Enlightenment accessible to everyone. Samarthguru Dhara gives seekers tools rooted in Spiritual Science to live with peace, clarity, productivity and bliss in everyday life."],
   ["How are these programs different?", "Most paths ask you to choose between knowledge, devotion and action. Sahaj Yoga joins all three — Gyan, Bhakti and Karma Yoga — in one graded path, so meditation, love and everyday work grow together rather than apart."],
   ["Who guides the programs?", "Trained Acharyas of Samarthguru Dhara lead the programs, and Samarthguru Siddharth Aulia himself guides some of them."],
-  ["What programs are offered?", "28 spiritual levels of the Sahaj Yoga path, 34 wisdom programs, Dhyan Yoga meditation programs and holistic health programs — online and at the ashrams."],
+  ["What programs are offered?", "28 spiritual levels of the Sahaj Yoga path, 34 wisdom programs, Dhyan Yoga meditation programs, holistic health programs (Ayurveda, nature healing, mudra healing), and corporate wellness and relationship programs — online and at the ashrams."],
   ["Where do the offline programs run?", "At the three Dhams: Samarthguru Dham, Murthal (Haryana); Sahajanand Dham, Karma (Bihar); and Anand Dham, Madhopur (Punjab)."],
 ];
 
 export const FAQ_ASHRAMS: [string, string][] = [
-  ["Samarthguru Dham, Murthal", "The headquarters, on N.H.1 near Sonipat in Haryana — about 50 km from Delhi. A meditative forest campus with halls, gardens and guest rooms, where most offline programs are held."],
-  ["Sahajanand Dham, Karma", "Samarthguru's birthplace in Bihar, 7 km from Bikramganj. Besides programs and satsang, the Dham also runs a school for children of the area."],
-  ["Anand Dham, Madhopur", "On the bank of the River Ravi near Pathankot in Punjab, with views of the Himalayan foothills — the quietest of the three, and home to the yoga teacher training."],
+  ["What is special about Samarthguru Dhara ashrams?", "They are sacred spaces for seekers rather than holiday retreats: meditation halls, simple accommodation and natural surroundings where body, mind and soul come into balance."],
+  ["Where is Samarthguru Dham, Murthal, and what does it offer?", "The headquarters, on N.H.1 near Sonipat in Haryana — about 50 km from Delhi. A meditative forest campus with halls, gardens and guest rooms, where most offline programs are held."],
+  ["What is Sahajanand Dham, Karma known for?", "It is Samarthguru's birthplace in Bihar, 7 km from Bikramganj, and serves seekers from eastern India with yoga and meditation courses, satsang and discourses. It also houses Trivir Public School, which joins spirituality with education."],
+  ["What makes Anand Dham, Madhopur unique?", "On the bank of the River Ravi near Pathankot in Punjab, with views of the Himalayan foothills — the quietest of the three, and home to the yoga teacher training."],
   ["Can newcomers visit an ashram?", "Yes. Newcomers are welcome to visit, sit in satsang and see the Dham before joining any program. Call +91 96714 00196 so the team can keep a time for you."],
   ["Are stay and meals included in residential programs?", "Yes. Residential programs include your stay at the Dham and sattvic vegetarian meals for the days of the program."],
 ];
 
 export const DHYAN_FAQ: [string, string][] = [
+  ["What is Siddharth Dhyan Yoga?", "A meditation program designed by Samarthguru Siddharth Aulia for mental clarity, emotional balance and spiritual growth. It blends the Buddha's Eightfold path with practical techniques for modern life."],
   ["Do I need any experience of meditation?", "None at all. Siddharth Dhyan Yoga is the first level and assumes you have never meditated before. Everything is taught from the beginning."],
   ["Do I have to belong to a religion?", "No. The program is secular. People of every faith, and of none, sit in the same hall and are taught the same techniques. Nothing is asked of your beliefs."],
+  ["How is the online program conducted?", "Six days of live Zoom sessions, two a day of 75 minutes each, guided by an acharya, so you can ask questions as you learn."],
+  ["What should I expect from the offline program?", "Three days at an ashram, practising meditation, mindfulness and self-reflection under direct guidance, with stay and sattvic meals arranged for you."],
   ["What if I miss a session?", "Recordings of the sessions are shared, so you can catch up on anything you miss and still complete the program with your group."],
+  ["How soon will I see the benefits?", "Many participants notice calmer thinking, lower stress and better emotional balance within the first few sessions. The more you practise, the deeper it goes."],
+  ["How do I register?", "Pick a date under Upcoming Dhyan Yoga dates on this page and press Register, or send us an enquiry and we will share the next batch."],
   ["What comes next after this?", "Level 2, Surati Yoga (Divine Sound), and AjapaSiddha Yoga practice alongside it. From there the Sahaj Yoga path continues, level by level, up to 28."],
 ];
 
