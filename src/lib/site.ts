@@ -49,7 +49,8 @@ export const SOCIALS = [
   { name: "WhatsApp", href: "https://wa.me/919671400196" },
 ] as const;
 
-export type NavItem = { label: string; href: string; children?: { label: string; href: string }[] };
+export type NavLink = { label: string; href: string; children?: NavLink[] };
+export type NavItem = NavLink;
 
 export const NAV: NavItem[] = [
   { label: "Home", href: "/" },
@@ -91,10 +92,15 @@ export const NAV: NavItem[] = [
     label: "Wisdom",
     href: "/wisdom/",
     children: [
-      { label: "Wisdom & blog", href: "/wisdom/" },
-      { label: "Blog", href: wp("/blog/") },
-      { label: "Insight: Spiritual gurus", href: "/spiritual-gurus/" },
-      { label: "Insight: Festival significance", href: festivalsHref },
+      { label: "Wisdom", href: "/wisdom/" },
+      {
+        label: "Insight",
+        href: "/spiritual-gurus/",
+        children: [
+          { label: "Spiritual gurus", href: "/spiritual-gurus/" },
+          { label: "Festival significance", href: festivalsHref },
+        ],
+      },
       { label: "Books", href: "/books-catalog/" },
       { label: "Gallery", href: "/gallery/" },
       { label: "FAQ", href: "/frequently-asked-questions/" },
@@ -126,7 +132,7 @@ export const FOOTER_LINKS = {
     { label: "Donate", href: "/donate/" },
     { label: "Books by Samarthguru", href: "/books-catalog/" },
     { label: "FAQ", href: "/frequently-asked-questions/" },
-    { label: "Wisdom & blog", href: "/wisdom/" },
+    { label: "Wisdom", href: "/wisdom/" },
     { label: "Gallery", href: "/gallery/" },
     { label: "Contact", href: "/contact/" },
   ],
