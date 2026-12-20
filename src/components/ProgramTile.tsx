@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, Clock, MapPin, User } from "lucide-react";
+import { ArrowUpRight, Clock, MapPin, User, Video } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { MONTHS, dateRange, daysBetween, parseDay } from "@/lib/format";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
-import { Fee } from "@/components/ProgramCard";
+import { Fee, ModePill } from "@/components/ProgramCard";
 
-/** Each ashram gets its own accent, so a list of retreats reads by place at a glance. */
+/** Each ashram gets its own accent (online programs a violet one), so a list reads by place at a glance. */
 // Karma is checked first: "Sahajanand" would otherwise match Anand Dham.
 const ASHRAM_TONES: [RegExp, string][] = [
   [/karma|bikramganj|sahajanand/i, "bg-[#b7791f]"],
@@ -14,14 +14,14 @@ const ASHRAM_TONES: [RegExp, string][] = [
   [/madhopur|pathankot|anand dham/i, "bg-sky-700"],
 ];
 
-const tone = (venue: string) => ASHRAM_TONES.find(([re]) => re.test(venue))?.[1] ?? "bg-night";
+const tone = (p: Program) => (p.mode === "Online" ? "bg-[#5b4b8a]" : ASHRAM_TONES.find(([re]) => re.test(p.venue))?.[1] ?? "bg-night");
 
 /** A program card without a photo: a date block, then the facts that tell retreats apart. */
 export default function ProgramTile({ p, today }: { p: Program; today?: string }) {
   const started = !!today && p.start_date < today;
   const days = daysBetween(p.start_date, p.end_date);
   const d = parseDay(p.start_date);
-  const block = tone(p.venue);
+  const block = tone(p);
   return (
     <article className="card card-link flex h-full flex-row">
       <Link
@@ -34,16 +34,22 @@ export default function ProgramTile({ p, today }: { p: Program; today?: string }
         <span className="text-[0.75rem] text-white/80">{d ? d.getFullYear() : ""}</span>
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-5">
-        {started && <span className="pill w-fit !bg-sun/40 !text-ink">Ongoing</span>}
+        <ModePill mode={p.mode} started={started} />
         <h3 className="text-[1.15rem] leading-snug">
           <Link href={`/upcoming-program/${p.slug}/`} className="text-ink no-underline hover:text-forest">
             {p.title}
           </Link>
         </h3>
         <ul className="grid gap-1 text-[0.92rem] text-muted">
-          <li className="flex items-start gap-2">
-            <MapPin size={16} className="mt-0.5 shrink-0 text-forest" /> <span>{p.venue}</span>
-          </li>
+          {p.mode === "Online" ? (
+            <li className="flex items-center gap-2">
+              <Video size={16} className="shrink-0 text-forest" /> Live on Zoom
+            </li>
+          ) : (
+            <li className="flex items-start gap-2">
+              <MapPin size={16} className="mt-0.5 shrink-0 text-forest" /> <span>{p.venue}</span>
+            </li>
+          )}
           <li className="flex items-center gap-2">
             <Clock size={16} className="shrink-0 text-forest" /> {dateRange(p.start_date, p.end_date)} · {days} {days === 1 ? "day" : "days"}
           </li>
