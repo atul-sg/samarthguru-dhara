@@ -21,7 +21,7 @@ const ASHRAMS_LD = ASHRAMS.map((a) => ({
   telephone: a.tel,
   address: a.place,
   hasMap: a.map,
-  url: `${SITE_URL}/ashrams/`,
+  url: `${SITE_URL}${a.href || "/ashrams/"}`,
   parentOrganization: { "@id": `${SITE_URL}/#organization` },
 }));
 
@@ -70,9 +70,16 @@ export default async function AshramsPage() {
                     <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
                   </li>
                 </ul>
-                <a href={a.map} target="_blank" rel="noopener" className="btn btn-ghost btn-sm mt-5">
-                  Open in maps
-                </a>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  {a.href && (
+                    <Link href={a.href} className="btn btn-forest btn-sm">
+                      About this ashram <ArrowRight size={16} />
+                    </Link>
+                  )}
+                  <a href={a.map} target="_blank" rel="noopener" className="btn btn-ghost btn-sm">
+                    Open in maps
+                  </a>
+                </div>
               </div>
             </article>
           ))}

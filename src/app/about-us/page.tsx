@@ -116,6 +116,34 @@ export default async function AboutPage() {
           <CtaStrip />
         </div>
       </Section>
+      <Section id="sant-sangh">
+        <div className="grid items-center gap-14 md:grid-cols-2">
+          <div>
+            <Eyebrow>The core of the sangha</Eyebrow>
+            <h2 className="h2 mb-5">Samarthguru Dhara Sant Sangh</h2>
+            <p className="text-[1.05rem] text-muted">
+              The Sant Sangh is the core group of Samarthguru Dhara: seekers who have completed every level of the path and taken up the life
+              of a saint, sharing the teaching under Samarthguru&apos;s guidance.
+            </p>
+          </div>
+          <div className="rounded-lg bg-cream-soft p-7">
+            <Eyebrow>Seva</Eyebrow>
+            <h3 className="mb-3 text-2xl">Serve with us</h3>
+            <p className="mb-5 text-muted">Education, healthcare, food and green work in the villages around our ashrams, and many ways to help.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/social-initiatives/" className="btn btn-forest btn-sm">
+                Social initiatives
+              </Link>
+              <Link href="/volunteer/" className="btn btn-ghost btn-sm">
+                Volunteer
+              </Link>
+              <Link href="/donate/" className="btn btn-ghost btn-sm">
+                Donate
+              </Link>
+            </div>
+          </div>
+        </div>
+      </Section>
       <Band image={PHOTOS.murthal}>
         <Eyebrow light>Come and see</Eyebrow>
         <h2 className="h2 mb-4">Three Dhams, one path</h2>

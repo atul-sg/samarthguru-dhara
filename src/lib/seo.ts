@@ -138,6 +138,48 @@ export const SEO: Record<string, Seo> = {
     description:
       "Books by Samarthguru Siddharth on spirituality, yoga, meditation and wellbeing. Order online; each book is a step towards deeper wisdom and inner peace.",
   },
+  "/forest-wellness-resort-near-delhi/": {
+    title: "Forest Wellness Resort Near Delhi | Samarthguru Dham",
+    description:
+      "A forest meditation and wellness resort in Murthal, 50 km from Delhi: yoga, meditation, detox, sattvic meals and weekend retreats at Samarthguru Dham.",
+    image: PHOTOS.murthal,
+    imageAlt: "Samarthguru Dham, Murthal",
+  },
+  "/samarthguru-anand-dham-madhopur/": {
+    title: "Samarthguru Anand Dham, Madhopur | Himalayan Ashram",
+    description:
+      "A meditation ashram on the River Ravi near Pathankot, Punjab, facing the Himalaya: meditation camps, yoga courses and retreats with Samarthguru.",
+    image: PHOTOS.mountain,
+    imageAlt: "Anand Dham, Madhopur, below the Himalaya",
+  },
+  "/synergic-homeopathy/": {
+    title: "Synergic Homeopathy at SHRI Clinic | Samarthguru Dhara",
+    description:
+      "Synergic Homeopathy, developed by Samarthguru: personalised treatment by SHRI Clinic doctors at Samarthguru Dham, Murthal, couriered across India.",
+    image: PHOTOS.healthGarden,
+    imageAlt: "The garden pavilion at Samarthguru Dham",
+  },
+  "/volunteer/": {
+    title: "Volunteer With Samarthguru Dhara | Seva for Seekers",
+    description:
+      "Volunteer with Samarthguru Dhara: help at retreats and satsangs, at the ashrams in Murthal, Madhopur and Karma, or remotely with outreach and content.",
+    image: PHOTOS.sangha,
+    imageAlt: "Volunteers and seekers together at the Dham",
+  },
+  "/donate/": {
+    title: "Donate to Samarthguru Dhara | Support the Mission",
+    description:
+      "Support Samarthguru Dhara's meditation programs, community seva and spiritual publications. Give by bank transfer, UPI, card or from abroad.",
+    image: PHOTOS.candle,
+    imageAlt: "A lamp lit at the Dham",
+  },
+  "/social-initiatives/": {
+    title: "Social Initiatives: Education, Health & Seva",
+    description:
+      "Seva by Samarthguru Dhara (formerly Oshodhara): Trivir Public School, free medical camps, women's empowerment, tree planting, Anna Seva and rural development.",
+    image: PHOTOS.ganga,
+    imageAlt: "Karma Dham by the Ganga",
+  },
   "/privacy-policy/": {
     title: "Privacy Policy | Samarthguru Dhara",
     description: "How Samarthguru Dhara collects, uses and protects the information you give when you use this website, register for a program or order a book.",

@@ -38,7 +38,7 @@ export type Family = {
   key: string;
   label: string;
   intro: string;
-  items: { name: string; meta: string; text: string }[];
+  items: { name: string; meta: string; text: string; href?: string }[];
 };
 
 export const PROGRAM_FAMILIES: Family[] = [
@@ -53,7 +53,7 @@ export const PROGRAM_FAMILIES: Family[] = [
       { name: "Homeo Pragya", meta: "3 days offline · 7 days online", text: "Practical homeopathy for the family — remedies, dosage and case taking for everyday complaints." },
       { name: "Kayakalpam", meta: "Residential", text: "Total health management: yoga therapy, weight loss and a reset of eating and sleeping, under guidance." },
       { name: "Nature Living retreat", meta: "Residential", text: "Living close to nature for a few days — simple food, sun, water, earth and silence doing their own work." },
-      { name: "Synergic Homeopathic Treatment", meta: "SHRI Clinic, Murthal", text: "Consultation and treatment at the SHRI Clinic at Samarthguru Dham, Murthal, alongside your practice." },
+      { name: "Synergic Homeopathic Treatment", meta: "SHRI Clinic, Murthal", text: "Consultation and treatment at the SHRI Clinic at Samarthguru Dham, Murthal, alongside your practice.", href: "/synergic-homeopathy/" },
     ],
   },
   {
@@ -203,16 +203,29 @@ export type Book = {
   cover: string;
 };
 
-const book = (code: string, title: string, price: number | null, pages: number | null, cover: string, blurb: string): Book => ({
+const book = (code: string, title: string, price: number | null, pages: number | null, cover: string, blurb: string, language = "Hindi"): Book => ({
   code,
   title,
-  language: "Hindi",
+  language,
   price,
   pages,
   blurb,
   author: "Samarthguru Siddharth Aulia",
-  cover: media(cover),
+  // a path starting with "/" is a file in public/ (covers kept from the old WordPress site)
+  cover: cover.startsWith("/") ? cover : media(cover),
 });
+
+/** Books that were on the old site with a cover only: no price or page count known yet. */
+const wpBook = (code: string, title: string, file: string, language = "Hindi") =>
+  book(
+    code,
+    title,
+    null,
+    null,
+    `/wp-content/uploads/2025/08/${file}`,
+    `${title}, a ${language} book by Samarthguru Siddharth Aulia. Order a copy here and we will confirm the price when we call you.`,
+    language,
+  );
 
 export const BOOKS: Book[] = [
   book("BK-201", "Anand Geeta", 300, null, "anand-geeta-jpeg-9471a566e7.jpg", "Samarthguru Siddharth Aulia's Anand Geeta: the song of inner joy, for seekers who want the Geeta in today's language."),
@@ -231,6 +244,20 @@ export const BOOKS: Book[] = [
   book("BK-214", "Jaat Hamari Brahma Hai", null, null, "jaat-hamari-brahma-hai-front-jpeg-84b871b479.jpg", "Beyond caste and creed: the seeker's only identity is the Brahman within."),
   book("BK-215", "Balam Basyo Bidesh", null, null, "balam-basyo-bidesh-jpeg-cb23c79b0b.jpg", "Songs of longing for the beloved who seems far away, and the meditation that brings him home."),
   book("BK-216", "Paras Naam Amol Hai", null, null, "paras-naam-amol-hai-front-jpeg-e04a508e4c.jpg", "The priceless touchstone of the Name: satsang on Sumiran and the transformation it brings."),
+  wpBook("BK-217", "Aadi Sachu Jugadi Sach", "aadi-sachu-jugadi-sach-front.jpeg"),
+  wpBook("BK-218", "Chalu Hansa Wa Desh", "chalu-hansa-wa-desh-front.jpeg"),
+  wpBook("BK-219", "Naam Sumir Man Baawre", "naam-sumir-man-baawre-front.jpeg"),
+  wpBook("BK-220", "Sampooran Adhyatma", "sampooran-adhyatma-front.jpeg"),
+  wpBook("BK-221", "Samarthguru Ke Sansmaran", "Samarthguru-Ke-Sansmaran.jpeg"),
+  wpBook("BK-222", "Samarthgeeta", "Samarthgeeta-scaled.jpeg"),
+  wpBook("BK-223", "Sadho Sahaj Samadhi Bhali", "GxFx8z5XAAAV6Z0.jpeg"),
+  wpBook("BK-224", "Rom Rom Ras Pijiye", "rom-rom-ras-pijiye.jpeg"),
+  wpBook("BK-225", "Punjabi Santmat", "punjabi-santmat-34.jpeg", "Punjabi"),
+  wpBook("BK-226", "Prem Geeta", "prem-geeta.jpeg"),
+  wpBook("BK-227", "Prabhu Ki Khoj", "GxK_DX_aQAAuJUC.jpeg"),
+  wpBook("BK-228", "Osho Ki Dharma Drishti", "osho-ki-dharma-drishti-front.jpeg"),
+  wpBook("BK-229", "Osho Geeta", "osho-geeta.jpeg"),
+  wpBook("BK-230", "Nanak Naam Jahaj Hai", "GwXdqAOWcAEllem.jpeg"),
 ];
 
 export type Ashram = {
@@ -244,6 +271,8 @@ export type Ashram = {
   tel: string;
   map: string;
   photo: string;
+  /** Its own page, where it has one. */
+  href?: string;
 };
 
 export const ASHRAMS: Ashram[] = [
@@ -263,6 +292,7 @@ export const ASHRAMS: Ashram[] = [
     tel: "+919671400196",
     map: "https://maps.google.com/?q=Samarthguru+Dham+Murthal+Sonipat",
     photo: PHOTOS.murthal,
+    href: "/forest-wellness-resort-near-delhi/",
   },
   {
     name: "Samarthguru Sahajanand Dham, Karma",
@@ -293,9 +323,10 @@ export const ASHRAMS: Ashram[] = [
     tel: "+919671400196",
     map: "https://maps.google.com/?q=Madhopur+Pathankot+Punjab",
     photo: PHOTOS.mountain,
+    href: "/samarthguru-anand-dham-madhopur/",
   },
 ];
 
 export const STATS = { seekers: "70,000+", kendras: 74, countries: 2, ashrams: 3 };
 
-export const SUBJECTS = ["Ashram stay", "Programs", "Books", "Corporate session", "Other"];
+export const SUBJECTS = ["Ashram stay", "Programs", "Books", "Corporate session", "Volunteering", "Donation", "Other"];

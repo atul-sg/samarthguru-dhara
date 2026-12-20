@@ -1,18 +1,52 @@
-import { CtaStrip, Eyebrow, PageHead, Section } from "@/components/ui";
+import Link from "next/link";
+import { CtaStrip, Eyebrow, FaqList, PageHead, Section, SectionHead } from "@/components/ui";
 import Tabs from "@/components/Tabs";
 import { PROGRAM_FAMILIES } from "@/lib/content";
 import { PHOTOS, waLink } from "@/lib/site";
+import { CATEGORY_COPY } from "@/lib/category-copy";
+import { ldJson } from "@/lib/seo";
 
 export default function FamiliesView({ initial, crumb = "Program families" }: { initial?: string; crumb?: string }) {
+  // A category page (health & healing, …) leads with its own text and programs; /program-families/ shows the tabs alone.
+  const copy = initial ? CATEGORY_COPY[initial] : undefined;
+  const faqLd = copy?.faq && {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: copy.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  };
   return (
     <>
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(faqLd)} />}
       <PageHead
         crumbs={[{ label: "Programs", href: "/upcoming-program/" }, ...(crumb === "Program families" ? [] : [{ label: "Program families", href: "/program-families/" }]), { label: crumb }]}
         eyebrow="34 wisdom programs, four families"
         title={crumb}
-        lead="Beside the 28 levels of Sahaj Yoga stand the wisdom programs — for the body, for the way you live, for your family and for those who want to teach. Pick the family that fits what you need now, and ask us for its next dates."
+        lead={
+          copy
+            ? copy.intro[0]
+            : "Beside the 28 levels of Sahaj Yoga stand the wisdom programs — for the body, for the way you live, for your family and for those who want to teach. Pick the family that fits what you need now, and ask us for its next dates."
+        }
       />
-      <Section>
+      {copy && (
+        <Section>
+          {copy.intro.slice(1).map((t) => (
+            <p key={t} className="lead mb-10 max-w-3xl">
+              {t}
+            </p>
+          ))}
+          <h2 className="h2 mb-8">{copy.programsTitle}</h2>
+          <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+            {copy.programs.map((x) => (
+              <div key={x.name} className="border-l-4 border-gold pl-5">
+                <h3 className="mb-2 text-xl">{x.name}</h3>
+                <p className="text-muted">{x.text}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+      <Section tone={copy ? "cream" : "plain"}>
+        {copy && <SectionHead eyebrow="Four families" title="All wisdom programs" />}
         <Tabs
           param="family"
           initial={initial}
@@ -28,14 +62,20 @@ export default function FamiliesView({ initial, crumb = "Program families" }: { 
                       <h3 className="mb-1 text-xl">{it.name}</h3>
                       <span className="mb-3 text-sm font-semibold text-forest">{it.meta}</span>
                       <p className="mb-5 flex-1 text-muted">{it.text}</p>
-                      <a
-                        href={waLink(`Namaste, please share the next dates for ${it.name}.`)}
-                        target="_blank"
-                        rel="noopener"
-                        className="btn btn-ghost btn-sm w-fit"
-                      >
-                        Ask for dates
-                      </a>
+                      {it.href ? (
+                        <Link href={it.href} className="btn btn-ghost btn-sm w-fit">
+                          Learn more
+                        </Link>
+                      ) : (
+                        <a
+                          href={waLink(`Namaste, please share the next dates for ${it.name}.`)}
+                          target="_blank"
+                          rel="noopener"
+                          className="btn btn-ghost btn-sm w-fit"
+                        >
+                          Ask for dates
+                        </a>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -45,7 +85,13 @@ export default function FamiliesView({ initial, crumb = "Program families" }: { 
         />
         <CtaStrip ask="Not sure which one? Ask us" />
       </Section>
-      <Section tone="cream" id="corporate">
+      {copy?.faq && (
+        <Section tone="mist">
+          <SectionHead eyebrow="Questions" title="Frequently asked questions" />
+          <FaqList items={copy.faq} />
+        </Section>
+      )}
+      <Section tone={copy ? "plain" : "cream"} id="corporate">
         <div className="grid items-center gap-12 md:grid-cols-2">
           <div>
             <Eyebrow>For organisations</Eyebrow>

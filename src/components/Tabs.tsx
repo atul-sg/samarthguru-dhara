@@ -16,6 +16,9 @@ export default function Tabs({
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get(param);
     if (want && tabs.some((t) => t.key === want)) setActive(want);
+    // A link to something inside a tab (e.g. ?tab=bhakti#prem-pad): scroll to it once that tab shows.
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
   }, [param, tabs]);
   return (
     <div>
