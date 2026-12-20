@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { callBackend, clean, isEmail, formFailure } from "@/lib/forms";
+import { clean, isEmail, formFailure } from "@/lib/forms";
+import { sendFormMail } from "@/lib/mail";
 
 /**
  * Registration request for a residential program. The calendar has no online booking for these,
@@ -22,24 +23,28 @@ export async function POST(req: Request) {
   if (!name || !isEmail(email) || phone.replace(/\D/g, "").length < 7 || !program)
     return NextResponse.json({ success: false, error: "Please fill in your name, a valid email and a phone number." }, { status: 400 });
 
-  const message = [
-    `Registration request: ${program}${code ? ` (${code})` : ""}`,
-    `Dates: ${dates}`,
-    `Venue: ${venue}`,
-    `People: ${people}`,
-    city && `City: ${city}`,
-    note && `Note: ${note}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
 
   try {
-    await callBackend("send_enquiry", { name, email, phone, subject: "Programs", message });
+    await sendFormMail(
+      `Program registration: ${program}${dates ? `, ${dates}` : ""} (${name})`,
+      [
+        ["Program", `${program}${code ? ` (${code})` : ""}`],
+        ["Dates", dates],
+        ["Venue", venue],
+        ["Name", name],
+        ["Email", email],
+        ["Phone", phone],
+        ["City", city],
+        ["People", String(people)],
+        ["Note", note],
+      ],
+      email,
+    );
     return NextResponse.json({
       success: true,
       message: `Thank you, ${name.split(" ")[0]}. The ashram team has your registration request for ${program} and will call you on ${phone} to confirm your place.`,
     });
   } catch (e) {
-    return formFailure("send_enquiry", e);
+    return formFailure("register mail", e);
   }
 }
