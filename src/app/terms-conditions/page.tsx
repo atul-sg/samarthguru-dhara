@@ -9,13 +9,15 @@ export default function TermsPage() {
     <>
       <PageHead crumbs={[{ label: "Terms & Conditions" }]} eyebrow="Samarthguru Dhara" title="Terms & Conditions" />
       <Section>
-        <div className="mx-auto grid max-w-3xl gap-5 text-[1.05rem] text-muted">
+        <div className="mx-auto grid max-w-3xl gap-5 text-[1.05rem] text-muted [&_h2]:mt-4 [&_h2]:text-2xl [&_h2]:text-forest">
+          <h2>About these terms</h2>
           <p>
             Welcome to our website. If you continue to browse and use this website, you agree to comply with and be bound by the following
             terms and conditions of use, which, together with our privacy policy, govern Samarthguru Dhara’s relationship with you in
             relation to this website. The term ‘Samarthguru Dhara’ or ‘us’ or ‘we’ refers to the owner of the website. Our registered office
             is at N.H.1, 50th Milestone, GT Road, Murthal Sonepat. The term ‘you’ refers to the user or viewer of our website.
           </p>
+          <h2>Use of this website</h2>
           <p>The use of this website is subject to the following terms of use:</p>
           <ul className="grid list-disc gap-3 pl-6">
             <li>The content of the pages of this website is for your general information and use only. It is subject to change without notice.</li>
@@ -30,6 +32,9 @@ export default function TermsPage() {
               shall be your own responsibility to ensure that any products, services, or information available through this website meet your
               specific requirements.
             </li>
+          </ul>
+          <h2>Copyright and trademarks</h2>
+          <ul className="grid list-disc gap-3 pl-6">
             <li>
               This website contains material that is owned by or licensed to us. This material includes, but is not limited to, the design,
               layout, look, appearance, and graphics. Reproduction is prohibited other than in accordance with the copyright notice, which
