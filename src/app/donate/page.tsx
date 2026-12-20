@@ -8,6 +8,9 @@ import { PHOTOS } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/donate/");
 
+/** The UPI address behind the QR code in public/donate/upi-qr.jpg (Paytm merchant account). */
+const UPI_LINK = "upi://pay?pa=paytmqr2810050501011gzzc2ueoykm@paytm&pn=Samarthguru%20Dhara&cu=INR&tn=Donation";
+
 export default function DonatePage() {
   return (
     <>
@@ -47,26 +50,53 @@ export default function DonatePage() {
             <Eyebrow>How to give</Eyebrow>
             <h2 className="h2 mb-5">Ways to donate</h2>
             <p className="mb-5 text-muted">
-              Write to us with the form below, or call or WhatsApp, and we will send you the details for the way you prefer to give.
-              Donations are eligible for tax benefits as per applicable laws.
+              Scan the UPI code, or write to us with the form below, call or WhatsApp, and we will send you the details for the way you
+              prefer to give. Donations are eligible for tax benefits as per applicable laws.
             </p>
             <ul className="grid gap-3 sm:grid-cols-2">
-              {["Online transfer / net banking", "UPI (Google Pay, PhonePe and others)", "Debit or credit card", "International donations"].map((m) => (
+              {[
+                "Online transfer / net banking",
+                "UPI (Google Pay, PhonePe and others)",
+                "Debit or credit card",
+                "International donations",
+              ].map((m) => (
                 <li key={m} className="rounded-lg bg-white px-5 py-4 font-head font-bold shadow-soft">
                   {m}
                 </li>
               ))}
             </ul>
           </div>
-          <div className="rounded-lg bg-white p-7 shadow-soft">
-            <Eyebrow>Every drop counts</Eyebrow>
-            <p className="text-[1.05rem] text-muted">
-              Your generosity keeps alive the timeless mission of spreading meditation, love and service. By giving, you support both its
-              digital reach and its work on the ground.
-            </p>
-            <Link href="/volunteer/" className="btn btn-ghost mt-6">
-              Give your time as well <ArrowRight size={18} />
-            </Link>
+          <div className="grid gap-6">
+            <div className="grid items-center gap-6 rounded-lg bg-white p-7 shadow-soft sm:grid-cols-[180px_1fr]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/donate/upi-qr.jpg"
+                alt="UPI QR code for donations to Samarthguru Dhara"
+                width={180}
+                height={322}
+                className="w-[180px] rounded-md"
+              />
+              <div>
+                <Eyebrow>Give by UPI</Eyebrow>
+                <h3 className="mb-2 text-xl">Scan to donate</h3>
+                <p className="mb-4 text-muted">
+                  Scan the code with Paytm, Google Pay, PhonePe, BHIM or any UPI app. On your phone, tap the button to open your UPI app.
+                </p>
+                <a href={UPI_LINK} className="btn btn-leaf btn-sm">
+                  Pay with a UPI app
+                </a>
+              </div>
+            </div>
+            <div className="rounded-lg bg-white p-7 shadow-soft">
+              <Eyebrow>Every drop counts</Eyebrow>
+              <p className="text-[1.05rem] text-muted">
+                Your generosity keeps alive the timeless mission of spreading meditation, love and service. By giving, you support both its
+                digital reach and its work on the ground.
+              </p>
+              <Link href="/volunteer/" className="btn btn-ghost mt-6">
+                Give your time as well <ArrowRight size={18} />
+              </Link>
+            </div>
           </div>
         </div>
       </Section>
