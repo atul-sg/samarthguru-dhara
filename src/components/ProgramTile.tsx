@@ -6,32 +6,37 @@ import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
 import { Fee, ModePill } from "@/components/ProgramCard";
 
-/** Each ashram gets its own accent (online programs a violet one), so a list reads by place at a glance. */
+/**
+ * Each ashram gets its own brand colour, so a list reads by place at a glance:
+ * Murthal forest, Madhopur night, Karma sun, online programs cream. [background, main text, soft text]
+ */
 // Karma is checked first: "Sahajanand" would otherwise match Anand Dham.
-const ASHRAM_TONES: [RegExp, string][] = [
-  [/karma|bikramganj|sahajanand/i, "bg-[#b7791f]"],
-  [/murthal|sonipat/i, "bg-forest"],
-  [/madhopur|pathankot|anand dham/i, "bg-sky-700"],
+const ASHRAM_TONES: [RegExp, [string, string, string]][] = [
+  [/karma|bikramganj|sahajanand/i, ["bg-sun", "text-ink", "text-ink/70"]],
+  [/murthal|sonipat/i, ["bg-forest", "text-white", "text-white/80"]],
+  [/madhopur|pathankot|anand dham/i, ["bg-night", "text-white", "text-white/80"]],
 ];
+const ONLINE_TONE: [string, string, string] = ["bg-cream", "text-forest", "text-forest/75"];
 
-const tone = (p: Program) => (p.mode === "Online" ? "bg-[#5b4b8a]" : ASHRAM_TONES.find(([re]) => re.test(p.venue))?.[1] ?? "bg-night");
+const tone = (p: Program): [string, string, string] =>
+  p.mode === "Online" ? ONLINE_TONE : (ASHRAM_TONES.find(([re]) => re.test(p.venue))?.[1] ?? ["bg-forest", "text-white", "text-white/80"]);
 
 /** A program card without a photo: a date block, then the facts that tell retreats apart. */
 export default function ProgramTile({ p, today }: { p: Program; today?: string }) {
   const started = !!today && p.start_date < today;
   const days = daysBetween(p.start_date, p.end_date);
   const d = parseDay(p.start_date);
-  const block = tone(p);
+  const [block, ink, soft] = tone(p);
   return (
     <article className="card card-link flex h-full flex-row">
       <Link
         href={`/upcoming-program/${p.slug}/`}
-        className={`flex w-[68px] shrink-0 sm:w-[84px] flex-col items-center justify-center gap-0.5 text-white no-underline ${block}`}
+        className={`flex w-[68px] shrink-0 sm:w-[84px] flex-col items-center justify-center gap-0.5 no-underline ${block} ${ink}`}
         aria-label={`${p.title}, ${dateRange(p.start_date, p.end_date)}`}
       >
-        <span className="font-head text-[0.8rem] font-bold uppercase tracking-wider text-white/80">{d ? MONTHS[d.getMonth()] : ""}</span>
+        <span className={`font-head text-[0.8rem] font-bold uppercase tracking-wider ${soft}`}>{d ? MONTHS[d.getMonth()] : ""}</span>
         <span className="font-head text-[2.2rem] font-bold leading-none">{d ? d.getDate() : ""}</span>
-        <span className="text-[0.75rem] text-white/80">{d ? d.getFullYear() : ""}</span>
+        <span className={`text-[0.75rem] ${soft}`}>{d ? d.getFullYear() : ""}</span>
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-5">
         <ModePill mode={p.mode} started={started} />
