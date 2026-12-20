@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { postForm } from "@/lib/client-api";
+import FormThanks from "@/components/FormThanks";
 
 export default function NewsletterForm() {
   const [email, setEmail] = useState("");
@@ -21,7 +22,7 @@ export default function NewsletterForm() {
     }
   }
 
-  if (state === "done") return <p className="rounded-sm bg-white/10 px-4 py-3 text-white">{msg}</p>;
+  if (state === "done") return <FormThanks message={msg} light />;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2.5 sm:flex-row">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { callBackend, clean, isEmail, formFailure } from "@/lib/forms";
+import { clean, isEmail, formFailure } from "@/lib/forms";
+import { sendFormMail } from "@/lib/mail";
 
 import { SUBJECTS } from "@/lib/content";
 
@@ -15,9 +16,13 @@ export async function POST(req: Request) {
   if (!data.name || !isEmail(data.email) || !data.message)
     return NextResponse.json({ success: false, error: "Please fill in your name, a valid email and your message." }, { status: 400 });
   try {
-    const r = await callBackend("send_enquiry", data);
-    return NextResponse.json({ success: true, message: r.message || "Thank you — we have your message and will reply soon." });
+    await sendFormMail(
+      `Website enquiry: ${data.subject} (${data.name})`,
+      [["Name", data.name], ["Email", data.email], ["Phone", data.phone], ["Subject", data.subject], ["Message", data.message]],
+      data.email,
+    );
+    return NextResponse.json({ success: true, message: `We have your message, ${data.name.split(" ")[0]}, and will reply to ${data.email} soon.` });
   } catch (e) {
-    return formFailure("send_enquiry", e);
+    return formFailure("enquiry mail", e);
   }
 }
