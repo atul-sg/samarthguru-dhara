@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callBackend, clean, isEmail } from "@/lib/forms";
+import { callBackend, clean, isEmail, formFailure } from "@/lib/forms";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
@@ -9,6 +9,6 @@ export async function POST(req: Request) {
     const r = await callBackend("subscribe_newsletter", { email });
     return NextResponse.json({ success: true, message: r.message || "Thank you for subscribing." });
   } catch (e) {
-    return NextResponse.json({ success: false, error: (e as Error).message }, { status: 502 });
+    return formFailure("subscribe_newsletter", e);
   }
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callBackend, clean, isEmail } from "@/lib/forms";
+import { callBackend, clean, isEmail, formFailure } from "@/lib/forms";
 
 import { SUBJECTS } from "@/lib/content";
 
@@ -18,6 +18,6 @@ export async function POST(req: Request) {
     const r = await callBackend("send_enquiry", data);
     return NextResponse.json({ success: true, message: r.message || "Thank you — we have your message and will reply soon." });
   } catch (e) {
-    return NextResponse.json({ success: false, error: (e as Error).message }, { status: 502 });
+    return formFailure("send_enquiry", e);
   }
 }

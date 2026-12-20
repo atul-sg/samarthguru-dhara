@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callBackend, clean } from "@/lib/forms";
+import { callBackend, clean, formFailure } from "@/lib/forms";
 import { BOOKS } from "@/lib/content";
 
 export async function POST(req: Request) {
@@ -14,6 +14,6 @@ export async function POST(req: Request) {
     const r = await callBackend("order_book", data);
     return NextResponse.json({ success: true, message: "Your order is placed. We will call you to confirm delivery.", order: r.order ?? null });
   } catch (e) {
-    return NextResponse.json({ success: false, error: (e as Error).message }, { status: 502 });
+    return formFailure("order_book", e);
   }
 }
