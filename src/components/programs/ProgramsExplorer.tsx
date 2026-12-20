@@ -24,8 +24,12 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
   );
 
   const acharyas = useMemo(
-    () => [...new Set(programs.flatMap((p) => p.acharyas).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [programs],
+    // Only acharyas who teach a listed schedule of this page's mode (online ones on the online page).
+    () => {
+      const listed = programs.filter((p) => initialMode === "all" || p.mode === initialMode);
+      return [...new Set(listed.flatMap((p) => p.acharyas).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    },
+    [programs, initialMode],
   );
   // The online page has no venues to pick from, so it searches by program and acharya instead.
   const online = initialMode === "Online";
