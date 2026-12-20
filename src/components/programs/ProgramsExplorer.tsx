@@ -124,14 +124,17 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
           </>
         ) : (
           <>
-            <select value={mode} onChange={(e) => reset(() => setMode(e.target.value as Mode))} className="input !w-auto" aria-label="Mode">
-              <option value="all">All modes</option>
-              <option value="Online">Online</option>
-              <option value="Residential">Residential</option>
-              <option value="free">Free programmes</option>
-            </select>
+            {/* The offline page lists ashram programs only, so it has no mode to pick. */}
+            {initialMode !== "Residential" && (
+              <select value={mode} onChange={(e) => reset(() => setMode(e.target.value as Mode))} className="input !w-auto" aria-label="Mode">
+                <option value="all">All modes</option>
+                <option value="Online">Online</option>
+                <option value="Residential">Residential</option>
+                <option value="free">Free programmes</option>
+              </select>
+            )}
             <select value={venue} onChange={(e) => reset(() => setVenue(e.target.value))} className="input !w-auto max-w-full" aria-label="Venue">
-              <option value="">All venues</option>
+              <option value="">{initialMode === "Residential" ? "All ashrams" : "All venues"}</option>
               {venues.map((v) => (
                 <option key={v}>{v}</option>
               ))}
