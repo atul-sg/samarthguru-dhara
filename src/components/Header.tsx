@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronDown, Menu, X, Phone, Mail } from "lucide-react";
+import { ChevronDown, ChevronRight, Menu, X, Phone, Mail } from "lucide-react";
 import { CONTACT, LOGO, NAV, SITE_NAME } from "@/lib/site";
 
 function Logo() {
@@ -56,15 +56,37 @@ export default function Header() {
                     {item.label} <ChevronDown size={14} className="transition group-hover:rotate-180" />
                   </Link>
                   <div className="invisible absolute left-1/2 top-full z-10 min-w-[230px] -translate-x-1/2 translate-y-2 rounded-lg bg-white p-2 opacity-0 shadow-soft transition group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-                    {item.children.map((c) => (
-                      <Link
-                        key={c.href}
-                        href={c.href}
-                        className="block rounded-sm px-3.5 py-2.5 font-head text-[15px] font-medium text-forest no-underline hover:bg-cream-soft"
-                      >
-                        {c.label}
-                      </Link>
-                    ))}
+                    {item.children.map((c) =>
+                      c.children ? (
+                        <div key={c.label} className="group/sub relative">
+                          <Link
+                            href={c.href}
+                            className="flex items-center justify-between gap-3 rounded-sm px-3.5 py-2.5 font-head text-[15px] font-medium text-forest no-underline hover:bg-cream-soft"
+                          >
+                            {c.label} <ChevronRight size={14} />
+                          </Link>
+                          <div className="invisible absolute left-full top-0 z-10 min-w-[220px] rounded-lg bg-white p-2 opacity-0 shadow-soft transition group-focus-within/sub:visible group-focus-within/sub:opacity-100 group-hover/sub:visible group-hover/sub:opacity-100">
+                            {c.children.map((g) => (
+                              <Link
+                                key={g.href}
+                                href={g.href}
+                                className="block rounded-sm px-3.5 py-2.5 font-head text-[15px] font-medium text-forest no-underline hover:bg-cream-soft"
+                              >
+                                {g.label}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <Link
+                          key={c.href}
+                          href={c.href}
+                          className="block rounded-sm px-3.5 py-2.5 font-head text-[15px] font-medium text-forest no-underline hover:bg-cream-soft"
+                        >
+                          {c.label}
+                        </Link>
+                      ),
+                    )}
                   </div>
                 </div>
               ) : (
@@ -121,11 +143,22 @@ export default function Header() {
               </Link>
               {item.children
                 ?.filter((c) => c.href !== item.href)
-                .map((c) => (
-                  <Link key={c.href} href={c.href} className="block border-b border-line py-2.5 pl-5 font-head text-[15px] text-muted no-underline">
-                    {c.label}
-                  </Link>
-                ))}
+                .map((c) =>
+                  c.children ? (
+                    <div key={c.label}>
+                      <span className="block border-b border-line py-2.5 pl-5 font-head text-[15px] text-muted">{c.label}</span>
+                      {c.children.map((g) => (
+                        <Link key={g.href} href={g.href} className="block border-b border-line py-2.5 pl-10 font-head text-[15px] text-muted no-underline">
+                          {g.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <Link key={c.href} href={c.href} className="block border-b border-line py-2.5 pl-5 font-head text-[15px] text-muted no-underline">
+                      {c.label}
+                    </Link>
+                  ),
+                )}
             </div>
           ))}
         </nav>
