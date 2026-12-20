@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { Eyebrow, FaqList, PageHead, Section, SectionHead, Ticks } from "@/components/ui";
-import ProgramCard from "@/components/ProgramCard";
+import ProgramTile from "@/components/ProgramTile";
 import { SITE_URL, ldJson } from "@/lib/seo";
 import { CONTACT } from "@/lib/site";
 import type { Ashram } from "@/lib/content";
@@ -112,9 +112,9 @@ export default async function AshramLanding(p: AshramLandingProps) {
               </Link>
             }
           />
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2">
             {here.map((x) => (
-              <ProgramCard key={x.slug} p={x} today={today} />
+              <ProgramTile key={x.slug} p={x} today={today} />
             ))}
           </div>
         </Section>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Program } from "@/lib/cal";
-import ProgramCard from "../ProgramCard";
+import ProgramTile from "../ProgramTile";
 
 const FILTERS = [
   ["all", "All"],
@@ -40,9 +40,9 @@ export default function HomePrograms({ programs, today }: { programs: Program[];
         ))}
       </div>
       {shown.length ? (
-        <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2">
           {shown.map((p) => (
-            <ProgramCard key={p.code} p={p} today={today} />
+            <ProgramTile key={p.code} p={p} today={today} />
           ))}
         </div>
       ) : (

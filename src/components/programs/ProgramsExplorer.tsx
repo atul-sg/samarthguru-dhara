@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { MONTHS, parseDay } from "@/lib/format";
-import ProgramCard from "../ProgramCard";
+import ProgramTile from "../ProgramTile";
 
 export type Mode = "all" | "Online" | "Residential" | "free";
 const PAGE = 12;
@@ -152,9 +152,9 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
             <h3 className="mb-5 font-head text-xl text-forest">
               {monthLabel(k)} · <span className="text-muted">{rows.length} programs</span>
             </h3>
-            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2">
               {rows.map((p) => (
-                <ProgramCard key={p.code} p={p} today={today} />
+                <ProgramTile key={p.code} p={p} today={today} />
               ))}
             </div>
           </div>
@@ -177,9 +177,9 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
           <h3 className="mb-1 text-xl">Already running</h3>
           <p className="mb-5 text-muted">These programs started earlier and are still running.</p>
           {showRunning ? (
-            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2">
               {runningList.map((p) => (
-                <ProgramCard key={p.code} p={p} today={today} />
+                <ProgramTile key={p.code} p={p} today={today} />
               ))}
             </div>
           ) : (
