@@ -138,6 +138,27 @@ export const SEO: Record<string, Seo> = {
     description:
       "Books by Samarthguru Siddharth on spirituality, yoga, meditation and wellbeing. Order online; each book is a step towards deeper wisdom and inner peace.",
   },
+  "/volunteer/": {
+    title: "Volunteer With Samarthguru Dhara | Seva for Seekers",
+    description:
+      "Volunteer with Samarthguru Dhara: help at retreats and satsangs, at the ashrams in Murthal, Madhopur and Karma, or remotely with outreach and content.",
+    image: PHOTOS.sangha,
+    imageAlt: "Volunteers and seekers together at the Dham",
+  },
+  "/donate/": {
+    title: "Donate to Samarthguru Dhara | Support the Mission",
+    description:
+      "Support Samarthguru Dhara's meditation programs, community seva and spiritual publications. Give by bank transfer, UPI, card or from abroad.",
+    image: PHOTOS.candle,
+    imageAlt: "A lamp lit at the Dham",
+  },
+  "/social-initiatives/": {
+    title: "Social Initiatives: Education, Health & Seva",
+    description:
+      "Seva by Samarthguru Dhara (formerly Oshodhara): Trivir Public School, free medical camps, women's empowerment, tree planting, Anna Seva and rural development.",
+    image: PHOTOS.ganga,
+    imageAlt: "Karma Dham by the Ganga",
+  },
   "/privacy-policy/": {
     title: "Privacy Policy | Samarthguru Dhara",
     description: "How Samarthguru Dhara collects, uses and protects the information you give when you use this website, register for a program or order a book.",

@@ -7,7 +7,7 @@ import Tabs from "@/components/Tabs";
 import ReadMore from "@/components/ReadMore";
 import { PATH_LEVELS, type PathLevel } from "@/lib/content";
 import { getProgramCatalogue, getUpcoming, type Program, type ProgramInfo } from "@/lib/cal";
-import { dateRange } from "@/lib/format";
+import { dateRange, slugify } from "@/lib/format";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS } from "@/lib/site";
 import RegisterButton from "@/components/RegisterButton";
@@ -32,7 +32,7 @@ function Rung({ lv, info, next }: { lv: PathLevel; info?: ProgramInfo; next?: Pr
   const prereqs = (info?.requiredPrograms || []).map((r) => (typeof r === "string" ? r : r.name || "")).filter(Boolean);
   const bhakti = lv.n > 14;
   return (
-    <li className="grid grid-cols-[56px_1fr] overflow-hidden rounded-lg bg-white shadow-[0_2px_10px_rgba(33,33,33,.07)]">
+    <li id={slugify(lv.name)} className="grid scroll-mt-28 grid-cols-[56px_1fr] overflow-hidden rounded-lg bg-white shadow-[0_2px_10px_rgba(33,33,33,.07)]">
       <span className={`flex items-center justify-center font-head text-lg font-extrabold text-white ${bhakti ? "bg-[#b5651d]" : "bg-forest"}`}>{lv.n}</span>
       <div className="grid gap-2 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

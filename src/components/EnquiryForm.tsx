@@ -5,7 +5,8 @@ import { CheckCircle2, Send } from "lucide-react";
 import { SUBJECTS } from "@/lib/content";
 import { postForm } from "@/lib/client-api";
 
-export default function EnquiryForm() {
+/** `subject` preselects the subject, e.g. "Volunteering" on the volunteer page. */
+export default function EnquiryForm({ subject }: { subject?: string } = {}) {
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
@@ -50,7 +51,7 @@ export default function EnquiryForm() {
         </div>
         <div className="field">
           <label htmlFor="eq-subject">Subject</label>
-          <select id="eq-subject" name="subject" className="input">
+          <select id="eq-subject" name="subject" className="input" defaultValue={subject}>
             {SUBJECTS.map((s) => (
               <option key={s}>{s}</option>
             ))}
