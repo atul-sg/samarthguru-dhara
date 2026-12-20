@@ -85,6 +85,7 @@ export const PAGE_REDIRECTS: [string, string][] = [
   ...GYAN_LEVELS.map(([old, id]): [string, string] => [`/gyan-yoga-services/${old}/`, `/samarthguru-sahaj-yoga/#${id}`]),
   ...BHAKTI_LEVELS.map(([old, id]): [string, string] => [`/bhakti-yoga-course/${old}/`, `/samarthguru-sahaj-yoga/?tab=bhakti#${id}`]),
   ["/all-programs/", "/upcoming-program/"],
+  ["/online-programs/", "/online-meditation-programs/"],
   ["/homepage-redesign/", "/"],
   ["/festival/", "/festival-significance/"],
   ["/testimonials/:path*", "/"],
