@@ -126,7 +126,7 @@ export default function YogapeethPage() {
         <div className="grid gap-6 md:grid-cols-3">
           {AYUSH_COURSES.map(([t, m, d]) => (
             <div key={t} className="flex flex-col rounded-lg bg-white p-7 shadow-soft">
-              <span className="pill mb-3 !bg-sky-100 !text-sky-800">{m}</span>
+              <span className="pill mb-3 !bg-cream !text-forest">{m}</span>
               <h3 className="mb-2 text-xl">{t}</h3>
               <p className="mb-5 flex-1 text-muted">{d}</p>
               <a href={waLink(`Namaste, please share the next dates for the ${t} yoga course.`)} target="_blank" rel="noopener" className="btn btn-ghost btn-sm w-fit">
