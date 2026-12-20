@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Send } from "lucide-react";
+import { Send } from "lucide-react";
+import FormThanks from "@/components/FormThanks";
 import { SUBJECTS } from "@/lib/content";
 import { postForm } from "@/lib/client-api";
 
@@ -28,10 +29,7 @@ export default function EnquiryForm({ subject }: { subject?: string } = {}) {
 
   if (state === "done")
     return (
-      <div className="flex items-start gap-3 rounded-lg bg-leaf/10 p-6 text-forest">
-        <CheckCircle2 className="shrink-0" />
-        <p>{msg}</p>
-      </div>
+      <FormThanks message={msg} />
     );
 
   return (

@@ -7,8 +7,9 @@
  * Without JavaScript the button is a plain link to the booking page or WhatsApp.
  */
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, CheckCircle2, ExternalLink, Loader2, MapPin, Send, X } from "lucide-react";
+import { CalendarDays, ExternalLink, Loader2, MapPin, Send, X } from "lucide-react";
 import { postForm } from "@/lib/client-api";
+import FormThanks from "@/components/FormThanks";
 import { registerLink, type RegisterProgram } from "@/lib/register";
 import { dateRange } from "@/lib/format";
 import { WhatsappIcon } from "./SocialIcons";
@@ -156,10 +157,7 @@ function ResidentialForm({ p, dates }: { p: RegisterProgram; dates: string }) {
   if (state === "done")
     return (
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="flex items-start gap-3 rounded-lg bg-leaf/10 p-6 text-forest">
-          <CheckCircle2 className="shrink-0" />
-          <p>{msg}</p>
-        </div>
+        <FormThanks message={msg} />
       </div>
     );
 
