@@ -1,5 +1,6 @@
 /** Small brand marks for the social links (lucide no longer ships brand icons). */
 import type { SVGProps } from "react";
+import { SOCIALS } from "@/lib/site";
 
 const base = (props: SVGProps<SVGSVGElement>) => ({
   width: 18,
@@ -43,3 +44,52 @@ export const SOCIAL_ICON = {
   YouTube: YoutubeIcon,
   WhatsApp: WhatsappIcon,
 } as const;
+
+/** Brand colour of each network's round badge (as on the WordPress top bar). */
+const SOCIAL_BG: Record<string, string> = {
+  Facebook: "#1877F2",
+  Instagram: "#262626",
+  X: "#000000",
+  YouTube: "#E62117",
+  WhatsApp: "#25D366",
+};
+
+/**
+ * Round, brand-coloured links to the social profiles.
+ * `only` picks which networks to show (default: all in SOCIALS).
+ */
+export function SocialLinks({
+  size = 32,
+  only,
+  className = "",
+}: {
+  size?: number;
+  only?: readonly (typeof SOCIALS)[number]["name"][];
+  className?: string;
+}) {
+  const list = only ? SOCIALS.filter((s) => only.includes(s.name)) : SOCIALS;
+  return (
+    <div className={`flex items-center gap-2 ${className}`}>
+      {list.map((s) => {
+        const Icon = SOCIAL_ICON[s.name];
+        return (
+          <a
+            key={s.name}
+            href={s.href}
+            target="_blank"
+            rel="noopener"
+            aria-label={s.name}
+            title={s.name}
+            className="grid place-items-center rounded-full !text-white no-underline transition hover:scale-110 hover:opacity-90"
+            style={{ width: size, height: size, background: SOCIAL_BG[s.name] }}
+          >
+            <Icon
+              width={Math.round(size * 0.5)}
+              height={Math.round(size * 0.5)}
+            />
+          </a>
+        );
+      })}
+    </div>
+  );
+}
