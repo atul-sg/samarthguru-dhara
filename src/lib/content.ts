@@ -1,5 +1,5 @@
 /** Static content of the site: the Sahaj Yoga ladder, program families, FAQ, stories, books, ashrams. */
-import { media, PHOTOS, wp } from "./site";
+import { media, PHOTOS } from "./site";
 
 export type PathLevel = { n: number; name: string; en?: string; pragya?: string; href?: string };
 
@@ -170,8 +170,8 @@ export const GALLERY_PHOTOS: [string, string][] = [
   [media("sg2-img-3499-11zon-1-scaled-aeab55cd1a.jpg"), "The sangha together at Murthal Mahotsav"],
 ];
 
-/** Articles stay on WordPress; link straight to their WordPress URL. */
-export const articleUrl = (slug: string) => wp(`/${slug}/`);
+/** Blog posts are written on WordPress and shown here at their old URL (see src/lib/blog.ts). */
+export const articleUrl = (slug: string) => `/${slug}/`;
 
 const ARTICLE_IMAGES: Record<string, string> = {
   "transcendental-meditation": media("transcendental-meditation-342x252-8d3073f332.jpg"),

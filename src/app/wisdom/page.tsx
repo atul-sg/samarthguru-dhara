@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { ArrowUpRight, BookOpen, CalendarHeart, Users } from "lucide-react";
 import { CtaStrip, PageHead, Section, SectionHead } from "@/components/ui";
-import { wp, festivalsHref } from "@/lib/site";
+import { festivalsHref } from "@/lib/site";
 import { ARTICLES, articleImage, articleUrl } from "@/lib/content";
 
 export const metadata: Metadata = pageMeta("/wisdom/");
 
 const TRACKS = [
-  { icon: BookOpen, t: "The blog", d: "About forty articles on meditation, yoga, relationships and inner science — written for seekers, not scholars.", cta: "Read the blog", href: wp("/blog/") },
+  { icon: BookOpen, t: "The blog", d: "About forty articles on meditation, yoga, relationships and inner science — written for seekers, not scholars.", cta: "Read the blog", href: "/blog/" },
   { icon: CalendarHeart, t: "Festival significance", d: "What each festival of the year actually points to in a seeker's life, beyond ritual and date.", cta: "Explore festivals", href: festivalsHref },
   { icon: Users, t: "Insight: spiritual gurus", d: "Dadu Dayal, Malukdas, Guru Arjun Dev Ji and other masters whose songs carry the same silence we practise.", cta: "Read Insight", href: "/spiritual-gurus/" },
 ];

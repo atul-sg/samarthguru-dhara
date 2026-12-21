@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Menu, X, Phone, Mail } from "lucide-react";
 import { CONTACT, LOGO, NAV, SITE_NAME } from "@/lib/site";
+import { SocialLinks } from "./SocialIcons";
 
 function Logo() {
   return (
@@ -174,6 +175,7 @@ export default function Header() {
               <Mail size={16} /> {CONTACT.email}
             </a>
           </div>
+          <SocialLinks only={["Facebook", "Instagram", "X", "YouTube"]} size={36} className="justify-center" />
         </div>
       </div>
     </>

@@ -69,6 +69,8 @@ export const ALL_ARTICLES = [...GURUS, ...FESTIVALS];
 
 /** The section's name in menus and breadcrumbs. */
 export const INSIGHT = { label: "Insight", href: "/spiritual-gurus/" };
+/** The blog (posts read live from WordPress, see blog.ts). */
+export const BLOG = { label: "Blog", href: "/blog/" };
 
 /** The part of Insight an article belongs to: its listing page, and the heading above related articles. */
 export const sectionOf = (a: Pick<Article, "kind">) =>
