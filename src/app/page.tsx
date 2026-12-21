@@ -29,6 +29,8 @@ import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
+import { getLatestXPost } from "@/lib/x-post";
+import LatestXPost from "@/components/home/LatestXPost";
 
 export const revalidate = 900;
 export const metadata: Metadata = pageMeta("/");
@@ -53,7 +55,7 @@ function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boole
 }
 
 export default async function HomePage() {
-  const [{ programs, today }, { kendras }, guides] = await Promise.all([getUpcoming(120), getKendras(), getGuides()]);
+  const [{ programs, today }, { kendras }, guides, xPost] = await Promise.all([getUpcoming(120), getKendras(), getGuides(), getLatestXPost()]);
   const t = parseDay(today)!;
   const fresh = programs.filter((p) => p.start_date >= today);
   const dhyan = fresh.filter(isDhyan);
@@ -408,6 +410,7 @@ export default async function HomePage() {
                 Learn with him
               </Link>
             </div>
+            <LatestXPost post={xPost} />
           </div>
         </div>
       </section>
