@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { Article } from "@/lib/articles";
-import { INSIGHT, readMinutes, related, sectionOf } from "@/lib/articles";
+import { BLOG, INSIGHT, readMinutes, related, sectionOf } from "@/lib/articles";
 import { SITE_URL, ldJson, snippet } from "@/lib/seo";
 import { ARTICLE_DESCRIPTIONS, GURU_TITLES, FESTIVAL_TITLES } from "@/lib/guru-seo";
 import { CtaStrip, Crumbs, Section, SectionHead } from "@/components/ui";
@@ -51,11 +51,24 @@ const articleDescription = (a: Article) =>
 /** The page has one h1, the article's title; headings marked h1 inside the WordPress body become h2. */
 const demoteH1 = (html: string) => html.replace(/<(\/?)h1(?=[\s>])/gi, "<$1h2");
 
-export function ArticleView({ a }: { a: Article | undefined }) {
+/**
+ * An article page. Blog posts pass their own `related` list and `moreTitle` (they are not in the
+ * imported Insight set); Insight articles find theirs.
+ */
+export function ArticleView({
+  a,
+  related: relatedList,
+  moreTitle,
+}: {
+  a: Article | undefined | null;
+  related?: Article[];
+  moreTitle?: string;
+}) {
   if (!a) notFound();
   const section = sectionOf(a);
-  // spiritual gurus: Wisdom › Insight › article; festivals: Wisdom › Festival significance › article
-  const parent = a.kind === "festival" ? { label: section.label, href: section.href } : INSIGHT;
+  // spiritual gurus: Wisdom › Insight › article; festivals: Wisdom › Festival significance › article;
+  // blog posts: Wisdom › Blog › article
+  const parent = a.kind === "post" ? BLOG : a.kind === "festival" ? { label: section.label, href: section.href } : INSIGHT;
   const crumbs: { label: string; href?: string }[] = [{ label: "Wisdom", href: "/wisdom/" }, parent, { label: a.title }];
   const ld = {
     "@context": "https://schema.org",
@@ -69,7 +82,7 @@ export function ArticleView({ a }: { a: Article | undefined }) {
     author: { "@type": "Organization", name: "Samarthguru Dhara", url: SITE_URL },
     publisher: { "@id": `${SITE_URL}/#organization` },
   };
-  const more = related(a);
+  const more = relatedList ?? related(a);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(ld)} />
@@ -102,7 +115,7 @@ export function ArticleView({ a }: { a: Article | undefined }) {
       </article>
       {more.length > 0 && (
         <Section tone="cream">
-          <SectionHead eyebrow={INSIGHT.label} title={section.more} />
+          <SectionHead eyebrow={a.kind === "post" ? BLOG.label : INSIGHT.label} title={moreTitle ?? section.more} />
           <ArticleGrid items={more} showDate={a.kind === "post"} />
           <CtaStrip ask="Ask a question on WhatsApp" />
         </Section>

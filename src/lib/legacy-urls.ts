@@ -124,10 +124,8 @@ export const PAGE_REDIRECTS: [string, string][] = [
 
 /** Old pages with no counterpart here: served by LEGACY_ORIGIN when set, otherwise redirected. */
 export const LEGACY_PAGES: [string, string][] = [
-  ["/blog/", "/wisdom/"],
   ["/festival-significance/:path*", "/wisdom/"],
   ["/spiritual-gurus/:path*", "/wisdom/"],
-  ["/category/:path*", "/wisdom/"],
   ["/audio-meditation/", "/wisdom/"],
   ["/secure-your-seat/", "/upcoming-program/"],
   ["/happy-living-program/", "/upcoming-program/"],
@@ -162,7 +160,7 @@ export const LEGACY_PAGES: [string, string][] = [
   ["/enquiry-thank-you-page-2/", "/contact/"],
 ];
 
-/** Blog posts of the old site (they lived at the site root). */
+/** Blog posts of the old site (at the site root). They are served here now by src/app/[post], read live from WordPress. */
 export const LEGACY_POSTS = [
   "transcendental-meditation",
   "family-management-the-art-of-building-happy-healthy-and-harmonious-relationships",

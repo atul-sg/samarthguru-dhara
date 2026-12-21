@@ -4,6 +4,7 @@ import { BOOKS } from "@/lib/content";
 import { bookSlug } from "@/components/BookCard";
 import { getUpcoming } from "@/lib/cal";
 import { GURUS, GURU_TERMS, FESTIVALS, FESTIVAL_TERMS } from "@/lib/articles";
+import { getCategoriesSafe, getPostsSafe } from "@/lib/blog";
 
 export const revalidate = 3600;
 
@@ -34,5 +35,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...FESTIVALS.map((f) => ({ url: SITE_URL + f.path, lastModified: new Date(f.modified || f.date), priority: 0.6 })),
       ]
     : [];
-  return [...pages, ...insight, ...festivals, ...books, ...progs];
+  const [posts, cats] = await Promise.all([getPostsSafe(), getCategoriesSafe()]);
+  const blog = posts
+    ? [
+        { url: `${SITE_URL}/blog/`, changeFrequency: "weekly" as const, priority: 0.7 },
+        ...cats.map((c) => ({ url: SITE_URL + c.path, priority: 0.5 })),
+        ...posts.map((a) => ({ url: SITE_URL + a.path, lastModified: new Date(a.modified || a.date), priority: 0.6 })),
+      ]
+    : [];
+  return [...pages, ...insight, ...festivals, ...blog, ...books, ...progs];
 }

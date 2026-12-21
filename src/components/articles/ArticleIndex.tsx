@@ -10,6 +10,8 @@ export function ArticleIndex({
   items,
   showDate = true,
   categories,
+  eyebrow = "Insight",
+  current,
 }: {
   title: string;
   lead: string;
@@ -18,12 +20,15 @@ export function ArticleIndex({
   items: Article[];
   showDate?: boolean;
   categories?: Category[];
+  eyebrow?: string;
+  /** Path of the category being shown, highlighted among the chips. */
+  current?: string;
 }) {
   return (
     <>
       <PageHead
         crumbs={crumbs ?? (crumb === "Insight" ? [{ label: "Wisdom", href: "/wisdom/" }, { label: crumb }] : [{ label: "Wisdom", href: "/wisdom/" }, { label: "Insight", href: "/spiritual-gurus/" }, { label: crumb || "" }])}
-        eyebrow="Insight"
+        eyebrow={eyebrow}
         title={title}
         lead={lead}
       />
@@ -31,7 +36,12 @@ export function ArticleIndex({
         {categories && categories.length > 0 && (
           <nav aria-label="Categories" className="mb-8 flex flex-wrap gap-2">
             {categories.map((c) => (
-              <a key={c.slug} href={c.path} className="rounded-full border border-gold bg-cream px-4 py-1.5 text-sm font-semibold text-forest no-underline hover:bg-sun">
+              <a
+                key={c.slug}
+                href={c.path}
+                aria-current={c.path === current ? "page" : undefined}
+                className={`rounded-full border border-gold px-4 py-1.5 text-sm font-semibold text-forest no-underline hover:bg-sun ${c.path === current ? "bg-sun" : "bg-cream"}`}
+              >
                 {c.name}
               </a>
             ))}

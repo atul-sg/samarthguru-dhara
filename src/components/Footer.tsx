@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { CONTACT, FOOTER_LINKS, LOGO, SITE_NAME, SOCIALS } from "@/lib/site";
-import { SOCIAL_ICON } from "./SocialIcons";
+import { CONTACT, FOOTER_LINKS, LOGO, SITE_NAME } from "@/lib/site";
+import { SocialLinks } from "./SocialIcons";
 import NewsletterForm from "./NewsletterForm";
 
 export default function Footer({ kendras = 74, countries = 2 }: { kendras?: number; countries?: number }) {
@@ -74,23 +74,7 @@ export default function Footer({ kendras = 74, countries = 2 }: { kendras?: numb
           </div>
           <div>
             <h3 className="mb-3 text-lg !text-white">Follow</h3>
-            <div className="flex gap-2.5">
-              {SOCIALS.map((s) => {
-                const Icon = SOCIAL_ICON[s.name];
-                return (
-                  <a
-                    key={s.name}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener"
-                    aria-label={s.name}
-                    className="grid h-10 w-10 place-items-center rounded-full bg-white/10 transition hover:bg-sun hover:!text-ink"
-                  >
-                    <Icon />
-                  </a>
-                );
-              })}
-            </div>
+            <SocialLinks size={40} className="gap-2.5" />
           </div>
         </div>
       </div>
