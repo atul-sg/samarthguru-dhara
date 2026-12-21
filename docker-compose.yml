@@ -15,4 +15,9 @@ services:
     env_file:
       - path: .env
         required: false
+    volumes:
+      - site-data:/app/data
     restart: unless-stopped
+
+volumes:
+  site-data:
