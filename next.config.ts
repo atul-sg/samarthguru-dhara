@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { LEGACY_PAGES, LEGACY_POSTS, PAGE_REDIRECTS } from "./src/lib/legacy-urls";
+import { LEGACY_PAGES, PAGE_REDIRECTS } from "./src/lib/legacy-urls";
 import gurus from "./src/content/wp/gurus.json";
 import festivals from "./src/content/wp/festivals.json";
 import { REGIONAL_GURU_REDIRECTS } from "./src/lib/guru-paths";
@@ -36,8 +36,11 @@ const nextConfig: NextConfig = {
           permanent: true,
         }))
       );
-      r.push(...LEGACY_POSTS.map((slug) => ({ source: `/${slug}/`, destination: toWp(`/${slug}/`, "/wisdom/"), permanent: true })));
     }
+    // Blog posts (/<slug>/), /blog/ and /category/<slug>/ are pages here, read live from WordPress
+    // (src/lib/blog.ts). WordPress paginated the blog; it is one page here.
+    r.push({ source: "/blog/page/:n/", destination: "/blog/", permanent: true });
+    r.push({ source: "/category/:slug/page/:n/", destination: "/category/:slug/", permanent: true });
     if (GURUS_SERVED) {
       // WordPress paginated the listing; it is one page here.
       r.push({ source: "/spiritual-gurus/page/:n/", destination: "/spiritual-gurus/", permanent: true });

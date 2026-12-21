@@ -9,25 +9,25 @@ import { wp, PHOTOS } from "@/lib/site";
 import { Crumbs } from "@/components/ui";
 import GuruListing, { type RecentArticle } from "./GuruListing";
 
-/** The "Recent Articles" column of the old pages: the four newest blog posts, which stay on WordPress. */
+/** The "Recent Articles" column of the old pages: the four newest blog posts. */
 const RECENT: RecentArticle[] = [
   {
-    href: wp("/transcendental-meditation/"),
+    href: "/transcendental-meditation/",
     title: "Transcendental Meditation: Meaning, Benefits, Technique & Spiritual Significance",
     image: wp("/wp-content/uploads/2026/12/transcendental-meditation-80x80.png"),
   },
   {
-    href: wp("/family-management-the-art-of-building-happy-healthy-and-harmonious-relationships/"),
+    href: "/family-management-the-art-of-building-happy-healthy-and-harmonious-relationships/",
     title: "Family Management: The Art of Building Happy, Healthy and Harmonious Relationships",
     image: wp("/wp-content/uploads/2026/11/Family-Management-80x80.png"),
   },
   {
-    href: wp("/bhakti-yoga-meaning-benefits-practices/"),
+    href: "/bhakti-yoga-meaning-benefits-practices/",
     title: "Bhakti Yoga: Meaning, Benefits, Practices & How to Start",
     image: wp("/wp-content/uploads/2026/10/bhakti-yoga-80x80.png"),
   },
   {
-    href: wp("/sumiran-vs-japa-difference/"),
+    href: "/sumiran-vs-japa-difference/",
     title: "Sumiran vs Japa: What’s the Difference?",
     image: wp("/wp-content/uploads/2026/10/Sumiran-vs-Japa-80x80.png"),
   },

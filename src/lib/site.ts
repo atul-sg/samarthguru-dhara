@@ -92,6 +92,7 @@ export const NAV: NavItem[] = [
     href: "/wisdom/",
     children: [
       { label: "Wisdom", href: "/wisdom/" },
+      { label: "Blog", href: "/blog/" },
       {
         label: "Insight",
         href: "/spiritual-gurus/",
@@ -131,6 +132,7 @@ export const FOOTER_LINKS = {
     { label: "Books by Samarthguru", href: "/books-catalog/" },
     { label: "FAQ", href: "/frequently-asked-questions/" },
     { label: "Wisdom", href: "/wisdom/" },
+    { label: "Blog", href: "/blog/" },
     { label: "Gallery", href: "/gallery/" },
     { label: "Contact", href: "/contact/" },
   ],
