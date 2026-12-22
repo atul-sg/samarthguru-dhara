@@ -226,16 +226,17 @@ export async function getUpcoming(days = 365): Promise<{ ok: boolean; programs: 
   }
 }
 
-/** The next programme to announce in the top bar. */
+const atMurthal = (p: Program) => p.mode === "Residential" && /murthal/i.test(p.venue + " " + p.venue_address);
+
+/** The next programme to announce in the top bar: only ones at Murthal or online (owner, 2026-12-22), Murthal first. */
 export async function getAnnouncement(): Promise<{ program: Program; soon: boolean } | null> {
   const { programs, today } = await getUpcoming(120);
-  const fresh = programs.filter((p) => p.start_date >= today);
+  const fresh = programs.filter((p) => p.start_date >= today && (p.mode === "Online" || atMurthal(p)));
   if (!fresh.length) return null;
   const weekEnd = isoDay(shiftDays(parseDay(today)!, 7));
   const soon = fresh.filter((p) => p.start_date <= weekEnd);
   const pool = soon.length ? soon : fresh;
-  const murthal = pool.find((p) => p.mode === "Residential" && /murthal/i.test(p.venue + " " + p.venue_address));
-  return { program: murthal || pool[0], soon: soon.length > 0 };
+  return { program: pool.find(atMurthal) || pool[0], soon: soon.length > 0 };
 }
 
 export async function getProgramInfo(programId: number): Promise<ProgramInfo | null> {
