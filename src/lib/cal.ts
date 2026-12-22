@@ -262,6 +262,28 @@ export async function getProgramCatalogue(): Promise<ProgramInfo[]> {
   }
 }
 
+export type Room = { type: string; perDay: number; total: number };
+
+/**
+ * The rooms of a residential schedule with their charges for the whole program, cheapest first. The calendar's API
+ * has no room prices, so they are read from the data inside its booking page; [] when they can't be read.
+ */
+export async function getRooms(bookingUrl: string): Promise<Room[]> {
+  try {
+    const res = await fetch(bookingUrl, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) throw new Error(`The booking page answered ${res.status}.`);
+    const list = /"roomTypes":(\[.*?\])/.exec((await res.text()).replaceAll('\\"', '"'))?.[1];
+    if (!list) throw new Error("The booking page lists no rooms.");
+    return (JSON.parse(list) as { type?: string; pricePerBedPerDay?: number; total?: number }[])
+      .map((r) => ({ type: String(r.type || "").trim(), perDay: Number(r.pricePerBedPerDay), total: Number(r.total) }))
+      .filter((r) => r.type && r.perDay > 0 && r.total > 0)
+      .sort((a, b) => a.total - b.total);
+  } catch (err) {
+    console.error("[cal] rooms", err);
+    return [];
+  }
+}
+
 /** One scheduled programme by its code (RS-419 / ON-2021), with its other dates and description. */
 export async function getProgramByCode(code: string) {
   const { programs, today } = await getUpcoming(365);

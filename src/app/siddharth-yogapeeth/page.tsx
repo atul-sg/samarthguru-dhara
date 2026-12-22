@@ -4,20 +4,30 @@ import Link from "next/link";
 import BookButton from "@/components/BookButton";
 import { Band, CtaStrip, Eyebrow, FaqList, PageHead, Section, SectionHead, Ticks } from "@/components/ui";
 import { toBookable } from "@/lib/booking";
-import { getUpcoming } from "@/lib/cal";
-import { dateRange, todayIso } from "@/lib/format";
+import { getRooms, getUpcoming } from "@/lib/cal";
+import { dateRange, daysBetween, rupees } from "@/lib/format";
 import { PHOTOS, waLink } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/siddharth-yogapeeth/");
 export const revalidate = 900;
 
 /*
- * Course facts, fees and batch dates follow the school's own site, https://siddharthyoga.org (owner, 2026-12-22),
- * except that its RYT-200 batches at Madhopur are left out (owner, 2026-12-22).
- * Batches that have begun drop off the page by themselves; add new ones here.
+ * The page lists only the trainings that have dates in the calendar, with the calendar's dates, room charges and
+ * online fees (owner, 2026-12-22). RYT-300 and RYT-500 have none today; they appear by themselves once they do.
+ * The other facts follow the school's own site, https://siddharthyoga.org.
  */
-type Batch = { start: string; end: string; place: "Murthal" | "Madhopur" | "Zoom" };
-type Course = { level: string; mode: "Residential" | "Online"; title: string; text: string; facts: [string, string][]; batches: Batch[]; ask: string };
+type Fact = [string, string];
+type Course = {
+  level: string;
+  mode: "Residential" | "Online";
+  title: string;
+  text: string;
+  duration: string;
+  who: string;
+  /** For residential trainings: the calendar gives no program fee for them. */
+  fee?: string;
+  ask: string;
+};
 
 const COURSES: Course[] = [
   {
@@ -25,11 +35,9 @@ const COURSES: Course[] = [
     mode: "Residential",
     title: "Foundation training at the ashram",
     text: "The 200-hour training for new teachers, lived from sunrise sadhana to evening satsang. There is no program fee: you contribute only for your stay and meals.",
-    facts: [["Duration", "21 days"], ["Program fee", "Free"], ["Stay and meals", "From ₹54,600"], ["Who can join", "Anyone aged 18 or over"]],
-    batches: [
-      { start: "2027-01-01", end: "2027-01-21", place: "Murthal" },
-      { start: "2027-03-01", end: "2027-03-21", place: "Murthal" },
-    ],
+    duration: "21 days",
+    who: "Anyone aged 18 or over",
+    fee: "Free",
     ask: "Namaste, I would like to know about the RYT-200 residential teacher training.",
   },
   {
@@ -37,11 +45,8 @@ const COURSES: Course[] = [
     mode: "Online",
     title: "Foundation training from home",
     text: "The same 200-hour training, taught live over Zoom in English, with recordings, a digital course manual and one-to-one mentoring.",
-    facts: [["Duration", "60 days"], ["Program fee", "₹45,000"], ["Who can join", "Anyone aged 18 or over"]],
-    batches: [
-      { start: "2027-01-01", end: "2027-03-01", place: "Zoom" },
-      { start: "2027-03-02", end: "2027-04-30", place: "Zoom" },
-    ],
+    duration: "60 days",
+    who: "Anyone aged 18 or over",
     ask: "Namaste, I would like to know about the RYT-200 online teacher training.",
   },
   {
@@ -49,11 +54,9 @@ const COURSES: Course[] = [
     mode: "Residential",
     title: "Advanced training",
     text: "For RYT-200 graduates ready to go deeper: advanced asana, the subtler side of pranayama and meditation, and more skilful teaching.",
-    facts: [["Duration", "30 days"], ["Program fee", "₹90,000"], ["Stay and meals", "From ₹1,12,500"], ["Who can join", "RYT-200 graduates"]],
-    batches: [
-      { start: "2027-01-01", end: "2027-01-30", place: "Madhopur" },
-      { start: "2027-04-22", end: "2027-05-21", place: "Madhopur" },
-    ],
+    duration: "30 days",
+    who: "RYT-200 graduates",
+    fee: "₹90,000",
     ask: "Namaste, I would like to know about the RYT-300 teacher training.",
   },
   {
@@ -61,18 +64,29 @@ const COURSES: Course[] = [
     mode: "Residential",
     title: "Master training",
     text: "The complete 500-hour path in one stay, joining the 200-hour foundation and the 300-hour advanced training.",
-    facts: [["Duration", "51 days"], ["Program fee", "₹1,50,000"], ["Stay and meals", "From ₹1,87,500"], ["Who can join", "Committed yoga practitioners"]],
-    batches: [{ start: "2027-04-01", end: "2027-05-21", place: "Madhopur" }],
+    duration: "51 days",
+    who: "Committed yoga practitioners",
+    fee: "₹1,50,000",
     ask: "Namaste, I would like to know about the RYT-500 teacher training.",
   },
 ];
 
-/** Stay, meals and local travel for the whole training, on top of the program fee. */
-const STAY: { level: string; fee: string; shared: string; beds: string; double: string; single: string }[] = [
-  { level: "RYT-200", fee: "Free", shared: "₹54,600", beds: "5-bedded", double: "₹67,200", single: "₹79,800" },
-  { level: "RYT-300", fee: "₹90,000", shared: "₹1,12,500", beds: "4-bedded", double: "₹1,27,500", single: "₹1,42,500" },
-  { level: "RYT-500", fee: "₹1,50,000", shared: "₹1,87,500", beds: "4-bedded", double: "₹2,12,500", single: "₹2,37,500" },
-];
+/** "RYT-200 (E)" and "RYT 200" are both RYT-200. */
+const levelOf = (title: string) => {
+  const m = /^RYT[- ]?(\d+)\b/i.exec(title.trim());
+  return m ? `RYT-${m[1]}` : null;
+};
+
+/** For an RYT training the calendar has in a form not described above, such as RYT-300 online. */
+const otherCourse = (level: string, mode: Course["mode"], days: number): Course => ({
+  level,
+  mode,
+  title: "Yoga teacher training",
+  text: "A Yoga Alliance teacher training of Siddharth Yogapeeth. Ask us for the details.",
+  duration: `${days} days`,
+  who: "",
+  ask: `Namaste, I would like to know about the ${level} ${mode.toLowerCase()} teacher training.`,
+});
 
 const PHASES: [string, string][] = [
   ["Foundations of practice", "Asana alignment, Surya Namaskar, the basics of pranayama, and settling into a daily sadhana."],
@@ -126,24 +140,23 @@ const AYUSH_COURSES: [string, string, string, string][] = [
 const WHY = [
   "Guidance inspired by an enlightened master, Samarthguru Siddharth Aulia, whose teaching shapes the curriculum.",
   "An authentic lineage: a unit of Samarthguru Dhara, devoted to the purest forms of yoga and meditation.",
-  "Courses registered with the Ministry of AYUSH, Government of India, and Yoga Alliance RYT-200, RYT-300 and RYT-500 teacher training.",
+  "Courses registered with the Ministry of AYUSH, Government of India, and Yoga Alliance teacher training.",
   "Experienced acharyas for asana, philosophy, anatomy and meditation, who stay with you through the whole training.",
   "Holistic growth: mental clarity, emotional balance and spiritual awakening, not only fitness.",
 ];
 
 const FAQ: [string, string][] = [
   ["What is Siddharth Yogapeeth?", "The yoga school of Samarthguru Dhara, teaching authentic yogic practice under the guidance of Samarthguru Siddharth Aulia. It offers Yoga Alliance teacher training and online courses registered with the Ministry of AYUSH, Government of India."],
-  ["What is the difference between RYT-200, RYT-300 and RYT-500?", "RYT-200 is the 200-hour foundation, taken as 21 days at the ashram or 60 days online. RYT-300 is 30 days of advanced training for RYT-200 graduates. RYT-500 is the full 500 hours in 51 days; you can also reach it by completing RYT-200 and then RYT-300."],
   ["Is the certificate recognised internationally?", "Yes. The school is registered with Yoga Alliance, so graduates can apply for its RYT credential, which is recognised around the world. To teach, you also follow the local rules and what your employer asks for."],
   ["Do I become an RYT automatically after the course?", "No. We give you the certificate, a letter of recommendation and the documents you need. You then apply to Yoga Alliance yourself and pay its registration fee."],
   ["Do I need experience to join RYT-200?", "No, beginners are welcome. About six months of regular practice helps; if you are completely new to yoga, start with Siddharth Dhyan Yoga. You must be at least 18, and there is no upper age limit."],
   ["What do I need to do to earn the certificate?", "Attend at least 90% of the training, complete the written work and the teaching practicum, score at least 70% in the written assessment and pass the practical one."],
-  ["Where is the residential training held?", "RYT-200 is held at Samarthguru Dham, Murthal, on the GT Road near Delhi. RYT-300 and RYT-500 are held at Samarthguru Anand Dham, Madhopur, Punjab, by the River Ravi, 18 km from Pathankot."],
+  ["Where is the residential training held?", "At the ashram shown next to each batch. Samarthguru Dham, Murthal is on the GT Road near Delhi."],
   ["Can I pay in instalments?", "Yes. For programs above ₹50,000 you can pay in two instalments or by EMI. A 30% deposit holds your place, and the rest is due before the program starts."],
   ["What is the refund policy?", "You get a full refund, less processing fees, if you cancel more than 30 days before the start, and 50% if you cancel 15 to 30 days before. After that there is no refund, but you can move to a later batch once, free of charge, if you ask at least 7 days before the start."],
   ["Are there scholarships?", "Yes. Partial scholarships based on need are available for RYT-200, and you can also earn a lower fee through service at the ashram before your program. Ask us for details."],
   ["Is the yoga taught here religious?", "No. Yoga is taught as a science of body, breath and mind, open to people of every faith and of none."],
-  ["How do I register?", "Send us an enquiry or a WhatsApp message and we will confirm the batch dates and fees and share the registration form. Online batches can be booked on this page."],
+  ["How do I register?", "Send us an enquiry or a WhatsApp message and we will confirm the batch dates and fees and share the registration form. You can also book a batch on this page."],
 ];
 
 const FAQ_LD = {
@@ -153,13 +166,30 @@ const FAQ_LD = {
 };
 
 export default async function YogapeethPage() {
-  const { programs } = await getUpcoming(365);
-  const today = todayIso();
-  /** The calendar's booking page for an online batch; ashram batches are arranged on WhatsApp. */
-  const bookable = (c: Course) => {
-    if (c.mode !== "Online") return undefined;
-    return programs.find((p) => p.mode === "Online" && /^RYT[- ]?200/i.test(p.title) && p.booking_url && p.start_date >= today);
-  };
+  const { programs, today } = await getUpcoming(365);
+  const ryt = programs.filter((p) => levelOf(p.title) && p.start_date >= today);
+  const courses = [...COURSES];
+  for (const p of ryt) {
+    const level = levelOf(p.title)!;
+    if (!courses.some((c) => c.level === level && c.mode === p.mode)) courses.push(otherCourse(level, p.mode, daysBetween(p.start_date, p.end_date)));
+  }
+  const trainings = (
+    await Promise.all(
+      courses.map(async (c) => {
+        const batches = ryt.filter((p) => levelOf(p.title) === c.level && p.mode === c.mode);
+        const next = batches.find((p) => p.booking_url);
+        const rooms = next && c.mode === "Residential" ? await getRooms(next.booking_url) : [];
+        const fee = c.fee ?? batches[0]?.fee_text.replace(/^Rs\.? ?([\d,]+)\/-$/, "₹$1");
+        const facts: Fact[] = [["Duration", c.duration]];
+        if (fee) facts.push(["Program fee", fee]);
+        if (rooms.length) facts.push(["Stay and meals", `From ${rupees(rooms[0].total)}`]);
+        if (c.who) facts.push(["Who can join", c.who]);
+        return { ...c, batches, next, rooms, facts };
+      }),
+    )
+  ).filter((c) => c.batches.length);
+  const withRooms = trainings.filter((c) => c.rooms.length);
+  const atMadhopur = trainings.some((c) => c.batches.some((p) => /madhopur/i.test(p.venue)));
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(FAQ_LD)} />
@@ -167,7 +197,7 @@ export default async function YogapeethPage() {
         crumbs={[{ label: "Programs", href: "/upcoming-program/" }, { label: "Siddharth Yogapeeth" }]}
         eyebrow="Yoga Alliance registered"
         title="Siddharth Yogapeeth"
-        lead="Our school of yoga: Yoga Alliance teacher training from RYT-200 to RYT-500, at our ashrams or online, and shorter AYUSH-linked online courses for those who want to deepen their own practice."
+        lead="Our school of yoga: Yoga Alliance teacher training, at the ashram or online, and shorter AYUSH-linked online courses for those who want to deepen their own practice."
       />
       <Section tone="cream">
         <div className="mx-auto max-w-3xl text-center">
@@ -184,14 +214,12 @@ export default async function YogapeethPage() {
       <Section id="courses" className="scroll-mt-20">
         <SectionHead
           eyebrow="Teacher training"
-          title="Three steps from student to teacher"
-          lead="Start with the 200-hour foundation, go deeper with the 300-hour advanced training, or take the complete 500 hours in one stay."
+          title="Become a yoga teacher"
+          lead="Choose the training and the batch that suit you, and book your place here."
         />
+        {!trainings.length && <p className="text-muted">New dates are being scheduled. Ask us for the next batch.</p>}
         <div className="grid gap-6 lg:grid-cols-2">
-          {COURSES.map((c) => {
-            const batches = c.batches.filter((b) => b.start >= today);
-            const book = bookable(c);
-            return (
+          {trainings.map((c) => (
               <article key={c.level + c.mode} className="flex flex-col rounded-lg bg-white p-7 shadow-soft">
                 <p className="mb-3 flex flex-wrap gap-2">
                   <span className="pill !bg-forest !text-white">{c.level}</span>
@@ -208,21 +236,17 @@ export default async function YogapeethPage() {
                   ))}
                 </dl>
                 <h4 className="mb-2 font-head text-base font-bold">Next batches</h4>
-                {batches.length ? (
-                  <ul className="mb-6 grid gap-1.5">
-                    {batches.map((b) => (
-                      <li key={b.start} className="flex flex-wrap justify-between gap-x-4">
-                        <span>{dateRange(b.start, b.end)}</span>
-                        <span className="text-muted">{b.place}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mb-6 text-muted">New dates are being scheduled. Ask us for the next batch.</p>
-                )}
+                <ul className="mb-6 grid gap-1.5">
+                  {c.batches.slice(0, 6).map((p) => (
+                    <li key={p.code} className="flex flex-wrap justify-between gap-x-4">
+                      <span>{dateRange(p.start_date, p.end_date)}</span>
+                      <span className="text-muted">{p.mode === "Online" ? "Zoom" : p.venue}</span>
+                    </li>
+                  ))}
+                </ul>
                 <div className="mt-auto flex flex-wrap gap-3">
-                  {book && (
-                    <BookButton program={toBookable(book)} className="btn btn-leaf btn-sm">
+                  {c.next && (
+                    <BookButton program={toBookable(c.next)} className="btn btn-leaf btn-sm">
                       Book the next batch
                     </BookButton>
                   )}
@@ -231,63 +255,53 @@ export default async function YogapeethPage() {
                   </a>
                 </div>
               </article>
-            );
-          })}
+          ))}
         </div>
       </Section>
 
-      <Section tone="mist">
-        <SectionHead
-          eyebrow="Fees"
-          title="Residential fees by room"
-          lead="Your total is the program fee plus the room you choose. The room contribution covers your stay, meals and local travel for the whole training."
-        />
-        {/* Phones get one card per training; the table needs more width. */}
-        <div className="grid gap-4 md:hidden">
-          {STAY.map((r) => (
-            <div key={r.level} className="rounded-lg bg-white p-6 shadow-soft">
-              <h3 className="mb-3 text-xl">{r.level}</h3>
-              <dl className="grid gap-2">
-                {[["Program fee", r.fee], [r.beds, r.shared], ["2-bedded", r.double], ["Single", r.single]].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4 border-b border-line pb-2 last:border-0 last:pb-0">
-                    <dt className="text-muted">{k}</dt>
-                    <dd className="font-semibold text-forest">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
-        </div>
-        <div className="hidden overflow-hidden rounded-lg bg-white shadow-soft md:block">
-          <table className="w-full text-left">
-            <thead className="bg-forest font-head text-white">
-              <tr>
-                {["Training", "Program fee", "Shared room", "2-bedded", "Single"].map((h) => (
-                  <th key={h} scope="col" className="px-5 py-3.5 font-bold">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {STAY.map((r) => (
-                <tr key={r.level} className="border-t border-line align-top">
-                  <th scope="row" className="px-5 py-4 font-head font-bold">{r.level}</th>
-                  <td className="px-5 py-4 font-semibold text-forest">{r.fee}</td>
-                  <td className="px-5 py-4">
-                    {r.shared} <span className="block text-sm text-muted">{r.beds}</span>
-                  </td>
-                  <td className="px-5 py-4">{r.double}</td>
-                  <td className="px-5 py-4">{r.single}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-5 text-muted">
-          The first 30 people to sign up get 10% off the RYT-300 program fee and 15% off the RYT-500 program fee.
-        </p>
-      </Section>
+      {withRooms.length > 0 && (
+        <Section tone="mist">
+          <SectionHead
+            eyebrow="Fees"
+            title="Residential fees by room"
+            lead="Your total is the program fee plus the room you choose. The room contribution covers your stay, meals and local travel for the whole training."
+          />
+          <div className={withRooms.length > 1 ? "grid items-start gap-6 lg:grid-cols-2" : "max-w-3xl"}>
+            {withRooms.map((c) => (
+              <div key={c.level} className="rounded-lg bg-white p-7 shadow-soft">
+                <h3 className="text-xl">{c.level}</h3>
+                <p className="mb-4 text-sm text-muted">
+                  <span>{c.next!.venue}</span> · <span>{dateRange(c.next!.start_date, c.next!.end_date)}</span>
+                </p>
+                <table className="w-full text-left">
+                  <thead className="text-sm text-muted">
+                    <tr>
+                      <th scope="col" className="pb-2 font-normal">Room</th>
+                      <th scope="col" className="pb-2 pl-3 text-right font-normal">Per day</th>
+                      <th scope="col" className="pb-2 pl-3 text-right font-normal">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {c.fee && (
+                      <tr className="border-t border-line">
+                        <th scope="row" colSpan={2} className="py-2.5 font-normal">Program fee</th>
+                        <td className="py-2.5 pl-3 text-right font-semibold text-forest">{c.fee}</td>
+                      </tr>
+                    )}
+                    {c.rooms.map((r) => (
+                      <tr key={r.type} className="border-t border-line">
+                        <th scope="row" className="py-2.5 font-normal">{r.type}</th>
+                        <td className="py-2.5 pl-3 text-right text-muted">{rupees(r.perDay)}</td>
+                        <td className="py-2.5 pl-3 text-right font-semibold text-forest">{rupees(r.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section>
         <div className="grid items-start gap-14 lg:grid-cols-[1.2fr_0.8fr]">
@@ -375,11 +389,10 @@ export default async function YogapeethPage() {
         </div>
       </Section>
       <Band image={PHOTOS.mountain}>
-        <Eyebrow light>Murthal and Madhopur</Eyebrow>
+        <Eyebrow light>Samarthguru Dham, Murthal</Eyebrow>
         <h2 className="h2 mb-4">Train at the ashram</h2>
         <p className="mb-7 text-lg text-white/85">
-          Samarthguru Dham, Murthal is a green forest campus on the historic GT Road near Delhi. Samarthguru Anand Dham, Madhopur lies by
-          the River Ravi in the Himalayan foothills.
+          A green forest campus on the historic GT Road near Delhi, with quiet halls for practice and fresh sattvic meals.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link href="#courses" className="btn btn-sun">
@@ -393,7 +406,7 @@ export default async function YogapeethPage() {
 
       <Section>
         <SectionHead eyebrow="Your stay" title="What is included in residential training" />
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className={`grid gap-6 ${atMadhopur ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
           <div className="rounded-lg border border-line p-7">
             <h3 className="mb-3 text-xl">Training</h3>
             <Ticks items={["All sessions with senior acharyas", "Course manual, props and study materials", "Supervised teaching practicum", "Help with your Yoga Alliance registration"]} />
@@ -402,16 +415,18 @@ export default async function YogapeethPage() {
             <h3 className="mb-3 text-xl">Stay and meals</h3>
             <Ticks items={["Shared, two-bedded or single rooms", "Three fresh sattvic vegetarian meals a day", "Spacious halls for asana and meditation", "Limited Wi-Fi in the common areas"]} />
           </div>
-          <div className="rounded-lg border border-line p-7">
-            <h3 className="mb-3 text-xl">At Madhopur</h3>
-            <Ticks
-              items={[
-                "Free pick-up and drop from Pathankot station and Amritsar airport",
-                "Trips to Dharamshala and to the local Mini Goa",
-                "A musical evening on the banks of the Ravi",
-              ]}
-            />
-          </div>
+          {atMadhopur && (
+            <div className="rounded-lg border border-line p-7">
+              <h3 className="mb-3 text-xl">At Madhopur</h3>
+              <Ticks
+                items={[
+                  "Free pick-up and drop from Pathankot station and Amritsar airport",
+                  "Trips to Dharamshala and to the local Mini Goa",
+                  "A musical evening on the banks of the Ravi",
+                ]}
+              />
+            </div>
+          )}
         </div>
       </Section>
 
