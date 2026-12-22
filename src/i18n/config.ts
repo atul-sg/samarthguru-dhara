@@ -17,6 +17,7 @@ const HINDI_PAGES = new Set([
   "/forest-wellness-resort-near-delhi/",
   "/frequently-asked-questions/",
   "/gallery/",
+  "/global-spiritual-revolution-mission/",
   "/health-healing/",
   "/learning-training/",
   "/lifestyle-wisdom/",
