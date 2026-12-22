@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Menu, X, Phone, Mail } from "lucide-react";
-import { CONTACT, LOGO, NAV, SITE_NAME } from "@/lib/site";
+import { CONTACT, LOGO, MEMBER_LOGIN_URL, NAV, SITE_NAME } from "@/lib/site";
 import { SocialLinks } from "./SocialIcons";
 import LangSwitch from "./LangSwitch";
 import { useLocalize } from "@/i18n/client";
@@ -49,9 +49,9 @@ export default function Header() {
       <header
         className={`sticky top-0 z-50 bg-white transition ${solid ? "bg-white/95 shadow-[0_6px_24px_rgba(33,33,33,.10)] backdrop-blur" : ""}`}
       >
-        <div className="wrap flex h-[70px] items-center justify-between gap-2 sm:gap-6 lg:h-[84px]">
+        <div className="wrap flex h-[70px] items-center justify-between gap-2 sm:gap-6 lg:h-[84px] xl:gap-4">
           <Logo />
-          <nav className="hidden items-center gap-7 xl:flex" aria-label="Main">
+          <nav className="hidden items-center gap-4 xl:flex" aria-label="Main">
             {NAV.map((item) =>
               item.children ? (
                 <div key={item.label} className="group relative">
@@ -104,9 +104,9 @@ export default function Header() {
           </nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <LangSwitch />
-            <Link href="/upcoming-program/" className="btn btn-sun hidden sm:inline-flex">
-              Register
-            </Link>
+            <a href={MEMBER_LOGIN_URL} className="btn btn-sun hidden whitespace-nowrap !px-4 sm:inline-flex">
+              Member login
+            </a>
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -170,9 +170,9 @@ export default function Header() {
           ))}
         </nav>
         <div className="wrap grid gap-3 border-t border-line py-5">
-          <Link href="/upcoming-program/" className="btn btn-sun w-full">
-            Register
-          </Link>
+          <a href={MEMBER_LOGIN_URL} className="btn btn-sun w-full">
+            Member login
+          </a>
           <div className="flex flex-wrap justify-center gap-5 text-sm">
             <a href={`tel:${CONTACT.tel}`} className="inline-flex items-center gap-1.5">
               <Phone size={16} /> {CONTACT.phone}

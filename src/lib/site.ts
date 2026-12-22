@@ -38,6 +38,9 @@ export const CONTACT = {
   whatsapp: "https://wa.me/919671400196",
 };
 
+/** The members' app (PWA). Signed-out visitors land on its sign-in page. */
+export const MEMBER_LOGIN_URL = "https://pwa.samarthgurudhara.org/";
+
 export const waLink = (text?: string) =>
   text ? `${CONTACT.whatsapp}?text=${encodeURIComponent(text)}` : CONTACT.whatsapp;
 
