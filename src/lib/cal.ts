@@ -3,6 +3,7 @@
  * Every page that shows dates reads through here, so the site always shows live schedules.
  */
 import "server-only";
+import { withGuide } from "./program-guide";
 import { feeLabel, isoDay, parseDay, shiftDays, todayIso, recordSlug } from "./format";
 
 export const CAL_BASE = (process.env.CAL_API_BASE || "https://cal.samarthgurudhara.org").replace(/\/$/, "");
@@ -240,7 +241,7 @@ export async function getAnnouncement(): Promise<{ program: Program; soon: boole
 export async function getProgramInfo(programId: number): Promise<ProgramInfo | null> {
   try {
     const res = await calApi<ProgramInfo | { program?: ProgramInfo }>(`/api/v1/programs/${programId}`, { include: "description" });
-    return "program" in res && res.program ? res.program : (res as ProgramInfo);
+    return withGuide("program" in res && res.program ? res.program : (res as ProgramInfo));
   } catch {
     return null;
   }
@@ -249,7 +250,7 @@ export async function getProgramInfo(programId: number): Promise<ProgramInfo | n
 export async function getProgramCatalogue(): Promise<ProgramInfo[]> {
   try {
     const res = await calApi<{ programs?: ProgramInfo[] }>("/api/v1/programs", { include: "description", limit: 500 });
-    return res.programs || [];
+    return (res.programs || []).map(withGuide);
   } catch (err) {
     console.error("[cal] programs", err);
     return [];

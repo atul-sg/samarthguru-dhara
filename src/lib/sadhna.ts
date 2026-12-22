@@ -7,6 +7,7 @@ import snapshot from "@/content/sadhna-levels.json";
 import { getProgramCatalogue, getUpcoming, type Program, type ProgramInfo } from "./cal";
 import { PATH_LEVELS } from "./content";
 import { slugify } from "./format";
+import { programKey } from "./program-guide";
 
 /** Param Pad is the summit of the path; the levels after it are the journey beyond. */
 export const SUMMIT = 26;
@@ -50,18 +51,6 @@ export const STAGES = [
     grow: "The climb is over and the celebration begins: eternal love and enlightened living, every day.",
   },
 ];
-
-/** "Ananda Yoga", "Anand Yoga" and "Siddharth Dhyan yoga" all compare the same. */
-export const programKey = (s: string) =>
-  String(s || "")
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\b(spl|special)\b/g, " ")
-    .replace(/[^a-z]+/g, "")
-    .replace(/ananda/g, "anand")
-    .replace(/nirvaan/g, "nirvan")
-    .replace(/shabd(a)?/g, "shabd")
-    .replace(/yog(a)?$/g, "yoga");
 
 const plain = (html: string) =>
   html
@@ -113,7 +102,7 @@ export async function getSadhnaPath(): Promise<SadhnaLevel[]> {
       n: lv.n,
       id,
       name: lv.name,
-      gain: gain || lv.en,
+      gain: lv.en || gain,
       text,
       milestone: /\b(First|Second|Third|Fourth|Fifth) Enlightenment\b/.exec(text)?.[0],
       pragya: lv.pragya,

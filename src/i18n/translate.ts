@@ -33,6 +33,7 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
   [/^and (\d+) more$/, (_, n) => `और ${n} अन्य`],
   [/^in ([A-Z][a-z]{2} \d{4})$/, (t, m) => `${t(m)} में`],
   [/^(.+) · (\d+) days?$/, (t, x, n) => `${t(x)} · ${n} दिन`],
+  [/^(\d+) days? (offline|online)$/, (_, n, mode) => `${n} दिन ${mode === "online" ? "ऑनलाइन" : "ऑफलाइन"}`],
   [/^Next programs at (.+)$/, (t, x) => `${t(x)} के अगले कार्यक्रम`],
   [/^Books in (.+)$/, (t, x) => `${t(x)} पुस्तकें`],
   [/^(.+): Book by Samarthguru Siddharth(?: Aulia)?$/, (t, x) => `${t(x)}: समर्थगुरु सिद्धार्थ की पुस्तक`],
