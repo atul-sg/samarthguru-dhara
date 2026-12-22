@@ -3,8 +3,8 @@ import { ArrowUpRight, Clock, MapPin, Video } from "lucide-react";
 import { AcharyaName } from "./AcharyaIcon";
 import type { Program } from "@/lib/cal";
 import { MONTHS, dateRange, daysBetween, parseDay } from "@/lib/format";
-import RegisterButton from "@/components/RegisterButton";
-import { toRegisterProgram } from "@/lib/register";
+import BookButton from "@/components/BookButton";
+import { toBookable } from "@/lib/booking";
 import { Fee, ModePill } from "@/components/ProgramCard";
 
 /**
@@ -75,9 +75,9 @@ export default function ProgramTile({ p, today }: { p: Program; today?: string }
             <Link href={`/upcoming-program/${p.slug}/`} className="btn btn-ghost btn-sm">
               Details
             </Link>
-            <RegisterButton program={toRegisterProgram(p)} className="btn btn-leaf btn-sm">
-              Register <ArrowUpRight size={16} />
-            </RegisterButton>
+            <BookButton program={toBookable(p)} className="btn btn-leaf btn-sm">
+              Book <ArrowUpRight size={16} />
+            </BookButton>
           </div>
         </div>
       </div>

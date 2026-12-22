@@ -11,9 +11,8 @@ import { programImage } from "@/lib/program-images";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS, waLink } from "@/lib/site";
 import { SITE_URL, ldJson, snippet } from "@/lib/seo";
-import { registerLink } from "@/lib/register";
-import RegisterButton from "@/components/RegisterButton";
-import { toRegisterProgram } from "@/lib/register";
+import BookButton from "@/components/BookButton";
+import { toBookable } from "@/lib/booking";
 import { AcharyaIcon, AcharyaName } from "@/components/AcharyaIcon";
 import { languageAlternates } from "@/i18n/config";
 
@@ -58,7 +57,6 @@ export default async function ProgramPage({ params }: Props) {
   const description = info?.description?.html ? cleanHtml(info.description.html) : "";
   const ask = waLink(`Namaste, I have a question about ${p.title} (${dateRange(p.start_date, p.end_date)}).`);
   const today = todayIso();
-  const reg = registerLink(p);
   const amount = /(?:₹|rs\.?|inr)\s*([\d,]+)/i.exec(p.fee_text || "");
   const eventLd = {
     "@context": "https://schema.org",
@@ -212,7 +210,7 @@ export default async function ProgramPage({ params }: Props) {
             </div>
 
             <aside className="rounded-lg bg-white p-6 shadow-soft lg:sticky lg:top-28">
-              <h2 className="mb-1 text-lg">Register</h2>
+              <h2 className="mb-1 text-lg">{p.booking_url ? "Book" : "Contribution"}</h2>
               <p className="mb-4 font-head text-2xl">
                 <Fee text={p.fee_text} />
               </p>
@@ -224,20 +222,20 @@ export default async function ProgramPage({ params }: Props) {
                   <MapPin size={16} className="text-forest" /> {p.venue}
                 </li>
               </ul>
-              <RegisterButton program={toRegisterProgram(p)} className="btn btn-leaf w-full">
-                Register <ArrowUpRight size={18} />
-              </RegisterButton>
+              <BookButton program={toBookable(p)} className="btn btn-leaf w-full">
+                Book <ArrowUpRight size={18} />
+              </BookButton>
               <a href={ask} target="_blank" rel="noopener" className="btn btn-ghost mt-3 w-full">
                 <WhatsappIcon /> Ask a question
               </a>
               <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
-                {reg.online ? (
+                {p.booking_url ? (
                   <>
-                    <Lock size={13} /> Registration is completed on Samarthguru Dhara&apos;s secure calendar.
+                    <Lock size={13} /> Booking is completed on Samarthguru Dhara&apos;s secure calendar.
                   </>
                 ) : (
                   <>
-                    Send your details and the ashram team will call to confirm your place
+                    To join this program, message the ashram team on WhatsApp
                     {p.venue_phone ? (
                       <>
                         {" "}(or call <a href={`tel:${p.venue_phone}`}>{p.venue_phone}</a>)
@@ -264,14 +262,14 @@ export default async function ProgramPage({ params }: Props) {
         </div>
       </section>
 
-      {/* phone register bar */}
+      {/* phone booking bar */}
       <div className="fixed inset-x-0 bottom-[58px] z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-2.5 lg:hidden">
         <span className="text-sm">
           <Fee text={p.fee_text} />
         </span>
-        <RegisterButton program={toRegisterProgram(p)} className="btn btn-leaf btn-sm">
-          Register
-        </RegisterButton>
+        <BookButton program={toBookable(p)} className="btn btn-leaf btn-sm">
+          Book
+        </BookButton>
       </div>
     </>
   );

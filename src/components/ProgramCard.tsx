@@ -3,8 +3,8 @@ import { CalendarDays, MapPin, ArrowUpRight } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { dateRange, daysBetween, FEE_HINT, FEE_MEMBERS, FEE_ON_REQUEST } from "@/lib/format";
 import { programImage } from "@/lib/program-images";
-import RegisterButton from "@/components/RegisterButton";
-import { toRegisterProgram } from "@/lib/register";
+import BookButton from "@/components/BookButton";
+import { toBookable } from "@/lib/booking";
 import { AcharyaName } from "./AcharyaIcon";
 
 export function Fee({ text }: { text: string }) {
@@ -66,9 +66,9 @@ export default function ProgramCard({ p, today }: { p: Program; today?: string }
           <Link href={`/upcoming-program/${p.slug}/`} className="btn btn-ghost btn-sm flex-1">
             Full details
           </Link>
-          <RegisterButton program={toRegisterProgram(p)} className="btn btn-leaf btn-sm flex-1">
-            Register <ArrowUpRight size={16} />
-          </RegisterButton>
+          <BookButton program={toBookable(p)} className="btn btn-leaf btn-sm flex-1">
+            Book <ArrowUpRight size={16} />
+          </BookButton>
         </div>
       </div>
     </article>

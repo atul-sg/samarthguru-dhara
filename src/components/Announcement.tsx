@@ -3,8 +3,8 @@
 import Link from "next/link";
 import type { getAnnouncement } from "@/lib/cal";
 import { dateRange } from "@/lib/format";
-import RegisterButton from "@/components/RegisterButton";
-import { toRegisterProgram } from "@/lib/register";
+import BookButton from "@/components/BookButton";
+import { toBookable } from "@/lib/booking";
 import { SocialLinks } from "@/components/SocialIcons";
 import { useLocalize } from "@/i18n/client";
 
@@ -23,9 +23,9 @@ export default function Announcement({ next }: { next: Awaited<ReturnType<typeof
                 <b className="font-head">{next.program.title}</b> · {dateRange(next.program.start_date, next.program.end_date)} ·{" "}
                 {next.program.mode === "Online" ? "Online" : next.program.venue}
               </span>
-              <RegisterButton program={toRegisterProgram(next.program)} className="btn btn-forest btn-sm !min-h-[30px] !py-1">
-                Register now!
-              </RegisterButton>
+              <BookButton program={toBookable(next.program)} className="btn btn-forest btn-sm !min-h-[30px] !py-1">
+                Book now!
+              </BookButton>
             </>
           ) : (
             <>

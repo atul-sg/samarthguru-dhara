@@ -145,7 +145,7 @@ export default function YogapeethPage() {
         </p>
         <div className="flex flex-wrap gap-3">
           <Link href="/upcoming-program/" className="btn btn-sun">
-            Register for a program
+            Book a program
           </Link>
           <Link href="/ashrams/" className="btn btn-ghost-light">
             About the ashram

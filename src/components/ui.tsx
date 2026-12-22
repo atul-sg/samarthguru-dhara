@@ -147,8 +147,8 @@ export function SectionHead({
   );
 }
 
-/** "Register for a program" + "Ask us on WhatsApp", closing most pages. */
-export function CtaStrip({ ask = "Ask us on WhatsApp", askText, registerHref = "/upcoming-program/", registerLabel = "Register for a program" }: {
+/** "Book a program" + "Ask us on WhatsApp", closing most pages. */
+export function CtaStrip({ ask = "Ask us on WhatsApp", askText, registerHref = "/upcoming-program/", registerLabel = "Book a program" }: {
   ask?: string;
   askText?: string;
   registerHref?: string;

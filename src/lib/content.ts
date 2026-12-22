@@ -64,7 +64,7 @@ export const DHYAN_FAQ: [string, string][] = [
   ["What should I expect from the offline program?", "Three days at an ashram, practising meditation, mindfulness and self-reflection under direct guidance, with stay and sattvic meals arranged for you."],
   ["What if I miss a session?", "Recordings of the sessions are shared, so you can catch up on anything you miss and still complete the program with your group."],
   ["How soon will I see the benefits?", "Many participants notice calmer thinking, lower stress and better emotional balance within the first few sessions. The more you practise, the deeper it goes."],
-  ["How do I register?", "Pick a date under Upcoming Dhyan Yoga dates on this page and press Register, or send us an enquiry and we will share the next batch."],
+  ["How do I register?", "Pick a date under Upcoming Dhyan Yoga dates on this page and press Book, or send us an enquiry and we will share the next batch."],
   ["What comes next after this?", "Level 2, Surati Yoga (Divine Sound), and AjapaSiddha Yoga practice alongside it. From there the Sahaj Yoga path continues, level by level, up to 28."],
 ];
 
