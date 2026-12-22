@@ -63,7 +63,6 @@ export const NAV: NavItem[] = [
     children: [
       { label: "About us", href: "/about-us/" },
       { label: "Samarthguru", href: "/samarthguru-siddharth-aulia/" },
-      { label: "Social initiatives", href: "/social-initiatives/" },
       { label: "Volunteer", href: "/volunteer/" },
       { label: "Donate", href: "/donate/" },
     ],
