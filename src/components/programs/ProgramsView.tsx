@@ -47,7 +47,7 @@ export default async function ProgramsView({
           {[
             { img: PHOTOS.varHall, t: "Program families", d: "The four families of programs on the Sahaj Yoga path, and where each one leads.", cta: "Explore families", href: "/program-families/" },
             { img: programImage("Siddharth Dhyan Yoga"), t: "Siddharth Dhyan Yoga", d: "The first step: three days at an ashram or six days online, with the Buddha's eightfold path made practical.", cta: "See the program", href: "/siddharth-dhyan-yoga/" },
-            { img: PHOTOS.yogaClass, t: "Siddharth Yogapeeth", d: "RYT-200 teacher training and AYUSH-linked online yoga courses at Madhopur.", cta: "See the courses", href: "/siddharth-yogapeeth/" },
+            { img: PHOTOS.yogaClass, t: "Siddharth Yogapeeth", d: "Yoga teacher training from RYT-200 to RYT-500, and AYUSH-linked online yoga courses.", cta: "See the courses", href: "/siddharth-yogapeeth/" },
           ].map((c) => (
             <Link key={c.t} href={c.href} className="card card-link flex-row items-stretch no-underline">
               {/* eslint-disable-next-line @next/next/no-img-element */}
