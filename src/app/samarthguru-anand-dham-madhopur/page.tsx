@@ -38,7 +38,7 @@ export default function MadhopurPage() {
         ["Yoga courses, levels 1–9", "Structured courses led by senior Acharyas, rooted in ancient yogic wisdom and modern understanding."],
         ["Advanced yoga & wisdom", "A progressive path from foundational practice to advanced yogic mastery."],
         ["Sessions with Samarthguru", "Rare chances to receive initiation and teaching directly from the Master."],
-        ["Gyan, Bhakti and Karma Yoga", "Integrated paths of awakening, with the wisdom (Pragya) programs alongside."],
+        ["Gyan, Bhakti, Hath and Karma Yoga", "Integrated paths of awakening, with the wisdom (Pragya) programs alongside."],
         ["Siddharth Yogapeeth", "Yoga teacher training (RYT-200) held residentially at Anand Dham."],
       ]}
       extra={[

@@ -13,6 +13,7 @@ import {
   HandHeart,
   Infinity as InfinityIcon,
   Brain,
+  Leaf,
   Building2,
   Users,
 } from "lucide-react";
@@ -80,7 +81,7 @@ export default async function HomePage() {
           </Eyebrow>
           <h1 className="h1 rise mb-5 max-w-3xl !text-white">Sahaj Yoga: the natural path to awakening</h1>
           <p className="rise mb-7 max-w-2xl text-lg text-white/85">
-            Gyan Yoga, Bhakti Yoga and Karma Yoga united in 28 levels, carved by the Enlightened Master Samarthguru Siddharth Aulia from
+            Gyan, Bhakti, Hath and Karma Yoga united in one path of 28 levels, carved by the Enlightened Master Samarthguru Siddharth Aulia from
             his own inner experience — so that every seeker who practises them comes to the same experience.
           </p>
           <Link
@@ -121,16 +122,17 @@ export default async function HomePage() {
           <Eyebrow light>Sahaj Yoga, and how we teach it · formerly Oshodhara</Eyebrow>
           <h2 className="h2 mb-4 !text-white">What is Sahaj Yoga?</h2>
           <p className="serif mb-10 max-w-4xl text-[clamp(1.4rem,2.6vw,2rem)] leading-snug">
-            The natural path to awakening: <span className="text-sun">Gyan, Bhakti and Karma Yoga united in one practicable way</span>,
+            The natural path to awakening: <span className="text-sun">Gyan, Bhakti, Hath and Karma Yoga united in one practicable way</span>,
             carved by Samarthguru Siddharth Aulia from his own inner experience.
           </p>
           <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_1fr]">
             <div>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {[
-                  { icon: Brain, t: "Gyan Yoga", d: "Knowledge: seeing what is, in your own experience rather than in belief." },
-                  { icon: Heart, t: "Bhakti Yoga", d: "Devotion: that seeing ripening into love and remembrance." },
-                  { icon: HandHeart, t: "Karma Yoga", d: "Action: the same awakening carried into everything you do." },
+                  { icon: Brain, t: "Gyan Yoga", d: "Enlightened living: seeing what is, in your own experience rather than in belief." },
+                  { icon: Heart, t: "Bhakti Yoga", d: "Devotional living: that seeing ripening into love and remembrance." },
+                  { icon: Leaf, t: "Hath Yoga", d: "Healthy living: body, mind and soul kept well." },
+                  { icon: HandHeart, t: "Karma Yoga", d: "Proactive living: the same awakening carried into everything you do." },
                 ].map(({ icon: Icon, t, d }) => (
                   <div key={t} className="rounded-lg border border-white/15 bg-white/5 p-5">
                     <Icon size={20} className="mb-3 text-sun" />
@@ -141,8 +143,8 @@ export default async function HomePage() {
               </div>
               <div className="my-8 grid grid-cols-2 gap-6">
                 {[
-                  ["28", "levels of spiritual programmes"],
-                  ["34", "wisdom (Pragya) programmes"],
+                  ["28", "levels of Gyan and Bhakti Yoga"],
+                  ["41", "Hath and Karma Yoga programmes"],
                 ].map(([n, l]) => (
                   <div key={l} className="border-t-2 border-sun pt-3">
                     <b className="block font-head text-5xl text-sun">{n}</b>
@@ -181,7 +183,7 @@ export default async function HomePage() {
                 Gandhi Award, 1984) and served as General Manager at Coal India Ltd. until 2002.
               </p>
               <p>
-                His wisdom unites Gyan Yoga (Knowledge), Bhakti Yoga (Devotion) and Karma Yoga (Action), together known as Sahaj Yoga, the
+                His wisdom unites Gyan Yoga (Knowledge), Bhakti Yoga (Devotion), Hath Yoga (Health) and Karma Yoga (Action), together known as Sahaj Yoga, the
                 natural path to awakening. His vision is to make Sanatan Dharma, the eternal path of truth and peace, accessible to all.
               </p>
             </div>

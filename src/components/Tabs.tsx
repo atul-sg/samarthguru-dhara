@@ -24,7 +24,7 @@ export default function Tabs({
   }, [param, tabs]);
   return L(
     <div>
-      <div className="mb-8 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
+      <div className="mb-8 flex flex-wrap gap-1 border-b border-line sm:flex-nowrap sm:overflow-x-auto" role="tablist">
         {tabs.map((t) => (
           <button
             key={t.key}

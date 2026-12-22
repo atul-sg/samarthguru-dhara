@@ -1,104 +1,38 @@
 /** Static content of the site: the Sahaj Yoga ladder, program families, FAQ, stories, books, ashrams. */
 import { media, PHOTOS } from "./site";
 
+/** `en` is what the retreat is called in English; `pragya` its Essential Pragya, two joined by " and ". */
 export type PathLevel = { n: number; name: string; en?: string; pragya?: string; href?: string };
 
 export const PATH_LEVELS: PathLevel[] = [
-  { n: 1, name: "Siddharth Dhyan Yoga", href: "/siddharth-dhyan-yoga/" },
-  { n: 2, name: "Surati Yoga", en: "Divine Sound" },
-  { n: 3, name: "Nirati Yoga", en: "Divine Light" },
-  { n: 4, name: "Amrit Yoga", en: "Divine Elixir", pragya: "Prem Pragya" },
-  { n: 5, name: "Shabda Yoga", en: "Divine Word", pragya: "Mangal Pragya" },
-  { n: 6, name: "Urja Yoga", en: "Divine Energy", pragya: "Dharma Drishti" },
-  { n: 7, name: "Divya Yoga", en: "Divine Wellness", pragya: "Right Mindfulness" },
-  { n: 8, name: "Chaitanya Yoga", en: "Divine Consciousness", pragya: "Kayakalpam" },
-  { n: 9, name: "Gyan Yoga", en: "Divine Realisation", pragya: "Prakriti Chikitsa" },
-  { n: 10, name: "Ananda Yoga", en: "Divine Bliss", pragya: "Dampatya Pragya" },
-  { n: 11, name: "Prem Yoga", en: "Divine Love", pragya: "Vatsalya Pragya" },
+  { n: 1, name: "Siddharth Dhyan Yoga", en: "Siddharth Meditation Retreat", href: "/siddharth-dhyan-yoga/" },
+  { n: 2, name: "Surati Yoga", en: "Divine Sound Retreat" },
+  { n: 3, name: "Nirati Yoga", en: "Divine Light Retreat" },
+  { n: 4, name: "Amrit Yoga", en: "Divine Elixir Retreat", pragya: "Prem Pragya" },
+  { n: 5, name: "Shabda Yoga", en: "Divine Word Retreat", pragya: "Mangal Pragya" },
+  { n: 6, name: "Urja Yoga", en: "Divine Energy Retreat", pragya: "Dharma Drishti" },
+  { n: 7, name: "Divya Yoga", en: "Divine Wellness Retreat", pragya: "Right Mindfulness" },
+  { n: 8, name: "Chaitanya Yoga", en: "Divine Consciousness Retreat", pragya: "Kriya Yoga" },
+  { n: 9, name: "Gyan Yoga", en: "Divine Realisation Retreat", pragya: "Prakriti Chikitsa" },
+  { n: 10, name: "Ananda Yoga", en: "Divine Bliss Retreat", pragya: "Dampatya Pragya" },
+  { n: 11, name: "Prem Yoga", en: "Divine Love Retreat", pragya: "Vatsalya Pragya" },
   { n: 12, name: "Adwait Yoga", pragya: "Gayan Pragya" },
   { n: 13, name: "Kaivalya Yoga", pragya: "Umang Pragya" },
   { n: 14, name: "Nirvaan Yoga", pragya: "Women Empowerment" },
-  { n: 15, name: "Sahaj Sumiran", pragya: "Mudra Chikitsa" },
-  { n: 16, name: "Shabda Sumiran", pragya: "Swasthya Pragya" },
-  { n: 17, name: "Chaitanya Sumiran", pragya: "Hans Pragya" },
-  { n: 18, name: "Ananda Sumiran", pragya: "Maitri Pragya" },
-  { n: 19, name: "Prem Sumiran", pragya: "Mystic Rose" },
-  { n: 20, name: "Chaitanya Pad", pragya: "Homeo Pragya" },
-  { n: 21, name: "Ananda Pad", pragya: "Kundalini Siddhi" },
-  { n: 22, name: "Prem Pad", pragya: "Jeevan Pragya" },
-  { n: 23, name: "Prabhu Pad", pragya: "Moksha Pragya" },
-  { n: 24, name: "Hari Pad", pragya: "Ayurvedic Pragya" },
-  { n: 25, name: "Brahma Pad", pragya: "Yoga Course-1" },
-  { n: 26, name: "Param Pad", pragya: "Sammohan Pragya" },
-  { n: 27, name: "Abhay Pad", pragya: "Mahajeevan Pragya" },
-  { n: 28, name: "Charaiveti", en: "Eternal Celebration", pragya: "Successful Living" },
-];
-
-export type Family = {
-  key: string;
-  label: string;
-  intro: string;
-  items: { name: string; meta: string; text: string; href?: string }[];
-};
-
-export const PROGRAM_FAMILIES: Family[] = [
-  {
-    key: "health",
-    label: "Health & healing",
-    intro:
-      "Programs that treat the body as part of the practice: diet, movement, breath, mudra and natural medicine, taught by acharyas and doctors.",
-    items: [
-      { name: "Swasthya Pragya", meta: "3 days offline · 5 days online", text: "Health through the three keys: right diet, right exercise and right medication — a complete plan you take home." },
-      { name: "Mudra Healing", meta: "3 days offline · 4 days online", text: "Healing with the hands: mudras for specific ailments and for daily balance of the body's five elements." },
-      { name: "Homeo Pragya", meta: "3 days offline · 7 days online", text: "Practical homeopathy for the family — remedies, dosage and case taking for everyday complaints." },
-      { name: "Kayakalpam", meta: "Residential", text: "Total health management: yoga therapy, weight loss and a reset of eating and sleeping, under guidance." },
-      { name: "Nature Living retreat", meta: "Residential", text: "Living close to nature for a few days — simple food, sun, water, earth and silence doing their own work." },
-      { name: "Synergic Homeopathic Treatment", meta: "SHRI Clinic, Murthal", text: "Consultation and treatment at the SHRI Clinic at Samarthguru Dham, Murthal, alongside your practice.", href: "/synergic-homeopathy/" },
-    ],
-  },
-  {
-    key: "wisdom",
-    label: "Lifestyle & wisdom",
-    intro:
-      "The wisdom (Pragya) programs: how to live thrillfully, think clearly, work effectively and meet yourself without fear.",
-    items: [
-      { name: "Umang Pragya", meta: "Wisdom program", text: "Thrillful living — turning ordinary days into celebration instead of waiting for something to celebrate." },
-      { name: "Hans Pragya", meta: "Wisdom program", text: "Effective living, with Mid-Brain Activation: clarity, memory and decisions that hold." },
-      { name: "Mystic Rose", meta: "Wisdom program", text: "Laughter, tears and silence — the old catharsis that empties what years have stored." },
-      { name: "Moksha Pragya", meta: "Wisdom program", text: "Meeting death without fear, and so living without clinging." },
-      { name: "Mahajeewan Pragya", meta: "Wisdom program", text: "Past life regression: seeing where a pattern began, and finishing it." },
-      { name: "Sammohan Pragya", meta: "Wisdom program", text: "Hypnosis and self-hypnosis as tools for healing, habit and focus." },
-      { name: "Right Mindfulness", meta: "Wisdom program", text: "Awareness in action — eating, walking, speaking and working as practice." },
-      { name: "Prem Pragya", meta: "Wisdom program", text: "The science of love: how to love without demand and be loved without fear." },
-      { name: "Dharma Drishti", meta: "Wisdom program", text: "A clear eye on religion, dharma and what is actually worth believing." },
-      { name: "Kundalini Siddhi", meta: "Wisdom program", text: "Working with the body's energy centres safely and under guidance." },
-    ],
-  },
-  {
-    key: "family",
-    label: "Relationship & parenting",
-    intro: "For couples, parents, children and teenagers — meditation brought into the home, where it is hardest and matters most.",
-    items: [
-      { name: "Dampatya Pragya", meta: "For couples", text: "The art of being two: intimacy, conflict and friendship inside a marriage." },
-      { name: "Vatsalya Pragya", meta: "For parents", text: "Parenting with awareness — raising a child without making them a project." },
-      { name: "Balotsav Pragya", meta: "6 days · ages 8–15", text: "A festival of a camp for children: games, meditation, confidence and good habits." },
-      { name: "Kishore Pragya", meta: "For teenagers", text: "For teens finding their feet: study, emotion, friendship and self-respect." },
-    ],
-  },
-  {
-    key: "learning",
-    label: "Learning & training",
-    intro: "Training for those who want to teach, heal or go deeper into the sciences around the path.",
-    items: [
-      { name: "Acharya Pragya", meta: "Teacher training", text: "The first training for those who will guide meditation in their own centre or city." },
-      { name: "Acharyashree", meta: "Advanced training", text: "The senior teaching qualification for experienced acharyas." },
-      { name: "Yogacharya", meta: "Yoga teaching", text: "Teaching yoga — asana, pranayama and practice design — in the Samarthguru Dhara way." },
-      { name: "KP Astrology", meta: "Course", text: "Krishnamurti Paddhati astrology, taught from first principles to chart reading." },
-      { name: "AstroVastu", meta: "Course", text: "Astrology and vastu together: place, time and the way a home is lived in." },
-      { name: "Reiki Pragya", meta: "Levels 1–2", text: "Reiki for self-healing and for others, with attunement." },
-      { name: "Reiki Master", meta: "Master level", text: "The master level: attuning others and teaching Reiki." },
-    ],
-  },
+  { n: 15, name: "Sahaj Sumiran", en: "Cosmic Yoga Retreat", pragya: "Mudra Chikitsa" },
+  { n: 16, name: "Shabda Sumiran", en: "Cosmic Word Retreat", pragya: "Swasthya Pragya" },
+  { n: 17, name: "Chaitanya Sumiran", en: "Cosmic Consciousness Retreat", pragya: "Hans Pragya" },
+  { n: 18, name: "Ananda Sumiran", en: "Cosmic Bliss Retreat", pragya: "Maitri Pragya" },
+  { n: 19, name: "Prem Sumiran", en: "Cosmic Love Retreat", pragya: "Mystic Rose" },
+  { n: 20, name: "Chaitanya Pad", en: "Existential Consciousness Retreat", pragya: "Homeo Pragya" },
+  { n: 21, name: "Ananda Pad", en: "Existential Bliss Retreat", pragya: "Kundalini Siddhi" },
+  { n: 22, name: "Prem Pad", en: "Existential Love Retreat", pragya: "Jeevan Pragya" },
+  { n: 23, name: "Prabhu Pad", en: "Ultimate Consciousness Retreat", pragya: "Moksha Pragya" },
+  { n: 24, name: "Hari Pad", en: "Ultimate Wellness Retreat", pragya: "Ayurvedic Pragya" },
+  { n: 25, name: "Brahma Pad", en: "Ultimate Love Retreat", pragya: "Vairagya Pragya" },
+  { n: 26, name: "Param Pad", en: "Ultimate Bliss Retreat", pragya: "Sammohan Pragya" },
+  { n: 27, name: "Abhay Pad", en: "Eternal Love Retreat", pragya: "Mahajeevan Pragya" },
+  { n: 28, name: "Charaiveti", en: "Eternal Celebration Retreat", pragya: "Successful Living and Siddha Shakti Yoga" },
 ];
 
 export const FAQ_GENERAL: [string, string][] = [
@@ -107,9 +41,9 @@ export const FAQ_GENERAL: [string, string][] = [
   ["Which is the official website?", "samarthgurudhara.org is the official website. samarthgurusiddharth.org redirects to it, and \"Samarthgurudhara\" is simply Samarthguru Dhara written as one word."],
   ["Is Samarthgurudhara the same as Samarthguru Dhara?", "Yes. Both names refer to the same spiritual organisation founded by Samarthguru Siddharth Aulia, offering meditation programs, wisdom courses and spiritual retreats for seekers worldwide."],
   ["What is the vision of Samarthguru Dhara?", "To make Enlightenment accessible to everyone. Samarthguru Dhara gives seekers tools rooted in Spiritual Science to live with peace, clarity, productivity and bliss in everyday life."],
-  ["How are these programs different?", "Most paths ask you to choose between knowledge, devotion and action. Sahaj Yoga joins all three — Gyan, Bhakti and Karma Yoga — in one graded path, so meditation, love and everyday work grow together rather than apart."],
+  ["How are these programs different?", "Most paths ask you to choose between knowledge, devotion and action. Sahaj Yoga joins all of them — Gyan, Bhakti, Hath and Karma Yoga — in one graded path, so meditation, love, health and everyday work grow together rather than apart."],
   ["Who guides the programs?", "Trained Acharyas of Samarthguru Dhara lead the programs, and Samarthguru Siddharth Aulia himself guides some of them."],
-  ["What programs are offered?", "28 spiritual levels of the Sahaj Yoga path, 34 wisdom programs, Dhyan Yoga meditation programs, holistic health programs (Ayurveda, nature healing, mudra healing), and corporate wellness and relationship programs — online and at the ashrams."],
+  ["What programs are offered?", "The 28 levels of the Sahaj Yoga path (14 of Gyan Yoga and 14 of Bhakti Yoga), 15 Hath Yoga programs for healthy living and 26 Karma Yoga programs for proactive living, from Ayurveda, mudra healing and yoga teacher training to family life, mindfulness and stress management — online and at the ashrams."],
   ["Where do the offline programs run?", "At the three Dhams: Samarthguru Dham, Murthal (Haryana); Sahajanand Dham, Karma (Bihar); and Anand Dham, Madhopur (Punjab)."],
 ];
 

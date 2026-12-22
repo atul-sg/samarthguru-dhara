@@ -72,13 +72,13 @@ export default async function AboutPage() {
             <h2 className="h2 mb-5">Sahaj Yoga: the easy way</h2>
             <div className="grid gap-4 text-[1.05rem] text-muted">
               <p>
-                Samarthguru Dhara — formerly Oshodhara — brings the three classical paths together into one practicable whole:{" "}
-                <b className="text-ink">Sahaj Yoga = Gyan Yoga + Bhakti Yoga + Karma Yoga</b>. Knowing, loving and doing are not three
-                different lives; they are three faces of the same awakening.
+                Samarthguru Dhara — formerly Oshodhara — brings the four classical paths together into one practicable whole:{" "}
+                <b className="text-ink">Sahaj Yoga = Gyan Yoga + Bhakti Yoga + Hath Yoga + Karma Yoga</b>. Knowing, loving,
+                living healthily and doing are not four different lives; they are four faces of the same awakening.
               </p>
               <p>
-                Around this sit 28 spiritual programs and 34 wisdom programs, taught both online and offline, so a seeker anywhere can begin
-                and keep going.
+                There are 28 levels of Gyan and Bhakti Yoga, 15 Hath Yoga programs and 26 Karma Yoga programs, taught online and offline, so a
+                seeker anywhere can begin and keep going.
               </p>
             </div>
             <div className="mt-7 flex flex-wrap gap-3">

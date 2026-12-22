@@ -46,7 +46,7 @@ export const SEO: Record<string, Seo> = {
   "/samarthguru-sahaj-yoga/": {
     title: "Samarthguru Sahaj Yoga: 28 Levels of Gyan & Bhakti Yoga",
     description:
-      "Sahaj Yoga is a 28-level path to the True Self: 14 levels of Gyan Yoga and 14 of Bhakti Yoga, each a 3-day residential or 6-day online program.",
+      "Sahaj Yoga is a 28-level path to the True Self: 14 levels of Gyan Yoga and 14 of Bhakti Yoga, with Hath and Karma Yoga programs for healthy, proactive living.",
     image: PHOTOS.sahajVideo,
   },
   "/sadhna-path/": {
@@ -113,7 +113,7 @@ export const SEO: Record<string, Seo> = {
   "/program-families/": {
     title: "Program Families: Health, Wisdom, Family & Training",
     description:
-      "34 wisdom (Pragya) programs in four families: health & healing, lifestyle & wisdom, relationship & parenting, and learning & training.",
+      "Hath Yoga and Karma Yoga programs in four families: health & healing, lifestyle & wisdom, relationship & parenting, and learning & training.",
     image: PHOTOS.dhyanOutdoor,
   },
   "/ashrams/": {
