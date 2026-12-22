@@ -102,6 +102,8 @@ export function feeLabel(value: unknown, mode: string, title = ""): string {
   const text = String(value ?? "").trim();
   if (feeIsMembers(text, title)) return FEE_MEMBERS;
   if (/^free$/i.test(text)) return "Free";
+  // Some schedules have the bare number ("6000"); show it like the others.
+  if (/^[1-9]\d*$/.test(text)) return `Rs ${Number(text).toLocaleString("en-IN")}/-`;
   if (feeHasAmount(text)) return text;
   return mode === "Online" ? "Free" : FEE_ON_REQUEST;
 }

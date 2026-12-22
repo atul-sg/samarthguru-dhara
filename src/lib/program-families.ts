@@ -1,4 +1,6 @@
 /** The program families of /program-families/ and the category pages. The calendar describes the programs. */
+import { slugify } from "./format";
+
 /** `text` and `meta` (its length or place) show only while the calendar has no description of the program. */
 export type FamilyItem = {
   name: string;
@@ -12,6 +14,9 @@ export type Family = { key: string; label: string; intro: string; items: FamilyI
 
 const item = (name: string): FamilyItem => ({ name });
 
+/** A program whose dates are listed on the Health & healing page. */
+const dated = (name: string): FamilyItem => ({ name, href: `/health-healing/#${slugify(name)}`, cta: "Dates and booking" });
+
 export const PROGRAM_FAMILIES: Family[] = [
   {
     key: "health",
@@ -19,13 +24,13 @@ export const PROGRAM_FAMILIES: Family[] = [
     intro:
       "Programs that treat the body as part of the practice: diet, movement, breath, mudra and natural medicine, taught by acharyas and doctors.",
     items: [
-      item("Swasthya Pragya"),
-      item("Mudra Healing"),
-      { name: "Kriya Yoga", href: "/health-healing/#kriya-yoga", cta: "Dates and booking" },
-      item("Nature Healing"),
-      item("Homeo Pragya"),
-      item("Ayurved Pragya"),
-      item("Siddha Shakti Yoga"),
+      dated("Swasthya Pragya"),
+      dated("Mudra Healing"),
+      dated("Kriya Yoga"),
+      dated("Nature Healing"),
+      dated("Homeo Pragya"),
+      dated("Ayurved Pragya"),
+      dated("Siddha Shakti Yoga"),
       { name: "Nature Living retreat", meta: "Residential", text: "Living close to nature for a few days — simple food, sun, water, earth and silence doing their own work." },
       { name: "Synergic Homeopathic Treatment", meta: "SHRI Clinic, Murthal", text: "Consultation and treatment at the SHRI Clinic at Samarthguru Dham, Murthal, alongside your practice.", href: "/synergic-homeopathy/" },
     ],
