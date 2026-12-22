@@ -3,15 +3,22 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocalize } from "@/i18n/client";
 
-/** Simple accessible tabs; the initial tab can come from ?tab= or ?family= in the address. */
+type Tab = { key: string; label: string; content: ReactNode; icon?: ReactNode; note?: string };
+
+/**
+ * Simple accessible tabs; the initial tab can come from ?tab= or ?family= in the address.
+ * `cards` shows them as large tiles with an icon and a note instead of a row of words.
+ */
 export default function Tabs({
   tabs,
   param = "tab",
   initial,
+  cards = false,
 }: {
-  tabs: { key: string; label: string; content: ReactNode }[];
+  tabs: Tab[];
   param?: string;
   initial?: string;
+  cards?: boolean;
 }) {
   const L = useLocalize();
   const [active, setActive] = useState(initial && tabs.some((t) => t.key === initial) ? initial : tabs[0]?.key);
@@ -24,7 +31,14 @@ export default function Tabs({
   }, [param, tabs]);
   return L(
     <div>
-      <div className="mb-8 flex flex-wrap gap-1 border-b border-line sm:flex-nowrap sm:overflow-x-auto" role="tablist">
+      <div
+        className={
+          cards
+            ? "mb-12 grid grid-cols-2 gap-1.5 rounded-lg bg-white p-1.5 shadow-soft lg:grid-cols-4"
+            : "mb-8 flex flex-wrap gap-1 border-b border-line sm:flex-nowrap sm:overflow-x-auto"
+        }
+        role="tablist"
+      >
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -36,11 +50,29 @@ export default function Tabs({
               url.searchParams.set(param, t.key);
               window.history.replaceState(null, "", url);
             }}
-            className={`-mb-px min-h-12 whitespace-nowrap border-b-2 px-4 py-3 font-head font-bold transition ${
-              active === t.key ? "border-gold text-forest" : "border-transparent text-muted hover:text-forest"
-            }`}
+            className={
+              cards
+                ? `flex cursor-pointer flex-col items-start gap-3 rounded-[10px] p-4 text-left transition sm:flex-row sm:items-center sm:p-5 ${
+                    active === t.key ? "bg-forest text-white" : "text-ink hover:bg-cream-soft"
+                  }`
+                : `-mb-px min-h-12 whitespace-nowrap border-b-2 px-4 py-3 font-head font-bold transition ${
+                    active === t.key ? "border-gold text-forest" : "border-transparent text-muted hover:text-forest"
+                  }`
+            }
           >
-            {t.label}
+            {cards ? (
+              <>
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${active === t.key ? "bg-sun text-ink" : "bg-cream text-forest"}`}>
+                  {t.icon}
+                </span>
+                <span>
+                  <b className="block font-head text-lg leading-tight">{t.label}</b>
+                  <span className={`text-sm ${active === t.key ? "text-white/85" : "text-muted"}`}>{t.note}</span>
+                </span>
+              </>
+            ) : (
+              t.label
+            )}
           </button>
         ))}
       </div>
