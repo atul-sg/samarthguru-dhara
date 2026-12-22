@@ -146,7 +146,8 @@ function fromResidential(r: RawResidential): Program {
     venue_address: r.venue?.address || "",
     venue_phone: r.venue?.phone || "",
     lead_acharya: lead,
-    acharyas: [lead, ...(r.otherAcharyas || [])].filter(Boolean),
+    // The calendar often repeats the lead among the others.
+    acharyas: Array.from(new Set([lead, ...(r.otherAcharyas || [])].filter(Boolean))),
     fee_text: feeLabel(r.contributionAmount, "Residential", r.programName),
     eligibility: r.eligibility || "",
     parts: [],
