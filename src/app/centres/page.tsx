@@ -16,7 +16,7 @@ export default async function CentresPage() {
     <>
       <section className="relative flex min-h-[420px] items-center overflow-hidden bg-night text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={PHOTOS.river} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={PHOTOS.groupSitting} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_25%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-night/95 via-night/70 to-night/20" />
         <div className="wrap relative z-10 py-20">
           <Eyebrow light>Meditate near home</Eyebrow>
