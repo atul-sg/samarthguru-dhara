@@ -3,15 +3,18 @@
  * parenting, learning & training), kept from the old site so each page has its own copy and
  * sub-headings rather than sharing the program-family tabs alone.
  */
+/** `text` and `days` show only while the calendar has no description of the program. */
+type CategoryProgram = { name: string; days?: string; text?: string };
 export type CategoryCopy = {
   intro: string[];
   /** The programs of this family, each under its own heading. */
-  programs: { name: string; text: string }[];
+  programs: CategoryProgram[];
   programsTitle: string;
   faq?: [string, string][];
 };
 
-const UNDER_65 = "Seekers aged 65 and over may skip this prerequisite.";
+/** Programs described by the calendar and the program guide. */
+const named = (name: string): CategoryProgram => ({ name });
 
 export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   health: {
@@ -21,21 +24,10 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Health & healing programs",
     programs: [
+      ...["Kriya Yoga", "Nature Healing", "Mudra Healing", "Swasthya Pragya", "Homeo Pragya", "Ayurved Pragya", "Siddha Shakti Yoga"].map(named),
       {
-        name: "Swasthya Pragya",
-        text: `3 days (5 days online) on the right diet, right exercise and right medication for total health management. Required before Shabda Sumiran. ${UNDER_65}`,
-      },
-      {
-        name: "Mudra Healing",
-        text: `3 days (4 days online) on the secrets of the five elements held in our five fingers, and how to heal most ailments with them. Required before Sahaj Sumiran. ${UNDER_65}`,
-      },
-      {
-        name: "Homeo Pragya",
-        text: `3 days (7 days online) on the art and science of homeopathy, so you can treat yourself, your family and friends. Required before Chaitanya Pad. ${UNDER_65}`,
-      },
-      {
-        name: "Kayakalpam (total health management)",
-        text: `3 days (7 days online) of total health management, yoga therapy and weight loss, run by a team of experts with a strict diet discipline in a green forest setting. Participants who keep up the practice can expect to lose 2–3 kg a month. Required before Chaitanya Yoga. ${UNDER_65}`,
+        name: "Kayakalpam",
+        text: `3 days (7 days online) of total health management, yoga therapy and weight loss, run by a team of experts with a strict diet discipline in a green forest setting. Participants who keep up the practice can expect to lose 2–3 kg a month.`,
       },
       {
         name: "Nature Living retreat",
@@ -61,25 +53,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Lifestyle & wisdom programs",
     programs: [
-      { name: "Umang Pragya (thrillful living)", text: `3 days (4 days online) on living free of anxiety, full of thrill and love, in relaxed awareness. Open to all. Required before Kaivalya Yoga. ${UNDER_65}` },
-      {
-        name: "Hans Pragya (effective living)",
-        text: `3 days (5 days online) built on eight habits of highly effective people and other qualities of greatness, with Mid-Brain Activation techniques for sleep, memory and intelligence. Required before Chaitanya Sumiran. ${UNDER_65}`,
-      },
-      {
-        name: "Mystic Rose",
-        text: `3 days (5 days online) of crying, laughing and meditative sessions from Watcher on the Hills and Mystic Rose, with Divine Healing through witnessing. Required before Prem Sumiran. ${UNDER_65}`,
-      },
-      { name: "Moksha Pragya (bondage-free living)", text: `3 days (4 days online) on the bondages on the path to liberation, how to drop them and attain Moksha. Required before Prabhu Pad. ${UNDER_65}` },
-      {
-        name: "Mahajeevan Pragya (past-life regression)",
-        text: `3 days (5 days online) on past-life regression and life between lives. Sammohan Pragya first is advised. Required before Abhay Pad. ${UNDER_65}`,
-      },
-      { name: "Sammohan Pragya (hypnosis)", text: `3 days (5 days online) on hypnosis for a healthy, prosperous life, to drop chronic conditioning and unwanted habits. Required before Param Pad. ${UNDER_65}` },
-      { name: "Right Mindfulness", text: `3 days (5 days online): a happiness program that decodes the Sammasati of Gautam the Buddha. Required before Divya Yoga. ${UNDER_65}` },
-      { name: "Prem Pragya (living in love)", text: `3 days (4 days online) on living in love, outside and within. Required before Amrit Yoga. ${UNDER_65}` },
-      { name: "Dharma Drishti (wisdom of religion)", text: `3 days (5 days online) covering the treasure of spirituality from A to Z through Osho's Eightfold Path. Required before Urja Yoga. ${UNDER_65}` },
-      { name: "Kundalini Siddhi (Kundalini awakening)", text: "3 days (7 days online) of Kundalini awakening, leading to enlightenment through the divine energy." },
+      ...["Umang Pragya", "Hans Pragya", "Mystic Rose", "Moksha Pragya", "Mahajeevan Pragya", "Sammohan Pragya", "Right Mindfulness", "Prem Pragya", "Dharma Drishti", "Kundalini Siddhi", "Gayan Pragya", "Maitri Pragya", "Jeevan Pragya", "Mangal Pragya", "Successful Living", "Vairagya Pragya", "Samridhi Pragya", "Women Empowerment", "Vanprasth Pragya", "Spiritual Retreat"].map(named),
     ],
   },
   family: {
@@ -89,18 +63,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Relationship & parenting programs",
     programs: [
-      {
-        name: "Dampatya Pragya (happy marital living)",
-        text: `3 days (4 days online) on a happy, healthy married life: couples understand the many sides of their relationship and turn marriage into a joyful journey. Open to all. Required before Anand Yoga. ${UNDER_65}`,
-      },
-      {
-        name: "Vatsalya Pragya (parental living)",
-        text: `3 days (4 days online) of parenting wisdom: child psychology, parenting styles, parents' own behaviour and common challenges, with practical guidance for children's healthy growth. Required before Prem Yoga. ${UNDER_65}`,
-      },
-      {
-        name: "Balotsav Pragya",
-        text: "6 days at an ashram for children aged 8 to 15: the Eightfold Path of the Buddha with love of nature, meditation, craft, painting, aerobics, dance and Mid-Brain Activation.",
-      },
+      ...["Dampatya Pragya", "Vatsalya Pragya", "Balotsav Pragya", "Family Management"].map(named),
       {
         name: "Kishore Pragya",
         text: "9 days online (6 at an ashram) joining Hans Pragya and Maitri Pragya for students and teenagers: life skills, confidence and positive relationships for a successful future.",
@@ -118,17 +81,9 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
       "The learning programs of Samarthguru Dhara help you expand your knowledge, refine your skills and raise your consciousness, whether you want to become an Acharya, learn energy healing or study astrology.",
       "Guided by Samarthguru Siddharth Aulia and expert teachers, they join ancient wisdom and modern technique for self-development, healing and leadership.",
     ],
-    programsTitle: "Acharya training, astrology and Reiki",
+    programsTitle: "Acharya training, yoga courses, astrology and Reiki",
     programs: [
-      {
-        name: "Acharya Pragya: the first step to becoming an Acharya",
-        text: "7 days online. For members of the Maitri Sangh who have completed Amrit Yoga. Prepares Acharyas to conduct Anand Pragya and Bal Pragya.",
-      },
-      {
-        name: "Acharyashree: the next level of spiritual leadership",
-        text: "7 days online. For Adwait Yoga graduates who have completed Acharya Pragya. Acharyashrees conduct Dhyan Yoga and assist in higher programs under Samarthguru's leadership.",
-      },
-      { name: "Yogacharya: teaching Mudra Healing", text: "6 days online. For graduates of Mudra Healing, who learn to conduct Mudra Healing courses themselves." },
+      ...["Acharya Pragya", "Acharyashree", "Pragyacharya", "Yogacharya", "Yoga Foundation Course", "Yoga Certificate Course", "Yoga Teacher Course", "RYT 200"].map(named),
       {
         name: "KP Astrology (Krishnamurthy Paddhati)",
         text: "7 days online. A Vedic technique that reads the Nakshatras and Sub Lords to predict major life events precisely, and to ease life's struggles. No prior astrology needed.",
@@ -142,7 +97,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     faq: [
       ["Who can join these programs?", "Seekers who want to deepen meditation, people who want to become Acharyas, and healers and wellness practitioners drawn to Reiki and AstroVastu. Each course lists its own prerequisites."],
-      ["Can I become an Acharya without meditation experience?", "No. Acharya Pragya needs Amrit Yoga and membership of the Maitri Sangh; the higher levels need Adwait Yoga or Mudra Healing."],
+      ["Can I become an Acharya without meditation experience?", "No. Acharya Pragya needs Amrit Yoga and membership of the Maitri Sangh; Acharyashree needs Gyan Yoga and Acharya Pragya, and Yogacharya needs Mudra Healing."],
       ["Do I need a background in astrology?", "No. KP Astrology and AstroVastu start from the fundamentals and build up to advanced technique."],
       ["Can I practise Reiki professionally?", "Reiki 1 & 2 let you heal yourself and others. Reiki Master training lets you teach and attune others."],
     ],

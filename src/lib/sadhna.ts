@@ -7,6 +7,7 @@ import snapshot from "@/content/sadhna-levels.json";
 import { getProgramCatalogue, getUpcoming, type Program, type ProgramInfo } from "./cal";
 import { PATH_LEVELS } from "./content";
 import { slugify } from "./format";
+import { programKey } from "./program-guide";
 
 /** Param Pad is the summit of the path; the levels after it are the journey beyond. */
 export const SUMMIT = 26;
@@ -51,18 +52,6 @@ export const STAGES = [
   },
 ];
 
-/** "Ananda Yoga", "Anand Yoga" and "Siddharth Dhyan yoga" all compare the same. */
-export const programKey = (s: string) =>
-  String(s || "")
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\b(spl|special)\b/g, " ")
-    .replace(/[^a-z]+/g, "")
-    .replace(/ananda/g, "anand")
-    .replace(/nirvaan/g, "nirvan")
-    .replace(/shabd(a)?/g, "shabd")
-    .replace(/yog(a)?$/g, "yoga");
-
 const plain = (html: string) =>
   html
     .replace(/<[^>]*>/g, "")
@@ -83,6 +72,9 @@ function describe(info?: ProgramInfo): { gain?: string; text: string } {
     .replace(/\.\.$/, ".");
   return { gain: titled ? plain(paras[0]) : undefined, text };
 }
+
+/** "First Enlightenment", where a level's description says it leads to one. */
+export const milestoneOf = (text = "") => /\b(First|Second|Third|Fourth|Fifth) Enlightenment\b/.exec(text)?.[0];
 
 export type SadhnaLevel = {
   n: number;
@@ -113,9 +105,9 @@ export async function getSadhnaPath(): Promise<SadhnaLevel[]> {
       n: lv.n,
       id,
       name: lv.name,
-      gain: gain || lv.en,
+      gain: lv.en || gain,
       text,
-      milestone: /\b(First|Second|Third|Fourth|Fifth) Enlightenment\b/.exec(text)?.[0],
+      milestone: milestoneOf(text),
       pragya: lv.pragya,
       href: lv.href || `/samarthguru-sahaj-yoga/${lv.n > 14 ? "?tab=bhakti" : ""}#${id}`,
       next: programs.find((p) => programKey(p.title) === key && p.start_date >= today),

@@ -7,8 +7,9 @@ import { NOINDEX } from "@/lib/seo";
 import { buildSiteSummary } from "@/lib/site-summary";
 
 export const dynamic = "force-static";
+export const revalidate = 3600;
 
-export function GET() {
+export async function GET() {
   if (NOINDEX) return new Response("", { status: 404 });
-  return new Response(buildSiteSummary(), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return new Response(await buildSiteSummary(), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
