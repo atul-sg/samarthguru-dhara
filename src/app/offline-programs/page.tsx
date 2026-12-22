@@ -28,7 +28,7 @@ const FAQ: [string, string][] = [
     "Yes: online satsang, the next levels of the path and a community of seekers continue the practice at home.",
   ],
   ["How safe are the ashrams?", "The ashrams follow good hygiene, have medical help at hand and staff available round the clock."],
-  ["How do I register?", "Register on this site, write to booking@oshodhara.org.in or call +91 96714 00196."],
+  ["How do I book?", "Press Book on a program at Murthal to choose your room and pay online. For programs at other places, write to booking@oshodhara.org.in or call +91 96714 00196."],
 ];
 
 export default function Page() {

@@ -101,10 +101,14 @@ type RawOnline = {
   acharyaPhotos?: Record<string, string | null>;
 };
 
-/** The calendar's own booking link. Only online schedules have one; residential ones are registered by message. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const bookingUrl = (links: { booking?: string } | undefined, _programId: number, _scheduleId: number) =>
-  links?.booking ? CAL_BASE + links.booking : "";
+const isMurthal = (venue: { name?: string; address?: string } | undefined) => /murthal/i.test(`${venue?.name || ""} ${venue?.address || ""}`);
+
+/**
+ * The calendar's room booking page for a residential schedule. It takes bookings only for Murthal, and the API
+ * gives no link for it. Residential programs that have already begun can't be booked.
+ */
+const residentialBookingUrl = (r: RawResidential, start: string) =>
+  isMurthal(r.venue) && start >= todayIso() ? `${CAL_BASE}/residential-booking?scheduleid=${r.scheduleId}` : "";
 
 /**
  * The acharyas' photos, shown through this site's /api/acharya-photo/<id> (which reads the calendar's keyed
@@ -152,7 +156,7 @@ function fromResidential(r: RawResidential): Program {
     fee_text: feeLabel(r.contributionAmount, "Residential", r.programName),
     eligibility: r.eligibility || "",
     parts: [],
-    booking_url: bookingUrl(r.links, r.programId, r.scheduleId),
+    booking_url: residentialBookingUrl(r, start),
     acharya_photos: photosFrom(r.acharyaPhotos),
   };
 }
@@ -189,7 +193,7 @@ function fromOnline(r: RawOnline): Program {
     fee_text: feeLabel(r.contributionAmount, "Online", r.programName),
     eligibility: r.eligibility || "",
     parts,
-    booking_url: bookingUrl(r.links, r.programId, r.scheduleId),
+    booking_url: r.links?.booking ? CAL_BASE + r.links.booking : "",
     acharya_photos: photosFrom(r.acharyaPhotos),
   };
 }
@@ -226,7 +230,7 @@ export async function getUpcoming(days = 365): Promise<{ ok: boolean; programs: 
   }
 }
 
-const atMurthal = (p: Program) => p.mode === "Residential" && /murthal/i.test(p.venue + " " + p.venue_address);
+const atMurthal = (p: Program) => p.mode === "Residential" && isMurthal({ name: p.venue, address: p.venue_address });
 
 /** The next programme to announce in the top bar: only ones at Murthal or online (owner, 2026-12-22), Murthal first. */
 export async function getAnnouncement(): Promise<{ program: Program; soon: boolean } | null> {

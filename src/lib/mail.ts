@@ -1,5 +1,5 @@
 /**
- * E-mails the site's form submissions (contact, program registration, newsletter) to the team.
+ * E-mails the site's form submissions (contact, newsletter) to the team.
  * Sends through the Gmail API when GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN are set
  * (the same send-only Google account the CRM uses), otherwise over SMTP (SMTP_HOST, SMTP_PORT,
  * SMTP_SECURE, SMTP_USER, SMTP_PASS). MAIL_FROM is the sender; FORMS_MAIL_TO the recipient

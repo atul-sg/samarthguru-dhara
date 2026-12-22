@@ -46,8 +46,6 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
     `65 वर्ष से कम आयु के सभी प्रतिभागियों के लिए ${t(b)} से पहले ${a ? t(a) : "यह कार्यक्रम"} करना आवश्यक है।`],
   [/^You're subscribed\. News from Samarthguru Dhara will come to (.+)\.$/, (_, e) => `आप जुड़ गए हैं। समर्थगुरु धारा के समाचार ${e} पर आएँगे।`],
   [/^We have your message, (.+), and will reply to (.+) soon\.$/, (_, n, e) => `${n}, आपका संदेश मिल गया है। हम शीघ्र ही ${e} पर उत्तर देंगे।`],
-  [/^Thank you, (.+?)\. The ashram team has your registration request for (.+) and will call you on (.+) to confirm your place\.$/, (t, n, p, tel) =>
-    `धन्यवाद, ${n}। ${t(p)} के लिए आपका रजिस्ट्रेशन अनुरोध आश्रम की टीम को मिल गया है। स्थान पक्का करने के लिए वे ${tel} पर फ़ोन करेंगे।`],
   [/^We couldn't send this just now\. Please try again in a few minutes, or call or WhatsApp us on (.+)\.$/, (_, tel) =>
     `अभी यह नहीं भेजा जा सका। कृपया कुछ मिनट बाद फिर प्रयास करें, या ${tel} पर फ़ोन या WhatsApp करें।`],
   // Program titles as the calendar writes them: "Spl Hans Pragya", "Kirtan M (Eng)", "Sid Dhyan Yoga-E"

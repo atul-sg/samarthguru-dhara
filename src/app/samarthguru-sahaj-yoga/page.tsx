@@ -14,13 +14,16 @@ import { guideFor, HATH_PROGRAMS, KARMA_PROGRAMS, listedProgram, programKey, TIT
 import { milestoneOf, STAGES } from "@/lib/sadhna";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS } from "@/lib/site";
-import RegisterButton from "@/components/RegisterButton";
-import { toRegisterProgram } from "@/lib/register";
+import BookButton from "@/components/BookButton";
+import { toBookable } from "@/lib/booking";
 
 export const metadata: Metadata = pageMeta("/samarthguru-sahaj-yoga/");
 export const revalidate = 900;
 
-/** The next dates of a program, with its details and registration. */
+/** The date to show for a program: the first that can be booked here (online or Murthal), or else the first anywhere. */
+const nextOf = (dates: Program[]) => dates.find((p) => p.booking_url) || dates[0];
+
+/** The next dates of a program, with its details and booking. */
 function NextDates({ next, className = "" }: { next: Program; className?: string }) {
   return (
     <div className={className}>
@@ -28,9 +31,9 @@ function NextDates({ next, className = "" }: { next: Program; className?: string
       <p className="font-head font-bold">{dateRange(next.start_date, next.end_date)}</p>
       {next.mode !== "Online" && <p className="text-sm text-muted">{next.venue}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <RegisterButton program={toRegisterProgram(next)} className="btn btn-leaf btn-sm">
-          Register <ArrowUpRight size={15} />
-        </RegisterButton>
+        <BookButton program={toBookable(next)} className="btn btn-leaf btn-sm">
+          Book <ArrowUpRight size={15} />
+        </BookButton>
         <Link href={`/upcoming-program/${next.slug}/`} className="py-2 font-head text-sm font-bold">
           Full details
         </Link>
@@ -165,9 +168,7 @@ export default async function PathPage() {
 
   const level = (lv: PathLevel) => {
     const info = byName.get(programKey(lv.name));
-    const next = info
-      ? programs.find((p) => p.program_id === info.id && p.start_date >= today)
-      : programs.find((p) => programKey(p.title) === programKey(lv.name) && p.start_date >= today);
+    const next = nextOf(programs.filter((p) => p.start_date >= today && (info ? p.program_id === info.id : programKey(p.title) === programKey(lv.name))));
     return <Level key={lv.n} lv={lv} info={info ?? (loaded ? ({} as ProgramInfo) : undefined)} next={next} />;
   };
 
@@ -207,7 +208,7 @@ export default async function PathPage() {
   const living = (list: GuideProgram[]) => (
     <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {list.map((g) => (
-        <LivingProgram key={g.name} g={listedProgram(g.name, catalogue)} next={programs.find((p) => p.start_date >= today && guideFor(p.title) === g)} />
+        <LivingProgram key={g.name} g={listedProgram(g.name, catalogue)} next={nextOf(programs.filter((p) => p.start_date >= today && guideFor(p.title) === g))} />
       ))}
     </ul>
   );
@@ -325,7 +326,7 @@ export default async function PathPage() {
             About Siddharth Dhyan Yoga <ArrowRight size={18} />
           </Link>
           <Link href="/upcoming-program/" className="btn btn-ghost-light">
-            Register for a program
+            Book a program
           </Link>
         </div>
       </Band>

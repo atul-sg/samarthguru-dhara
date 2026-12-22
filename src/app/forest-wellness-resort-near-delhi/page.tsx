@@ -86,7 +86,7 @@ export default function ForestResortPage() {
         ],
         [
           "How do I book a stay?",
-          "Register for a program online or contact the team by phone, WhatsApp or email. A small token payment confirms your seat for an upcoming retreat.",
+          "Book a program online or contact the team by phone, WhatsApp or email. A small token payment confirms your seat for an upcoming retreat.",
         ],
       ]}
     />

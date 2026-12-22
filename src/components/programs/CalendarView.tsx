@@ -9,8 +9,8 @@ import { programImage } from "@/lib/program-images";
 import { Fee, ModePill } from "../ProgramCard";
 import { WhatsappIcon } from "../SocialIcons";
 import { waLink } from "@/lib/site";
-import RegisterButton from "@/components/RegisterButton";
-import { toRegisterProgram } from "@/lib/register";
+import BookButton from "@/components/BookButton";
+import { toBookable } from "@/lib/booking";
 import { AcharyaName } from "@/components/AcharyaIcon";
 import { useLocalize } from "@/i18n/client";
 
@@ -257,9 +257,9 @@ export default function CalendarView({ programs, today }: { programs: Program[];
                   <Link href={`/upcoming-program/${detail.slug}/`} className="btn btn-ghost btn-sm">
                     Full details
                   </Link>
-                  <RegisterButton program={toRegisterProgram(detail)} className="btn btn-leaf btn-sm">
-                    Register <ArrowUpRight size={15} />
-                  </RegisterButton>
+                  <BookButton program={toBookable(detail)} className="btn btn-leaf btn-sm">
+                    Book <ArrowUpRight size={15} />
+                  </BookButton>
                   <a href={waLink(`Namaste, I have a question about ${detail.title} (${dateRange(detail.start_date, detail.end_date)}).`)} target="_blank" rel="noopener" className="btn btn-sm text-forest">
                     <WhatsappIcon width={16} height={16} /> Ask a question
                   </a>

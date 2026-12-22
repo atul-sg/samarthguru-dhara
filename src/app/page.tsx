@@ -29,8 +29,8 @@ import SadhnaPreview from "@/components/home/SadhnaPreview";
 import HomePrograms from "@/components/home/HomePrograms";
 import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
-import RegisterButton from "@/components/RegisterButton";
-import { toRegisterProgram } from "@/lib/register";
+import BookButton from "@/components/BookButton";
+import { toBookable } from "@/lib/booking";
 import { getLatestXPost } from "@/lib/x-post";
 import LatestXPost from "@/components/home/LatestXPost";
 
@@ -101,12 +101,12 @@ export default async function HomePage() {
           <div className="rise flex w-full flex-wrap items-center justify-end gap-6">
             <div className="flex flex-col items-end gap-2">
               {nextDhyan ? (
-                <RegisterButton program={toRegisterProgram(nextDhyan)} className="btn btn-leaf">
-                  Register for this programme <ArrowUpRight size={18} />
-                </RegisterButton>
+                <BookButton program={toBookable(nextDhyan)} className="btn btn-leaf">
+                  Book this programme <ArrowUpRight size={18} />
+                </BookButton>
               ) : (
                 <Link href="/upcoming-program/" className="btn btn-leaf">
-                  Register for this programme <ArrowUpRight size={18} />
+                  Book this programme <ArrowUpRight size={18} />
                 </Link>
               )}
               <Link href="/upcoming-program/" className="text-sm !text-white underline underline-offset-4">
@@ -286,7 +286,7 @@ export default async function HomePage() {
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-4">
                     <Link href={i === 0 && nextDhyan ? `/upcoming-program/${nextDhyan.slug}/` : "/upcoming-program/"} className="btn btn-leaf btn-sm">
-                      Register <ArrowRight size={16} />
+                      Book <ArrowRight size={16} />
                     </Link>
                     <a href={waLink(`Namaste, I would like to know more about: ${s.t}`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-head text-sm font-semibold">
                       <WhatsappIcon width={16} height={16} /> Ask on WhatsApp
@@ -579,7 +579,7 @@ export default async function HomePage() {
           <p className="mb-8 max-w-xl text-lg text-white/85">Join a program at the ashram or from home. Our team will guide you from there.</p>
           <div className="flex flex-wrap gap-3">
             <Link href="/upcoming-program/" className="btn btn-forest">
-              Register now
+              Book now
             </Link>
             <a href={waLink()} target="_blank" rel="noopener" className="btn btn-ghost-light">
               <WhatsappIcon /> WhatsApp us
