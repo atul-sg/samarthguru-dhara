@@ -34,6 +34,7 @@ Every page uses the same path as the live WordPress site, with a trailing slash,
 | `/` | Home |
 | `/about-us/`, `/samarthguru-siddharth-aulia/` | About the organisation and the Master |
 | `/samarthguru-sahaj-yoga/` | The 28-level ladder (Gyan / Bhakti tabs) |
+| `/sadhna-path/` | The seeker's path to Param Pad: the levels on a mountain, grouped into stages, with each program's description |
 | `/siddharth-dhyan-yoga/`, `/siddharth-yogapeeth/`, `/program-families/` | Program pages |
 | `/health-healing/`, `/lifestyle-wisdom/`, `/relationship-and-parenting/`, `/learning-training/` | The four program families |
 | `/upcoming-program/`, `/upcoming-program/[slug]/` | All scheduled programmes and each programme's detail page |
