@@ -23,6 +23,7 @@ import { BOOKS, FAQ_GENERAL, JOURNEY_ARTICLES, SEEKER_STORIES, articleImage, art
 import { Eyebrow, FaqList, SectionHead } from "@/components/ui";
 import { WhatsappIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
+import SadhnaPreview from "@/components/home/SadhnaPreview";
 import HomePrograms from "@/components/home/HomePrograms";
 import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
@@ -260,6 +261,9 @@ export default async function HomePage() {
           </ol>
         </div>
       </section>
+
+      {/* ---------- the path to Param Pad ---------- */}
+      <SadhnaPreview />
 
       {/* ---------- upcoming programmes ---------- */}
       <section className="section bg-mist">
