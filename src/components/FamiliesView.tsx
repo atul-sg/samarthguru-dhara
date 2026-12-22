@@ -2,8 +2,10 @@ import Link from "next/link";
 import { CtaStrip, Eyebrow, FaqList, PageHead, Section, SectionHead } from "@/components/ui";
 import Tabs from "@/components/Tabs";
 import { PROGRAM_FAMILIES } from "@/lib/program-families";
-import { getProgramCatalogue } from "@/lib/cal";
-import { listedProgram } from "@/lib/program-guide";
+import { getProgramCatalogue, getUpcoming } from "@/lib/cal";
+import ProgramDates from "@/components/ProgramDates";
+import { listedProgram, sameProgram } from "@/lib/program-guide";
+import { slugify } from "@/lib/format";
 import ReadMore from "@/components/ReadMore";
 import { PHOTOS, waLink } from "@/lib/site";
 import { CATEGORY_COPY } from "@/lib/category-copy";
@@ -12,8 +14,12 @@ import { ldJson } from "@/lib/seo";
 export default async function FamiliesView({ initial, crumb = "Program families" }: { initial?: string; crumb?: string }) {
   // A category page (health & healing, …) leads with its own text and programs; /program-families/ shows the tabs alone.
   const copy = initial ? CATEGORY_COPY[initial] : undefined;
-  const catalogue = await getProgramCatalogue();
-  const programs = copy?.programs.map((x) => listedProgram(x.name, catalogue, x)) ?? [];
+  const [catalogue, upcoming] = await Promise.all([getProgramCatalogue(), copy?.programs.some((x) => x.dates) ? getUpcoming() : null]);
+  const programs =
+    copy?.programs.map((x) => ({
+      ...listedProgram(x.name, catalogue, x),
+      dates: x.dates && upcoming ? upcoming.programs.filter((p) => p.start_date >= upcoming.today && sameProgram(p.title, x.name)) : undefined,
+    })) ?? [];
   const faqLd = copy?.faq && {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -47,18 +53,21 @@ export default async function FamiliesView({ initial, crumb = "Program families"
           )}
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
             {programs.map((x) => (
-              <div key={x.name} className="border-l-4 border-gold pl-5">
-                <h3 className="text-xl">
-                  {x.name}
-                  {x.en && <span className="serif ml-2 text-lg font-normal text-forest">{x.en}</span>}
-                </h3>
-                {x.days && <p className="text-sm font-semibold text-forest">{x.days}</p>}
-                <div className="rich mt-2 text-muted [&>p:last-child]:mb-0" dangerouslySetInnerHTML={{ __html: x.html }} />
-                {x.before && (
-                  <p className="mt-2 text-sm text-muted">
-                    Essential before: <b className="text-forest">{x.before}</b>
-                  </p>
-                )}
+              <div key={x.name} id={slugify(x.name)} className={`scroll-mt-28 border-l-4 border-gold pl-5 ${x.dates ? "grid gap-x-10 gap-y-5 md:col-span-2 md:grid-cols-2" : ""}`}>
+                <div>
+                  <h3 className="text-xl">
+                    {x.name}
+                    {x.en && <span className="serif ml-2 text-lg font-normal text-forest">{x.en}</span>}
+                  </h3>
+                  {x.days && <p className="text-sm font-semibold text-forest">{x.days}</p>}
+                  <div className="rich mt-2 text-muted [&>p:last-child]:mb-0" dangerouslySetInnerHTML={{ __html: x.html }} />
+                  {x.before && (
+                    <p className="mt-2 text-sm text-muted">
+                      Essential before: <b className="text-forest">{x.before}</b>
+                    </p>
+                  )}
+                </div>
+                {x.dates && <ProgramDates name={x.name} dates={x.dates} />}
               </div>
             ))}
           </div>
@@ -76,7 +85,7 @@ export default async function FamiliesView({ initial, crumb = "Program families"
               <>
                 <p className="lead mb-8">{f.intro}</p>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {f.items.map((it) => ({ ...listedProgram(it.name, catalogue, { ...it, days: it.meta }), href: it.href })).map((it) => (
+                  {f.items.map((it) => ({ ...listedProgram(it.name, catalogue, { ...it, days: it.meta }), href: it.href, cta: it.cta })).map((it) => (
                     <div key={it.name} className="flex flex-col rounded-lg bg-white p-6 shadow-soft">
                       <h3 className="mb-1 text-xl">{it.name}</h3>
                       <span className="mb-3 text-sm font-semibold text-forest">{it.days || it.en}</span>
@@ -85,7 +94,7 @@ export default async function FamiliesView({ initial, crumb = "Program families"
                       </div>
                       {it.href ? (
                         <Link href={it.href} className="btn btn-ghost btn-sm w-fit">
-                          Learn more
+                          {it.cta || "Learn more"}
                         </Link>
                       ) : (
                         <a

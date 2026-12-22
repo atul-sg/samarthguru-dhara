@@ -1,6 +1,13 @@
 /** The program families of /program-families/ and the category pages. The calendar describes the programs. */
 /** `text` and `meta` (its length or place) show only while the calendar has no description of the program. */
-export type FamilyItem = { name: string; meta?: string; text?: string; href?: string };
+export type FamilyItem = {
+  name: string;
+  meta?: string;
+  text?: string;
+  href?: string;
+  /** The text of the link to `href`. */
+  cta?: string;
+};
 export type Family = { key: string; label: string; intro: string; items: FamilyItem[] };
 
 const item = (name: string): FamilyItem => ({ name });
@@ -14,12 +21,11 @@ export const PROGRAM_FAMILIES: Family[] = [
     items: [
       item("Swasthya Pragya"),
       item("Mudra Healing"),
-      item("Kriya Yoga"),
+      { name: "Kriya Yoga", href: "/health-healing/#kriya-yoga", cta: "Dates and booking" },
       item("Nature Healing"),
       item("Homeo Pragya"),
       item("Ayurved Pragya"),
       item("Siddha Shakti Yoga"),
-      { name: "Kayakalpam", meta: "Residential", text: "Total health management: yoga therapy, weight loss and a reset of eating and sleeping, under guidance." },
       { name: "Nature Living retreat", meta: "Residential", text: "Living close to nature for a few days — simple food, sun, water, earth and silence doing their own work." },
       { name: "Synergic Homeopathic Treatment", meta: "SHRI Clinic, Murthal", text: "Consultation and treatment at the SHRI Clinic at Samarthguru Dham, Murthal, alongside your practice.", href: "/synergic-homeopathy/" },
     ],

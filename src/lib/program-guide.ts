@@ -366,6 +366,9 @@ const LEVEL_BY_KEY = new Map(PATH_LEVELS.map((lv) => [programKey(lv.name), lv]))
 
 export const guideFor = (name: string) => BY_KEY.get(guideKey(name));
 
+/** Whether two titles name the same program: "Spl Kriya Yoga" is Kriya Yoga. */
+export const sameProgram = (a: string, b: string) => guideKey(guideFor(a)?.name ?? a) === guideKey(guideFor(b)?.name ?? b);
+
 const count = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 /** "3 days offline · 5 days online" */
 export const guideDays = (g: Pick<GuideProgram, "offline" | "online">) =>
