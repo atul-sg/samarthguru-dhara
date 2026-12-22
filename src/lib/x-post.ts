@@ -3,9 +3,13 @@
  *
  * X's public embed feed (the one its "embed timeline" widget reads) lists the account's recent
  * posts without a login or API key, but long posts come cut at 280 characters, so the full text
- * is read from FixTweet's public API. Both are cached with the page (ISR); if either is down the
- * card falls back to the shorter text, and if X can't be read at all, to the snapshot below.
+ * is read from FixTweet's public API.
+ *
+ * X is asked once an hour (X_REFRESH_SECONDS), whatever the page's own refresh time. If X can't be
+ * read (its feed rate-limits busy servers), the last post read stays on the card; if it has never
+ * been read since the server started, the card shows the snapshot below.
  */
+import { unstable_cache } from "next/cache";
 
 export const X_HANDLE = "SiddharthAulia";
 export const X_PROFILE = `https://x.com/${X_HANDLE}`;
@@ -36,7 +40,8 @@ export const X_POST_SNAPSHOT: XPost = {
   image: { url: "https://pbs.twimg.com/media/HY7BUdla4AAjkI8.jpg", width: 1199, height: 1312 },
 };
 
-const REVALIDATE = 900;
+/** How often X is asked for a newer post. */
+export const X_REFRESH_SECONDS = 3600;
 const TIMEOUT = 6000;
 
 type RawTweet = {
@@ -61,42 +66,39 @@ function cleanText(t: RawTweet, text: string) {
   return s.replace(/\s*https:\/\/t\.co\/\w+\s*$/, "").trim();
 }
 
-async function getJson<T>(url: string, init?: RequestInit): Promise<T | null> {
+async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT), next: { revalidate: REVALIDATE } });
+    const r = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT), cache: "no-store" });
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;
   }
 }
 
-async function latestFromTimeline(): Promise<RawTweet | null> {
-  try {
-    const r = await fetch(`https://syndication.twitter.com/srv/timeline-profile/screen-name/${X_HANDLE}`, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; SamarthguruDhara/1.0)" },
-      signal: AbortSignal.timeout(TIMEOUT),
-      next: { revalidate: REVALIDATE },
-    });
-    if (!r.ok) return null;
-    const html = await r.text();
-    const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
-    if (!m) return null;
-    const entries: { content?: { tweet?: RawTweet } }[] = JSON.parse(m[1])?.props?.pageProps?.timeline?.entries ?? [];
-    // The feed puts popular posts first, so sort by time; skip reposts and replies.
-    const own = entries
-      .map((e) => e.content?.tweet)
-      .filter((t): t is RawTweet => !!t?.id_str && !t.retweeted_status && !t.in_reply_to_status_id_str)
-      .filter((t) => (t.user?.screen_name ?? X_HANDLE).toLowerCase() === X_HANDLE.toLowerCase());
-    own.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-    return own[0] ?? null;
-  } catch {
-    return null;
-  }
+/** The newest own post, or an error if X's feed can't be read (so the last good post is kept). */
+async function latestFromTimeline(): Promise<RawTweet> {
+  const r = await fetch(`https://syndication.twitter.com/srv/timeline-profile/screen-name/${X_HANDLE}`, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; SamarthguruDhara/1.0)" },
+    signal: AbortSignal.timeout(TIMEOUT),
+    cache: "no-store",
+  });
+  if (!r.ok) throw new Error(`X feed answered ${r.status}`);
+  const html = await r.text();
+  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error("X feed had no posts");
+  const entries: { content?: { tweet?: RawTweet } }[] = JSON.parse(m[1])?.props?.pageProps?.timeline?.entries ?? [];
+  // The feed puts popular posts first, so sort by time; skip reposts and replies.
+  const own = entries
+    .map((e) => e.content?.tweet)
+    .filter((t): t is RawTweet => !!t?.id_str && !t.retweeted_status && !t.in_reply_to_status_id_str)
+    .filter((t) => (t.user?.screen_name ?? X_HANDLE).toLowerCase() === X_HANDLE.toLowerCase());
+  own.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (!own[0]) throw new Error("X feed had no own posts");
+  return own[0];
 }
 
-export async function getLatestXPost(): Promise<XPost> {
+async function readLatest(): Promise<XPost> {
   const t = await latestFromTimeline();
-  if (!t) return X_POST_SNAPSHOT;
   if (t.id_str === X_POST_SNAPSHOT.id) return X_POST_SNAPSHOT;
 
   // Full text of long posts.
@@ -113,4 +115,17 @@ export async function getLatestXPost(): Promise<XPost> {
       ? { url: photo.media_url_https, width: photo.original_info?.width ?? 1, height: photo.original_info?.height ?? 1 }
       : undefined,
   };
+}
+
+// Cached for an hour in the server's data cache. A failed refresh throws, which keeps the
+// previous post instead of caching the failure.
+const cachedLatest = unstable_cache(readLatest, ["x-latest-post", X_HANDLE], { revalidate: X_REFRESH_SECONDS, tags: ["x-post"] });
+
+export async function getLatestXPost(): Promise<XPost> {
+  try {
+    return await cachedLatest();
+  } catch (e) {
+    console.warn("[x-post] using the snapshot:", e instanceof Error ? e.message : e);
+    return X_POST_SNAPSHOT;
+  }
 }
