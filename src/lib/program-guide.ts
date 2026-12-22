@@ -1,10 +1,11 @@
 /**
- * The Hath Yoga (healthy living) and Karma Yoga (proactive living) programs, and the corrections to
- * the calendar's descriptions, from the organisation's "Programs Description" document (December
- * 2026). Many of these programs have no description in the calendar, and some calendar texts are out
- * of date, so for the programs listed here the website shows this text and not the calendar's.
+ * The Hath Yoga (healthy living) and Karma Yoga (proactive living) programs of the site's lists.
+ * Their descriptions come live from the calendar (listedProgram). The texts here, from the
+ * organisation's "Programs Description" document (December 2026), show only for a program the
+ * calendar does not describe, or when the calendar can't be reached.
  */
-import { PATH_LEVELS, type PathLevel } from "./content";
+import { PATH_LEVELS } from "./content";
+import { cleanHtml } from "./sanitize";
 
 export type GuideProgram = {
   name: string;
@@ -365,70 +366,86 @@ const LEVEL_BY_KEY = new Map(PATH_LEVELS.map((lv) => [programKey(lv.name), lv]))
 
 export const guideFor = (name: string) => BY_KEY.get(guideKey(name));
 
-/** A program of the guide by its own name; a wrong name fails the build. */
-export function guide(name: string): GuideProgram {
-  const g = GUIDE.find((x) => x.name === name);
-  if (!g) throw new Error(`No program "${name}" in the program guide.`);
-  return g;
-}
-
 const count = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 /** "3 days offline · 5 days online" */
-export const guideDays = (g: GuideProgram) =>
+export const guideDays = (g: Pick<GuideProgram, "offline" | "online">) =>
   [g.offline && `${count(g.offline)} offline`, g.online && `${count(g.online)} online`].filter(Boolean).join(" · ");
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const titleLine = (s: string) => `<p><em><strong>${escape(s)}</strong></em></p>`;
-const describe = (paragraphs: string[], title?: string) => ({
-  html: (title ? titleLine(title) : "") + paragraphs.map((p) => `<p>${escape(p)}</p>`).join(""),
-  text: paragraphs.join(" "),
-});
+const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 /** The line naming what a program or level is, at the start of its description. */
-export const TITLE_LINE = /^\s*<p>\s*<em>\s*<strong>[^<]*<\/strong>\s*<\/em>\s*<\/p>\s*/i;
+export const TITLE_LINE = /^\s*<p>\s*<em>\s*<strong>([^<]*)<\/strong>\s*<\/em>\s*<\/p>\s*/i;
 
-/** What changed on the path since the calendar's level descriptions were written. */
-const updateLevelText = (s: string) =>
-  s
-    .replace(/do Kaya ?kalpam before/gi, "do Kriya Yoga before")
-    .replace(/do Yoga Course-1 before/gi, "do Vairagya Pragya before")
-    .replace(/do Successful Living before/gi, "do Successful Living and Siddha Shakti Yoga before")
-    .replace(/Oshodhara Sant Sangha \(OSS\)/g, "Samarthgurudhara Sant Sangha (SSS)");
-
-/** The Pragya programs to be completed by a level: its own and those of the levels below it. */
-const pragyasUpTo = (lv: PathLevel) => PATH_LEVELS.filter((x) => x.n <= lv.n).flatMap((x) => x.pragya?.split(" and ") ?? []);
-
+/** What this module reads of a program of the calendar. */
 type Described = {
   name: string;
   requiredPrograms?: ({ id?: number; name?: string } | string)[];
   description?: { html?: string; text?: string } | null;
 };
 
-/** A program of the calendar with the description this guide gives it; other programs are unchanged. */
+/** Whether the calendar describes the program: many only repeat its name, and some old texts have broken characters. */
+const isDescribed = (info: Described) => {
+  const text = plain(info.description?.html || "");
+  return text.length > 40 && !/â—|â€|Ã./.test(text);
+};
+
+/** A program of the calendar as it is, with the guide's description only where the calendar has none. */
 export function withGuide<T extends Described>(info: T): T {
-  const level = LEVEL_BY_KEY.get(programKey(info.name));
-  if (level) {
-    const html = updateLevelText(info.description?.html || "").replace(TITLE_LINE, "");
-    return {
-      ...info,
-      requiredPrograms: pragyasUpTo(level),
-      description: html && { html: (level.en ? titleLine(level.en) : "") + html, text: updateLevelText(info.description?.text || "") },
-    };
-  }
-  const g = guideFor(info.name);
-  if (g) {
-    const days = guideDays(g);
-    const paragraphs = [
-      ...(days ? [days] : []),
-      g.text,
-      ...(g.before ? [`It is mandatory to do ${g.name} before ${g.before} for all participants below 65 years.`] : []),
-    ];
-    return { ...info, description: { ...describe(paragraphs, g.en), text: paragraphs.slice(days ? 1 : 0).join(" ") } };
-  }
-  // Kayakalpam is no longer the Essential Pragya of Chaitanya Yoga (Kriya Yoga is).
-  if (programKey(info.name) === "kayakalpam" && info.description) {
-    const drop = (s = "") => s.replace(/\s*It is essential to do Kaya ?kalpam[^.<]*\./gi, "");
-    return { ...info, description: { html: drop(info.description.html), text: drop(info.description.text) } };
-  }
-  return info;
+  // "Rt Mindfulness" and "SIDDHA SHAKTI YOGA" by the names the rest of the site uses.
+  const requiredPrograms = info.requiredPrograms?.map((r) => {
+    const name = (typeof r === "string" ? r : r.name) || "";
+    return guideFor(name)?.name ?? name;
+  });
+  const g = isDescribed(info) ? undefined : guideFor(info.name);
+  if (!g) return { ...info, requiredPrograms };
+  const text = [g.text, g.before && `It is mandatory to do ${g.name} before ${g.before} for all participants below 65 years.`].filter(Boolean) as string[];
+  const title = g.en ? `<p><em><strong>${escape(g.en)}</strong></em></p>` : "";
+  const html = title + [guideDays(g), ...text].filter(Boolean).map((x) => `<p>${escape(x)}</p>`).join("");
+  return { ...info, requiredPrograms, description: { html, text: text.join(" ") } };
 }
+
+/** A program as the program lists show it. */
+export type ListedProgram = { name: string; en?: string; days?: string; before?: string; html: string };
+
+/** "This is a 3-days (5-days online) program", "a 60-days online program", "It is a One-day Meditation camp" */
+const daysIn = (text: string) => {
+  const days: { offline?: number; online?: number } = {};
+  for (const [, n, online] of text.matchAll(/\b(\d+|one)[- ]days?\b( online)?/gi)) days[online ? "online" : "offline"] ??= Number(n) || 1;
+  return guideDays(days);
+};
+
+/** The level a program is essential before: "It is essential to do this program before joining Adwait Yoga for all …" */
+const BEFORE = /\bessential to do [^.]*?\bbefore (?:joining |attending )?([A-Z][a-z]+(?: (?:Yoga|Sumiran|Pad))?)/;
+/** That sentence, which the lists show as a line of its own. It stays in the text where it says more, such as who it applies to. */
+const BEFORE_SENTENCE = /\s*\bIt is essential to do [^.<]*\bbefore [^.<]*\./g;
+const saysMore = (s: string) => /participants/.test(s) && !/for all participants below 65 years/.test(s);
+
+/**
+ * A program with the description the calendar gives it, for the program lists. Where the calendar
+ * has none (or can't be reached) the guide's text is used, or `own` for a program not in the guide.
+ */
+export function listedProgram(name: string, catalogue: Described[], own: { days?: string; text?: string } = {}): ListedProgram {
+  const g = guideFor(name);
+  const same = catalogue.filter((p) => (g ? guideFor(p.name) === g : guideKey(p.name) === guideKey(name)) && isDescribed(p));
+  const html = (same.find((p) => !/^(spl|special)\b/i.test(p.name)) ?? same[0])?.description?.html;
+  if (!html) return { name, en: g?.en, days: g ? guideDays(g) : own.days, before: g?.before, html: `<p>${escape(g?.text ?? own.text ?? "")}</p>` };
+
+  const title = TITLE_LINE.exec(html)?.[1].trim();
+  const level = BEFORE.exec(plain(html))?.[1];
+  return {
+    name,
+    en: title && guideKey(title) !== guideKey(name) ? title : g?.en,
+    days: daysIn(plain(html)),
+    before: level && (LEVEL_BY_KEY.get(programKey(level))?.name ?? level),
+    html: cleanHtml(
+      html
+        .replace(TITLE_LINE, "")
+        .replace(BEFORE_SENTENCE, (s) => (saysMore(s) ? s : ""))
+        .replace(/<p>(\s|&nbsp;)*<\/p>\s*/gi, ""),
+    ),
+  };
+}
+
+/** A listed program's description without its formatting. */
+export const listedText = (p: ListedProgram) => plain(p.html).replace(/&amp;/g, "&").replace(/&lt;/g, "<");

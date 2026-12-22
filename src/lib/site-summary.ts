@@ -6,7 +6,8 @@
 import { SEO, SITE_URL } from "@/lib/seo";
 import { CONTACT, SITE_DESCRIPTION } from "@/lib/site";
 import { ASHRAMS, BOOKS, FAQ_GENERAL, PATH_LEVELS } from "@/lib/content";
-import { HATH_PROGRAMS, KARMA_PROGRAMS, guideDays } from "@/lib/program-guide";
+import { getProgramCatalogue } from "@/lib/cal";
+import { HATH_PROGRAMS, KARMA_PROGRAMS, listedProgram, listedText } from "@/lib/program-guide";
 import { GURUS, FESTIVALS } from "@/lib/articles";
 import { bookSlug } from "@/components/BookCard";
 
@@ -36,7 +37,8 @@ const SECTIONS: [string, string[]][] = [
 
 const link = (path: string, title: string, desc?: string) => `- [${title}](${SITE_URL}${path})${desc ? `: ${desc}` : ""}`;
 
-export function buildSiteSummary(): string {
+export async function buildSiteSummary(): Promise<string> {
+  const catalogue = await getProgramCatalogue();
   const out: string[] = [
     "# Samarthguru Dhara",
     "",
@@ -62,8 +64,8 @@ export function buildSiteSummary(): string {
   out.push("");
   for (const [heading, programs] of [["Hath Yoga programs", HATH_PROGRAMS], ["Karma Yoga programs", KARMA_PROGRAMS]] as const) {
     out.push(`## ${heading}`, "");
-    for (const g of programs)
-      out.push(`- ${g.name}${g.en ? ` (${g.en})` : ""}: ${[guideDays(g), g.text].filter(Boolean).join(". ")}${g.before ? ` Essential before ${g.before}.` : ""}`);
+    for (const g of programs.map((x) => listedProgram(x.name, catalogue)))
+      out.push(`- ${g.name}${g.en ? ` (${g.en})` : ""}: ${[g.days, listedText(g)].filter(Boolean).join(". ")}${g.before ? ` Essential before ${g.before}.` : ""}`);
     out.push("");
   }
   out.push("## Frequently asked questions", "");

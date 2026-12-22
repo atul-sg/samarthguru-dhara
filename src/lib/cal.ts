@@ -250,7 +250,7 @@ export async function getProgramInfo(programId: number): Promise<ProgramInfo | n
 export async function getProgramCatalogue(): Promise<ProgramInfo[]> {
   try {
     const res = await calApi<{ programs?: ProgramInfo[] }>("/api/v1/programs", { include: "description", limit: 500 });
-    return (res.programs || []).map(withGuide);
+    return res.programs || [];
   } catch (err) {
     console.error("[cal] programs", err);
     return [];

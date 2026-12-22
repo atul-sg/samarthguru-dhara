@@ -3,6 +3,7 @@ import { pageMeta } from "@/lib/seo";
 import FamiliesView from "@/components/FamiliesView";
 
 export const metadata: Metadata = pageMeta("/health-healing/");
+export const revalidate = 900;
 
 export default function Page() {
   return <FamiliesView initial="health" crumb="Health & healing" />;

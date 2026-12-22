@@ -42,6 +42,8 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
   [/^Send the filled form to our reception team on WhatsApp at (.+) or (.+)\.$/, (_, a, b) => `भरा हुआ फ़ॉर्म WhatsApp पर हमारी रिसेप्शन टीम को ${a} या ${b} पर भेजें।`],
   [/^It is mandatory to do (.+?) before (.+?) for all participants below 65 years\.$/, (t, a, b) =>
     `65 वर्ष से कम आयु के सभी प्रतिभागियों के लिए ${t(b)} से पहले ${t(a)} करना अनिवार्य है।`],
+  [/^It is essential to do (?:this|(.+?))(?: program)? (?:for all participants below 65 years )?before (?:joining |attending )?([A-Z]\w+(?: [A-Z]\w+)?)( for all participants below 65 years)?\.$/, (t, a, b) =>
+    `65 वर्ष से कम आयु के सभी प्रतिभागियों के लिए ${t(b)} से पहले ${a ? t(a) : "यह कार्यक्रम"} करना आवश्यक है।`],
   [/^You're subscribed\. News from Samarthguru Dhara will come to (.+)\.$/, (_, e) => `आप जुड़ गए हैं। समर्थगुरु धारा के समाचार ${e} पर आएँगे।`],
   [/^We have your message, (.+), and will reply to (.+) soon\.$/, (_, n, e) => `${n}, आपका संदेश मिल गया है। हम शीघ्र ही ${e} पर उत्तर देंगे।`],
   [/^Thank you, (.+?)\. The ashram team has your registration request for (.+) and will call you on (.+) to confirm your place\.$/, (t, n, p, tel) =>
@@ -60,6 +62,18 @@ export function makeTranslate(...dictionaries: Record<string, string>[]): Transl
   const dict = new Map<string, string>();
   for (const d of dictionaries) for (const [en, hi] of Object.entries(d)) dict.set(normal(en), hi);
 
+  /** Several sentences whose Hindi is known in parts: only when every part is known, never half a text. */
+  const inParts = (text: string): string | undefined => {
+    const ends = [...text.matchAll(/[.!?] (?=[A-Z])/g)].map((m) => m.index + 1);
+    for (const end of ends.reverse()) {
+      const [first, rest] = [text.slice(0, end), text.slice(end + 1)];
+      const a = core(first);
+      if (a === first) continue;
+      const b = core(rest);
+      if (b !== rest) return `${a} ${b}`;
+    }
+  };
+
   const core: Translate = (text) => {
     const found = dict.get(normal(text));
     if (found !== undefined) return found;
@@ -75,7 +89,7 @@ export function makeTranslate(...dictionaries: Record<string, string>[]): Transl
       const out = parts.map(core);
       if (out.every((x, i) => x !== parts[i])) return out.join(", ");
     }
-    return text;
+    return inParts(text) ?? text;
   };
 
   return (text) => {

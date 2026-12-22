@@ -1,11 +1,10 @@
-import { guide, guideDays } from "./program-guide";
-
 /**
  * The text of the four category pages (health & healing, lifestyle & wisdom, relationship &
  * parenting, learning & training), kept from the old site so each page has its own copy and
  * sub-headings rather than sharing the program-family tabs alone.
  */
-type CategoryProgram = { name: string; en?: string; days?: string; text: string; before?: string };
+/** `text` and `days` show only while the calendar has no description of the program. */
+type CategoryProgram = { name: string; days?: string; text?: string };
 export type CategoryCopy = {
   intro: string[];
   /** The programs of this family, each under its own heading. */
@@ -14,11 +13,8 @@ export type CategoryCopy = {
   faq?: [string, string][];
 };
 
-/** A program with the text, length and prerequisite the program guide gives it. */
-const fromGuide = (name: string): CategoryProgram => {
-  const g = guide(name);
-  return { name, en: g.en, days: guideDays(g), text: g.text, before: g.before };
-};
+/** Programs described by the calendar and the program guide. */
+const named = (name: string): CategoryProgram => ({ name });
 
 export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   health: {
@@ -28,9 +24,9 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Health & healing programs",
     programs: [
-      ...["Kriya Yoga", "Nature Healing", "Mudra Healing", "Swasthya Pragya", "Homeo Pragya", "Ayurved Pragya", "Siddha Shakti Yoga"].map(fromGuide),
+      ...["Kriya Yoga", "Nature Healing", "Mudra Healing", "Swasthya Pragya", "Homeo Pragya", "Ayurved Pragya", "Siddha Shakti Yoga"].map(named),
       {
-        name: "Kayakalpam (total health management)",
+        name: "Kayakalpam",
         text: `3 days (7 days online) of total health management, yoga therapy and weight loss, run by a team of experts with a strict diet discipline in a green forest setting. Participants who keep up the practice can expect to lose 2–3 kg a month.`,
       },
       {
@@ -57,7 +53,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Lifestyle & wisdom programs",
     programs: [
-      ...["Umang Pragya", "Hans Pragya", "Mystic Rose", "Moksha Pragya", "Mahajeevan Pragya", "Sammohan Pragya", "Right Mindfulness", "Prem Pragya", "Dharma Drishti", "Kundalini Siddhi", "Gayan Pragya", "Maitri Pragya", "Jeevan Pragya", "Mangal Pragya", "Successful Living", "Vairagya Pragya", "Samridhi Pragya", "Women Empowerment", "Vanprasth Pragya", "Spiritual Retreat"].map(fromGuide),
+      ...["Umang Pragya", "Hans Pragya", "Mystic Rose", "Moksha Pragya", "Mahajeevan Pragya", "Sammohan Pragya", "Right Mindfulness", "Prem Pragya", "Dharma Drishti", "Kundalini Siddhi", "Gayan Pragya", "Maitri Pragya", "Jeevan Pragya", "Mangal Pragya", "Successful Living", "Vairagya Pragya", "Samridhi Pragya", "Women Empowerment", "Vanprasth Pragya", "Spiritual Retreat"].map(named),
     ],
   },
   family: {
@@ -67,7 +63,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Relationship & parenting programs",
     programs: [
-      ...["Dampatya Pragya", "Vatsalya Pragya", "Balotsav Pragya", "Family Management"].map(fromGuide),
+      ...["Dampatya Pragya", "Vatsalya Pragya", "Balotsav Pragya", "Family Management"].map(named),
       {
         name: "Kishore Pragya",
         text: "9 days online (6 at an ashram) joining Hans Pragya and Maitri Pragya for students and teenagers: life skills, confidence and positive relationships for a successful future.",
@@ -87,7 +83,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Acharya training, yoga courses, astrology and Reiki",
     programs: [
-      ...["Acharya Pragya", "Acharyashree", "Pragyacharya", "Yogacharya", "Yoga Foundation Course", "Yoga Certificate Course", "Yoga Teacher Course", "RYT 200"].map(fromGuide),
+      ...["Acharya Pragya", "Acharyashree", "Pragyacharya", "Yogacharya", "Yoga Foundation Course", "Yoga Certificate Course", "Yoga Teacher Course", "RYT 200"].map(named),
       {
         name: "KP Astrology (Krishnamurthy Paddhati)",
         text: "7 days online. A Vedic technique that reads the Nakshatras and Sub Lords to predict major life events precisely, and to ease life's struggles. No prior astrology needed.",
