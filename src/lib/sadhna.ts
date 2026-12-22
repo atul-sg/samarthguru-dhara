@@ -73,6 +73,9 @@ function describe(info?: ProgramInfo): { gain?: string; text: string } {
   return { gain: titled ? plain(paras[0]) : undefined, text };
 }
 
+/** "First Enlightenment", where a level's description says it leads to one. */
+export const milestoneOf = (text = "") => /\b(First|Second|Third|Fourth|Fifth) Enlightenment\b/.exec(text)?.[0];
+
 export type SadhnaLevel = {
   n: number;
   id: string;
@@ -104,7 +107,7 @@ export async function getSadhnaPath(): Promise<SadhnaLevel[]> {
       name: lv.name,
       gain: lv.en || gain,
       text,
-      milestone: /\b(First|Second|Third|Fourth|Fifth) Enlightenment\b/.exec(text)?.[0],
+      milestone: milestoneOf(text),
       pragya: lv.pragya,
       href: lv.href || `/samarthguru-sahaj-yoga/${lv.n > 14 ? "?tab=bhakti" : ""}#${id}`,
       next: programs.find((p) => programKey(p.title) === key && p.start_date >= today),
