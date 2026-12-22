@@ -37,6 +37,8 @@ import LatestXPost from "@/components/home/LatestXPost";
 export const revalidate = 900;
 export const metadata: Metadata = pageMeta("/");
 
+/** The home page shows residential programmes at Murthal only, next to the online ones (owner, 2026-12-22). */
+const onHome = (p: Program) => p.mode === "Online" || /murthal/i.test(p.venue + " " + p.venue_address);
 const isDhyan = (p: Program) => /siddh?arth\s+dhyan\s+yog/i.test(p.title);
 
 function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boolean; story?: (typeof SEEKER_STORIES)[number] }) {
@@ -59,7 +61,7 @@ function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boole
 export default async function HomePage() {
   const [{ programs, today }, { kendras }, guides, xPost] = await Promise.all([getUpcoming(120), getKendras(), getGuides(), getLatestXPost()]);
   const t = parseDay(today)!;
-  const fresh = programs.filter((p) => p.start_date >= today);
+  const fresh = programs.filter((p) => p.start_date >= today && onHome(p));
   const dhyan = fresh.filter(isDhyan);
   const nextDhyan = dhyan.find((p) => p.mode === "Residential") || dhyan[0];
   const weekEnd = isoDay(shiftDays(t, 7));
