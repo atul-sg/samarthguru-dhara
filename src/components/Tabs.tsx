@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useLocalize } from "@/i18n/client";
 
 /** Simple accessible tabs; the initial tab can come from ?tab= or ?family= in the address. */
 export default function Tabs({
@@ -12,6 +13,7 @@ export default function Tabs({
   param?: string;
   initial?: string;
 }) {
+  const L = useLocalize();
   const [active, setActive] = useState(initial && tabs.some((t) => t.key === initial) ? initial : tabs[0]?.key);
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get(param);
@@ -20,7 +22,7 @@ export default function Tabs({
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
   }, [param, tabs]);
-  return (
+  return L(
     <div>
       <div className="mb-8 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
         {tabs.map((t) => (

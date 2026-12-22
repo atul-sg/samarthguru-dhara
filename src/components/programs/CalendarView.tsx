@@ -12,6 +12,7 @@ import { waLink } from "@/lib/site";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
 import { AcharyaName } from "@/components/AcharyaIcon";
+import { useLocalize } from "@/i18n/client";
 
 type Mode = "all" | "Residential" | "Online" | "free";
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -22,6 +23,7 @@ const CHIP: Record<Program["mode"], string> = {
 };
 
 export default function CalendarView({ programs, today }: { programs: Program[]; today: string }) {
+  const L = useLocalize();
   const t = parseDay(today)!;
   const [ym, setYm] = useState({ y: t.getFullYear(), m: t.getMonth() });
   const [mode, setMode] = useState<Mode>("all");
@@ -67,7 +69,7 @@ export default function CalendarView({ programs, today }: { programs: Program[];
   const dayRows = onDay(day);
   const detail = dayRows.find((p) => p.code === open) || null;
 
-  return (
+  return L(
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">

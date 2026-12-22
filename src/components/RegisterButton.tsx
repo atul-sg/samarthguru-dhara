@@ -13,6 +13,7 @@ import FormThanks from "@/components/FormThanks";
 import { registerLink, type RegisterProgram } from "@/lib/register";
 import { dateRange } from "@/lib/format";
 import { WhatsappIcon } from "./SocialIcons";
+import { useLocalize } from "@/i18n/client";
 
 export default function RegisterButton({
   program,
@@ -23,9 +24,10 @@ export default function RegisterButton({
   className?: string;
   children?: React.ReactNode;
 }) {
+  const L = useLocalize();
   const [open, setOpen] = useState(false);
   const link = registerLink(program);
-  return (
+  return L(
     <>
       <a
         href={link.href}

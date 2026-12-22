@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock, CreditCard, ExternalLink, Loader2, Search, UserRound, Video, X } from "lucide-react";
 import { postForm } from "@/lib/client-api";
+import { useLocalize } from "@/i18n/client";
 
 export type GuideOption = { id: number; name: string; title: string; photo: string; languages: string[] };
 type Fees = { new: { INR: number; USD: number }; followup: { INR: number; USD: number } };
@@ -39,6 +40,7 @@ const timeLabel = (hhmm: string) => {
 };
 
 export default function GuideBooking({ guides, fees, initialGuide }: { guides: GuideOption[]; fees: Fees; initialGuide?: number }) {
+  const L = useLocalize();
   const bookable = guides;
 
   // step 1: who
@@ -156,7 +158,7 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
   }
 
   if (state === "done" && done)
-    return done.slotTaken ? (
+    return L(done.slotTaken ? (
       <div className="rounded-lg bg-white p-6 shadow-soft sm:p-8">
         <div className="flex items-start gap-3 text-forest">
           <CheckCircle2 className="mt-1 shrink-0" />
@@ -192,9 +194,9 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
           </div>
         </div>
       </div>
-    );
+    ));
 
-  return (
+  return L(
     <div className="grid grid-cols-1 gap-6">
       {/* 1. Member */}
       <div className="rounded-lg bg-white p-6 shadow-soft">

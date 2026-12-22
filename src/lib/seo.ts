@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import { PHOTOS } from "@/lib/site";
+import { languageAlternates } from "@/i18n/config";
 
 /**
  * Set NOINDEX=1 when building for a preview or staging address (e.g. ab.samarthgurudhara.org), so
@@ -224,7 +225,7 @@ export function pageMeta(path: string, override?: Partial<Seo>): Metadata {
   return {
     title: { absolute: seo.title },
     description: seo.description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, ...languageAlternates(path) },
     openGraph: { title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", type: "website", locale: "en_IN", images },
     twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: images.map((i) => i.url) },
   };

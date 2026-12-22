@@ -5,9 +5,11 @@ import { Send } from "lucide-react";
 import FormThanks from "@/components/FormThanks";
 import { SUBJECTS } from "@/lib/content";
 import { postForm } from "@/lib/client-api";
+import { useLocalize } from "@/i18n/client";
 
 /** `subject` preselects the subject, e.g. "Volunteering" on the volunteer page. */
 export default function EnquiryForm({ subject }: { subject?: string } = {}) {
+  const L = useLocalize();
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
@@ -28,11 +30,11 @@ export default function EnquiryForm({ subject }: { subject?: string } = {}) {
   }
 
   if (state === "done")
-    return (
+    return L(
       <FormThanks message={msg} />
     );
 
-  return (
+  return L(
     <form onSubmit={submit} className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="field">

@@ -6,6 +6,7 @@
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageCircle, Send, X } from "lucide-react";
+import { useLocalize } from "@/i18n/client";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -67,6 +68,7 @@ function Rich({ text }: { text: string }) {
 }
 
 export default function Assistant() {
+  const L = useLocalize();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -106,7 +108,7 @@ export default function Assistant() {
       });
       if (!res.ok || !res.body) {
         const d = await res.json().catch(() => ({}));
-        show(d.error || "Sorry, something went wrong. Please try again.");
+        show(L(d.error || "Sorry, something went wrong. Please try again."));
         return;
       }
       const reader = res.body.getReader();
@@ -119,7 +121,7 @@ export default function Assistant() {
         show(text);
       }
     } catch {
-      show("Sorry, I couldn't connect. Please check your internet and try again.");
+      show(L("Sorry, I couldn't connect. Please check your internet and try again."));
     } finally {
       setBusy(false);
     }
@@ -127,7 +129,7 @@ export default function Assistant() {
 
   if (!enabled) return null;
 
-  return (
+  return L(
     <>
       {!open && (
         <button
@@ -163,7 +165,7 @@ export default function Assistant() {
                   <button
                     key={s}
                     type="button"
-                    onClick={() => ask(s)}
+                    onClick={() => ask(L(s))}
                     className="rounded-full border border-forest/30 bg-white px-3 py-1.5 text-left text-sm text-forest transition hover:bg-forest/5"
                   >
                     {s}
@@ -173,11 +175,11 @@ export default function Assistant() {
             )}
             {msgs.map((m, i) =>
               m.role === "user" ? (
-                <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-lg rounded-tr-sm bg-forest px-3.5 py-2.5 text-white">
+                <div key={i} data-no-localize className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-lg rounded-tr-sm bg-forest px-3.5 py-2.5 text-white">
                   {m.content}
                 </div>
               ) : (
-                <div key={i} className="max-w-[88%] rounded-lg rounded-tl-sm bg-white px-3.5 py-2.5 shadow-sm">
+                <div key={i} data-no-localize className="max-w-[88%] rounded-lg rounded-tl-sm bg-white px-3.5 py-2.5 shadow-sm">
                   {m.content ? <Rich text={m.content} /> : <span className="inline-flex gap-1 text-muted" aria-label="Thinking">• • •</span>}
                 </div>
               )
