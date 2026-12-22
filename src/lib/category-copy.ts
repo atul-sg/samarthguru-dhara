@@ -4,7 +4,13 @@
  * sub-headings rather than sharing the program-family tabs alone.
  */
 /** `text` and `days` show only while the calendar has no description of the program. */
-type CategoryProgram = { name: string; days?: string; text?: string };
+type CategoryProgram = {
+  name: string;
+  days?: string;
+  text?: string;
+  /** List the program's next dates under it, from the calendar's schedules. */
+  dates?: boolean;
+};
 export type CategoryCopy = {
   intro: string[];
   /** The programs of this family, each under its own heading. */
@@ -24,11 +30,9 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Health & healing programs",
     programs: [
-      ...["Kriya Yoga", "Nature Healing", "Mudra Healing", "Swasthya Pragya", "Homeo Pragya", "Ayurved Pragya", "Siddha Shakti Yoga"].map(named),
-      {
-        name: "Kayakalpam",
-        text: `3 days (7 days online) of total health management, yoga therapy and weight loss, run by a team of experts with a strict diet discipline in a green forest setting. Participants who keep up the practice can expect to lose 2–3 kg a month.`,
-      },
+      // Kayakalpam is now Kriya Yoga (owner, 2026-12-22).
+      { name: "Kriya Yoga", dates: true },
+      ...["Nature Healing", "Mudra Healing", "Swasthya Pragya", "Homeo Pragya", "Ayurved Pragya", "Siddha Shakti Yoga"].map(named),
       {
         name: "Nature Living retreat",
         text: "Always rushing, scrolling and running, but never quite feeling alive? Step into nature at Samarthguru Dham and remember what it is to breathe deeply, think clearly and be present.",

@@ -117,6 +117,9 @@ export const PAGE_REDIRECTS: [string, string][] = [
     [`/books-catalog/${old}/`, `/books-catalog/${now}/`],
   ]),
   ["/books/:slug/", "/books-catalog/:slug/"],
+  // Kayakalpam is now Kriya Yoga
+  ["/programs/kayakalpam/", "/health-healing/#kriya-yoga"],
+  ["/upcoming-program/kayakalpam/", "/health-healing/#kriya-yoga"],
   ["/programs/", "/upcoming-program/"],
   ["/programs/:slug/", "/upcoming-program/:slug/"],
   ["/dhyan-kendras/", "/centres/"],
