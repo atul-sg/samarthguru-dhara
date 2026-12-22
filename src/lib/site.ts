@@ -177,4 +177,8 @@ export const PHOTOS = {
   ashramAvenue: "/photos/ashram-avenue.jpg",
   onlineSession: "/photos/online-session.jpg",
   guruSmiling: "/photos/samarthguru-smiling.jpg",
+  yogaAsana: "/photos/yoga-asana.jpg",
+  yogaSunrise: "/photos/yoga-sunrise.jpg",
+  yogaPark: "/photos/yoga-park.jpg",
+  ashramGarden: "/photos/ashram-garden.jpg",
 };

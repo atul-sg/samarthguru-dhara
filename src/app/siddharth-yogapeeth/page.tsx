@@ -1,92 +1,152 @@
 import type { Metadata } from "next";
 import { ldJson, pageMeta } from "@/lib/seo";
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight, CalendarDays, Clock, Home, IndianRupee, MonitorPlay, UsersRound } from "lucide-react";
+import { AcharyaName } from "@/components/AcharyaIcon";
 import BookButton from "@/components/BookButton";
-import { Band, CtaStrip, Eyebrow, FaqList, PageHead, Section, SectionHead, Ticks } from "@/components/ui";
+import ReadMore from "@/components/ReadMore";
+import { WhatsappIcon } from "@/components/SocialIcons";
+import { Crumbs, CtaStrip, Eyebrow, FaqList, Section, SectionHead, Ticks } from "@/components/ui";
 import { toBookable } from "@/lib/booking";
-import { getRooms, getUpcoming } from "@/lib/cal";
+import { getProgramCatalogue, getRooms, getUpcoming, type Program, type ProgramInfo, type Room } from "@/lib/cal";
 import { dateRange, daysBetween, rupees } from "@/lib/format";
+import { listedProgram, type ListedProgram } from "@/lib/program-guide";
 import { PHOTOS, waLink } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/siddharth-yogapeeth/");
 export const revalidate = 900;
 
 /*
- * The page lists only the trainings that have dates in the calendar, with the calendar's dates, room charges and
- * online fees (owner, 2026-12-22). RYT-300 and RYT-500 have none today; they appear by themselves once they do.
- * The other facts follow the school's own site, https://siddharthyoga.org.
+ * Every program here comes live from the calendar: its description, dates, times, teachers, fees and rooms (owner,
+ * 2026-12-22). Only programs with dates are shown; another RYT training or AYUSH course appears once it has some.
+ * The rest of the page follows the school's own site, https://siddharthyoga.org.
  */
-type Fact = [string, string];
-type Course = {
-  level: string;
-  mode: "Residential" | "Online";
-  title: string;
-  text: string;
-  duration: string;
-  who: string;
-  /** For residential trainings: the calendar gives no program fee for them. */
-  fee?: string;
-  ask: string;
+const RYT = /^RYT[- ]?(\d+)\b/i;
+const AYUSH = /^Yoga Course[- ]?(\d+)\b/i;
+
+/** For trainings the calendar does not describe yet. */
+const RYT_TEXT: Record<string, string> = {
+  "RYT-300": "For RYT-200 graduates ready to go deeper: advanced asana, the subtler side of pranayama and meditation, and more skilful teaching.",
+  "RYT-500": "The complete 500-hour path in one stay, joining the 200-hour foundation and the 300-hour advanced training.",
 };
 
-const COURSES: Course[] = [
-  {
-    level: "RYT-200",
-    mode: "Residential",
-    title: "Foundation training at the ashram",
-    text: "The 200-hour training for new teachers, lived from sunrise sadhana to evening satsang. There is no program fee: you contribute only for your stay and meals.",
-    duration: "21 days",
-    who: "Anyone aged 18 or over",
-    fee: "Free",
-    ask: "Namaste, I would like to know about the RYT-200 residential teacher training.",
-  },
-  {
-    level: "RYT-200",
-    mode: "Online",
-    title: "Foundation training from home",
-    text: "The same 200-hour training, taught live over Zoom in English, with recordings, a digital course manual and one-to-one mentoring.",
-    duration: "60 days",
-    who: "Anyone aged 18 or over",
-    ask: "Namaste, I would like to know about the RYT-200 online teacher training.",
-  },
-  {
-    level: "RYT-300",
-    mode: "Residential",
-    title: "Advanced training",
-    text: "For RYT-200 graduates ready to go deeper: advanced asana, the subtler side of pranayama and meditation, and more skilful teaching.",
-    duration: "30 days",
-    who: "RYT-200 graduates",
-    fee: "₹90,000",
-    ask: "Namaste, I would like to know about the RYT-300 teacher training.",
-  },
-  {
-    level: "RYT-500",
-    mode: "Residential",
-    title: "Master training",
-    text: "The complete 500-hour path in one stay, joining the 200-hour foundation and the 300-hour advanced training.",
-    duration: "51 days",
-    who: "Committed yoga practitioners",
-    fee: "₹1,50,000",
-    ask: "Namaste, I would like to know about the RYT-500 teacher training.",
-  },
-];
+/** One way to take a course: at an ashram or online. */
+type Option = { mode: Program["mode"]; batches: Program[]; next: Program; rooms: Room[] };
+type Course = { name: string; info: ListedProgram; options: Option[] };
 
-/** "RYT-200 (E)" and "RYT 200" are both RYT-200. */
-const levelOf = (title: string) => {
-  const m = /^RYT[- ]?(\d+)\b/i.exec(title.trim());
-  return m ? `RYT-${m[1]}` : null;
+/** The courses whose calendar name matches, in the order of the number in it (RYT-200, RYT-300 …). */
+async function coursesOf(pattern: RegExp, label: string, programs: Program[], catalogue: ProgramInfo[]): Promise<Course[]> {
+  const byNumber = new Map<number, Program[]>();
+  for (const p of programs) {
+    const n = Number(pattern.exec(p.title.trim())?.[1]);
+    if (n) byNumber.set(n, [...(byNumber.get(n) || []), p]);
+  }
+  return Promise.all(
+    [...byNumber].sort(([a], [b]) => a - b).map(async ([n, all]) => {
+      const name = `${label}-${n}`;
+      const options = await Promise.all(
+        (["Residential", "Online"] as const)
+          .map((mode) => ({ mode, batches: all.filter((p) => p.mode === mode) }))
+          .filter((o) => o.batches.length)
+          .map(async (o) => {
+            const next = o.batches.find((p) => p.booking_url) || o.batches[0];
+            return { ...o, next, rooms: o.mode === "Residential" && next.booking_url ? await getRooms(next.booking_url) : [] };
+          }),
+      );
+      return { name, info: listedProgram(name, catalogue, { text: RYT_TEXT[name] }), options };
+    }),
+  );
+}
+
+/** "Rs 5000/- or $60/-" and "5000" read as "₹5,000 or $60" and "₹5,000"; other wording is kept. */
+const feeOf = (p: Program) => {
+  const inr = /^\D{0,4}(\d[\d,]*)/.exec(p.fee_text)?.[1];
+  if (!inr) return p.fee_text;
+  const usd = /\$\s*(\d[\d,]*)/.exec(p.fee_text)?.[1];
+  return rupees(Number(inr.replace(/,/g, ""))) + (usd ? ` or $${usd}` : "");
 };
 
-/** For an RYT training the calendar has in a form not described above, such as RYT-300 online. */
-const otherCourse = (level: string, mode: Course["mode"], days: number): Course => ({
-  level,
-  mode,
-  title: "Yoga teacher training",
-  text: "A Yoga Alliance teacher training of Siddharth Yogapeeth. Ask us for the details.",
-  duration: `${days} days`,
-  who: "",
-  ask: `Namaste, I would like to know about the ${level} ${mode.toLowerCase()} teacher training.`,
-});
+/** "06.00-07.15 am" and "6-7 am" read as "6:00-7:15 AM" and "6:00-7:00 AM". */
+const timeOf = (t: string) => {
+  const m = /^0?(\d+)(?:[:.](\d\d))?\s*-\s*0?(\d+)(?:[:.](\d\d))?\s*([ap]m)$/i.exec(t.trim());
+  return m ? `${m[1]}:${m[2] || "00"}-${m[3]}:${m[4] || "00"} ${m[5].toUpperCase()}` : t;
+};
+const timesOf = (p: Program) => (p.parts[0]?.sessions || []).map((s) => timeOf(s.time)).filter(Boolean);
+const teachersOf = (p: Program) => p.acharyas.filter((a) => !/^(yoga )?team$/i.test(a.trim()));
+
+/** What the calendar says of the next batch: length, fee, daily times and teachers. */
+function Facts({ o, name }: { o: Option; name: string }) {
+  const times = timesOf(o.next);
+  const teachers = teachersOf(o.next);
+  const days = daysBetween(o.next.start_date, o.next.end_date);
+  const row = "flex items-start gap-3";
+  const icon = "mt-1 shrink-0 text-forest";
+  return (
+    <ul className="grid gap-2.5">
+      <li className={row}>
+        <CalendarDays size={17} className={icon} />
+        <span>{`${days} days`}</span>
+      </li>
+      <li className={row}>
+        <IndianRupee size={17} className={icon} />
+        {o.mode === "Online" ? (
+          <b className="font-head text-forest">{feeOf(o.next)}</b>
+        ) : (
+          <span>
+            {/* The calendar gives no program fee for ashram programs; the owner confirmed there is none for RYT-200. */}
+            {name === "RYT-200" && <b className="block font-head text-forest">No program fee</b>}
+            {o.rooms.length > 0 ? (
+              <>
+                <span>Stay and meals</span> <b className="font-head text-forest">{`From ${rupees(o.rooms[0].total)}`}</b>
+              </>
+            ) : (
+              name !== "RYT-200" && <span>{o.next.fee_text}</span>
+            )}
+          </span>
+        )}
+      </li>
+      {times.length > 0 && (
+        <li className={row}>
+          <Clock size={17} className={icon} />
+          <span>
+            {times.map((t) => (
+              <span key={t} className="block">{t}</span>
+            ))}
+          </span>
+        </li>
+      )}
+      {teachers.length > 0 && (
+        <li className={row}>
+          <UsersRound size={17} className={icon} />
+          <span className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {teachers.map((a) => (
+              <AcharyaName key={a} name={a} photos={o.next.acharya_photos} size={26} />
+            ))}
+          </span>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+/** The dates of a course, each with its own booking. */
+function Batches({ list, max }: { list: Program[]; max: number }) {
+  return (
+    <ul className="divide-y divide-line border-t border-line">
+      {list.slice(0, max).map((p) => (
+        <li key={p.code} className="flex min-h-14 items-center justify-between gap-4 py-2">
+          <span>
+            <span className="block font-head font-bold">{dateRange(p.start_date, p.end_date)}</span>
+            {p.mode !== "Online" && <span className="block text-sm text-muted">{p.venue}</span>}
+          </span>
+          <BookButton program={toBookable(p)} className="btn btn-ghost btn-sm shrink-0">
+            Book <ArrowUpRight size={15} />
+          </BookButton>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const PHASES: [string, string][] = [
   ["Foundations of practice", "Asana alignment, Surya Namaskar, the basics of pranayama, and settling into a daily sadhana."],
@@ -131,12 +191,6 @@ const VOICES: [string, string, string][] = [
   ["From the scientific Hatha Yoga sessions to soulful musical evenings by the River Ravi, every moment brings you closer to your spirit.", "Sw. Anhad and Ma Monika", "Haryana"],
 ];
 
-const AYUSH_COURSES: [string, string, string, string][] = [
-  ["Yoga Course 1: Foundation", "6 days (15 days online)", "₹5,000", "The basics of yoga, equivalent to the Yoga Volunteer Certificate. It is the first part of the path to the AYUSH Yoga Instructor course."],
-  ["Yoga Course 2: Certificate", "60 days online", "₹11,000", "Advanced practice, equivalent to Yoga Protocol Instructor. The second part of the path, approved by the AYUSH department, Government of India."],
-  ["Yoga Course 3: Teacher", "90 days online", "₹16,000", "Become a yoga teacher. Equivalent to the AYUSH Yoga Wellness Instructor course and approved by the AYUSH department, Government of India."],
-];
-
 const WHY = [
   "Guidance inspired by an enlightened master, Samarthguru Siddharth Aulia, whose teaching shapes the curriculum.",
   "An authentic lineage: a unit of Samarthguru Dhara, devoted to the purest forms of yoga and meditation.",
@@ -166,112 +220,210 @@ const FAQ_LD = {
 };
 
 export default async function YogapeethPage() {
-  const { programs, today } = await getUpcoming(365);
-  const ryt = programs.filter((p) => levelOf(p.title) && p.start_date >= today);
-  const courses = [...COURSES];
-  for (const p of ryt) {
-    const level = levelOf(p.title)!;
-    if (!courses.some((c) => c.level === level && c.mode === p.mode)) courses.push(otherCourse(level, p.mode, daysBetween(p.start_date, p.end_date)));
-  }
-  const trainings = (
-    await Promise.all(
-      courses.map(async (c) => {
-        const batches = ryt.filter((p) => levelOf(p.title) === c.level && p.mode === c.mode);
-        const next = batches.find((p) => p.booking_url);
-        const rooms = next && c.mode === "Residential" ? await getRooms(next.booking_url) : [];
-        const fee = c.fee ?? batches[0]?.fee_text.replace(/^Rs\.? ?([\d,]+)\/-$/, "₹$1");
-        const facts: Fact[] = [["Duration", c.duration]];
-        if (fee) facts.push(["Program fee", fee]);
-        if (rooms.length) facts.push(["Stay and meals", `From ${rupees(rooms[0].total)}`]);
-        if (c.who) facts.push(["Who can join", c.who]);
-        return { ...c, batches, next, rooms, facts };
-      }),
-    )
-  ).filter((c) => c.batches.length);
-  const withRooms = trainings.filter((c) => c.rooms.length);
-  const atMadhopur = trainings.some((c) => c.batches.some((p) => /madhopur/i.test(p.venue)));
+  const [{ programs, today }, catalogue] = await Promise.all([getUpcoming(365), getProgramCatalogue()]);
+  const upcoming = programs.filter((p) => p.start_date >= today);
+  const [ryt, ayush] = await Promise.all([coursesOf(RYT, "RYT", upcoming, catalogue), coursesOf(AYUSH, "Yoga Course", upcoming, catalogue)]);
+  const stay = ryt.flatMap((c) => c.options.filter((o) => o.rooms.length).map((o) => ({ ...o, name: c.name })));
+  const atMadhopur = ryt.some((c) => c.options.some((o) => o.batches.some((p) => /madhopur/i.test(p.venue))));
+  /** The next batch of each way to train, for the strip under the header. */
+  const starting = [...ryt, ...ayush]
+    .flatMap((c) => c.options.map((o) => ({ name: c.name, ...o })))
+    .filter((o) => o.next.booking_url)
+    .slice(0, 3);
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(FAQ_LD)} />
-      <PageHead
-        crumbs={[{ label: "Programs", href: "/upcoming-program/" }, { label: "Siddharth Yogapeeth" }]}
-        eyebrow="Yoga Alliance registered"
-        title="Siddharth Yogapeeth"
-        lead="Our school of yoga: Yoga Alliance teacher training, at the ashram or online, and shorter AYUSH-linked online courses for those who want to deepen their own practice."
-      />
-      <Section tone="cream">
-        <div className="mx-auto max-w-3xl text-center">
-          <Eyebrow>Our mission</Eyebrow>
-          <h2 className="h2 mb-5">Your gateway to a 100-year healthy life</h2>
-          <p className="text-[1.05rem] text-muted">
-            Siddharth Yogapeeth is more than a yoga school. It is a unit of Samarthguru Dhara and carries forward our founder&apos;s
-            vision: to give everyone a blueprint for a hundred years of healthy, blissful living. Its teaching joins Gyan, Bhakti, Hatha
-            and Karma Yoga into Sahaj Yoga, the natural path to awakening.
-          </p>
+      <section className="relative overflow-hidden bg-night pb-32 pt-10 text-white">
+        {/* On phones and tablets the photo sits above the text; from lg it fills the right of the header. */}
+        <div className="absolute inset-x-0 top-24 h-[340px] md:h-[460px] lg:bottom-0 lg:left-auto lg:top-0 lg:h-auto lg:w-[66%]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PHOTOS.yogaAsana} alt="" className="h-full w-full object-cover object-[48%_35%]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-night via-transparent via-45% to-night lg:bg-gradient-to-r lg:from-night lg:via-night/35 lg:via-35% lg:to-transparent" />
         </div>
-      </Section>
+        <div className="wrap relative">
+          <Crumbs items={[{ label: "Programs", href: "/upcoming-program/" }, { label: "Siddharth Yogapeeth" }]} light />
+          <div className="rise max-w-xl pt-64 md:pt-96 lg:pb-8 lg:pt-10">
+            <Eyebrow light>Yoga Alliance registered</Eyebrow>
+            <h1 className="mb-5 !text-white" style={{ fontSize: "clamp(2.4rem, 5vw, 3.8rem)" }}>
+              Siddharth Yogapeeth
+            </h1>
+            <p className="mb-8 text-lg text-white/90">
+              Our school of yoga: Yoga Alliance teacher training, at the ashram or online, and shorter AYUSH-linked online courses for those who want to deepen their own practice.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <a href="#courses" className="btn btn-sun">
+                See the courses <ArrowRight size={18} />
+              </a>
+              <a href={waLink("Namaste, I would like to know about the yoga courses at Siddharth Yogapeeth.")} target="_blank" rel="noopener" className="btn btn-ghost-light">
+                <WhatsappIcon /> Ask on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <Section id="courses" className="scroll-mt-20">
-        <SectionHead
-          eyebrow="Teacher training"
-          title="Become a yoga teacher"
-          lead="Choose the training and the batch that suit you, and book your place here."
-        />
-        {!trainings.length && <p className="text-muted">New dates are being scheduled. Ask us for the next batch.</p>}
-        <div className="grid gap-6 lg:grid-cols-2">
-          {trainings.map((c) => (
-              <article key={c.level + c.mode} className="flex flex-col rounded-lg bg-white p-7 shadow-soft">
-                <p className="mb-3 flex flex-wrap gap-2">
-                  <span className="pill !bg-forest !text-white">{c.level}</span>
-                  <span className="pill !bg-cream !text-forest">{c.mode}</span>
-                </p>
-                <h3 className="mb-2 text-2xl">{c.title}</h3>
-                <p className="mb-5 text-muted">{c.text}</p>
-                <dl className="mb-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5">
-                  {c.facts.map(([k, v]) => (
-                    <div key={k}>
-                      <dt className="text-sm text-muted">{k}</dt>
-                      <dd className="font-head font-bold text-forest">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <h4 className="mb-2 font-head text-base font-bold">Next batches</h4>
-                <ul className="mb-6 grid gap-1.5">
-                  {c.batches.slice(0, 6).map((p) => (
-                    <li key={p.code} className="flex flex-wrap justify-between gap-x-4">
-                      <span>{dateRange(p.start_date, p.end_date)}</span>
-                      <span className="text-muted">{p.mode === "Online" ? "Zoom" : p.venue}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-auto flex flex-wrap gap-3">
-                  {c.next && (
-                    <BookButton program={toBookable(c.next)} className="btn btn-leaf btn-sm">
-                      Book the next batch
-                    </BookButton>
-                  )}
-                  <a href={waLink(c.ask)} target="_blank" rel="noopener" className="btn btn-ghost btn-sm">
-                    Ask about this course
-                  </a>
+      {starting.length > 0 && (
+        <div className="wrap relative z-10 -mt-16">
+          <ul className="grid divide-y divide-line overflow-hidden rounded-lg bg-white shadow-soft md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0">
+            {starting.map((o) => (
+              <li key={o.name + o.mode} className="flex items-center justify-between gap-4 p-5 lg:p-6">
+                <div>
+                  <p className="text-sm text-muted">
+                    <span>{o.name}</span> · <span>{o.mode}</span>
+                  </p>
+                  <p className="font-head text-lg font-bold">{dateRange(o.next.start_date, o.next.end_date)}</p>
                 </div>
-              </article>
+                <BookButton program={toBookable(o.next)} className="btn btn-leaf btn-sm shrink-0">
+                  Book <ArrowUpRight size={15} />
+                </BookButton>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <Section id="courses" className="scroll-mt-16">
+        {!ryt.length && !ayush.length && <p className="text-muted">New dates are being scheduled. Ask us for the next batch.</p>}
+        <div className="grid gap-20">
+          {ryt.map((c) => (
+            <div key={c.name} className="grid items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+              <div className="lg:sticky lg:top-28">
+                <Eyebrow>Teacher training</Eyebrow>
+                <h2 className="font-head font-extrabold mb-4 leading-none text-forest" style={{ fontSize: "clamp(3rem, 6vw, 4.8rem)" }}>{c.name}</h2>
+                {c.info.en && <p className="serif -mt-2 mb-5 text-[1.7rem] leading-snug text-forest">{c.info.en}</p>}
+                <div className="rich text-[1.05rem] text-muted" dangerouslySetInnerHTML={{ __html: c.info.html }} />
+                <a href={waLink(`Namaste, I would like to know about the ${c.name} teacher training.`)} target="_blank" rel="noopener" className="btn btn-ghost mt-3">
+                  <WhatsappIcon /> Ask about this course
+                </a>
+              </div>
+              <div className={`grid gap-6 ${c.options.length > 1 ? "md:grid-cols-2" : ""}`}>
+                {c.options.map((o) => {
+                  const Icon = o.mode === "Online" ? MonitorPlay : Home;
+                  return (
+                    <article key={o.mode} className="overflow-hidden rounded-lg bg-white shadow-soft">
+                      <h3 className={`flex items-center gap-3 px-6 py-4 text-xl ${o.mode === "Online" ? "bg-sun !text-night" : "bg-forest !text-white"}`}>
+                        <Icon size={21} /> <span>{o.mode === "Online" ? "Online, from home" : "At the ashram"}</span>
+                      </h3>
+                      <div className="px-6 pb-4 pt-5">
+                        <Facts o={o} name={c.name} />
+                        <h4 className="mb-2 mt-6 font-head text-base font-bold">Next batches</h4>
+                        <Batches list={o.batches} max={6} />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </div>
       </Section>
 
-      {withRooms.length > 0 && (
-        <Section tone="mist">
-          <SectionHead
-            eyebrow="Fees"
-            title="Residential fees by room"
-            lead="Your total is the program fee plus the room you choose. The room contribution covers your stay, meals and local travel for the whole training."
-          />
-          <div className={withRooms.length > 1 ? "grid items-start gap-6 lg:grid-cols-2" : "max-w-3xl"}>
-            {withRooms.map((c) => (
-              <div key={c.level} className="rounded-lg bg-white p-7 shadow-soft">
-                <h3 className="text-xl">{c.level}</h3>
-                <p className="mb-4 text-sm text-muted">
-                  <span>{c.next!.venue}</span> · <span>{dateRange(c.next!.start_date, c.next!.end_date)}</span>
+      {ayush.length > 0 && (
+        <Section tone="cream">
+          <div className="mb-12 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+            <div>
+              <Eyebrow>AYUSH recognised</Eyebrow>
+              <h2 className="h2 mb-4">Yoga courses, one step after another</h2>
+              <p className="lead">
+                Online courses linked to the Ministry of AYUSH, Government of India. Take them for your own practice, or step by step towards teaching yoga.
+              </p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={PHOTOS.yogaSunrise} alt="Four people stretching with raised arms at sunrise" loading="lazy" className="aspect-[2/1] w-full rounded-lg object-cover object-[50%_35%]" />
+          </div>
+          <ol className="overflow-hidden rounded-lg bg-white shadow-soft">
+            {ayush.map((c, i) => {
+              const o = c.options.find((x) => x.next.booking_url) || c.options[0];
+              return (
+                <li key={c.name} className="grid gap-x-10 gap-y-6 border-line p-6 [&+&]:border-t sm:p-8 lg:grid-cols-[1.25fr_0.75fr_1fr]">
+                  <div className="flex gap-5">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-forest font-head text-xl font-extrabold text-white">{i + 1}</span>
+                    <div>
+                      <h3 className="text-2xl">{c.name}</h3>
+                      {c.info.en && <p className="serif mb-2 text-xl leading-snug text-forest">{c.info.en}</p>}
+                      <ReadMore html={c.info.html} />
+                    </div>
+                  </div>
+                  <Facts o={o} name={c.name} />
+                  <div>
+                    <h4 className="mb-2 font-head text-base font-bold">Next batches</h4>
+                    <Batches list={o.batches} max={3} />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </Section>
+      )}
+
+      <Section>
+        <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <SectionHead eyebrow="Teacher training" title="How your training unfolds" />
+            <ol className="relative grid gap-8 before:absolute before:bottom-6 before:left-[21px] before:top-4 before:w-0.5 before:bg-sun">
+              {PHASES.map(([t, d], i) => (
+                <li key={t} className="relative flex gap-5">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sun font-head font-bold text-night">{i + 1}</span>
+                  <div>
+                    <h3 className="mb-1 text-xl">{t}</h3>
+                    <p className="text-muted">{d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={PHOTOS.yogaPark} alt="Students sitting in meditation on yoga mats in a park" loading="lazy" className="mb-8 aspect-[16/9] w-full rounded-lg object-cover object-[50%_60%]" />
+            <h3 className="mb-5 text-2xl text-forest">What the training covers</h3>
+            <ul className="grid gap-x-8 sm:grid-cols-2">
+              {CURRICULUM.map((x) => (
+                <li key={x} className="border-b border-gold/50 py-2.5">{x}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Section>
+
+      <Section tone="night">
+        <h2 className="h2 mb-12 !text-white">A day in the ashram</h2>
+        <ol className="grid gap-7 md:grid-cols-5 md:gap-0">
+          {DAY.map(([time, what]) => (
+            <li key={time} className="flex items-baseline gap-6 md:block md:border-t-2 md:border-sun md:pr-6 md:pt-5">
+              <span className="w-20 shrink-0 font-head text-2xl font-extrabold text-sun md:mb-1 md:block md:text-3xl">{time}</span>
+              <span className="text-lg">{what}</span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section tone="white">
+        <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={PHOTOS.ashramGarden} alt="A garden path to a yellow pavilion at the ashram" loading="lazy" className="mb-8 aspect-[3/2] w-full rounded-lg object-cover" />
+            <Eyebrow>Your stay</Eyebrow>
+            <h2 className="h2 mb-6">Live and train at the ashram</h2>
+            <Ticks
+              items={[
+                "Three fresh sattvic vegetarian meals a day",
+                "Spacious halls for asana and meditation",
+                "Course manual, props and study materials",
+                "Help with your Yoga Alliance registration",
+                ...(atMadhopur ? ["Free pick-up and drop from Pathankot station and Amritsar airport"] : []),
+              ]}
+            />
+            <Link href="/ashrams/" className="btn btn-ghost mt-8">
+              About the ashrams <ArrowRight size={18} />
+            </Link>
+          </div>
+          <div className="grid gap-8">
+            {stay.map((o) => (
+              <div key={o.name} className="rounded-lg bg-cream p-6 sm:p-8">
+                <h3 className="text-2xl text-forest">Choose your room</h3>
+                <p className="mb-5 text-muted">
+                  <span>{o.name}</span> · <span>{o.next.venue}</span> · <span>{dateRange(o.next.start_date, o.next.end_date)}</span>
                 </p>
                 <table className="w-full text-left">
                   <thead className="text-sm text-muted">
@@ -282,81 +434,27 @@ export default async function YogapeethPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {c.fee && (
-                      <tr className="border-t border-line">
-                        <th scope="row" colSpan={2} className="py-2.5 font-normal">Program fee</th>
-                        <td className="py-2.5 pl-3 text-right font-semibold text-forest">{c.fee}</td>
-                      </tr>
-                    )}
-                    {c.rooms.map((r) => (
-                      <tr key={r.type} className="border-t border-line">
-                        <th scope="row" className="py-2.5 font-normal">{r.type}</th>
-                        <td className="py-2.5 pl-3 text-right text-muted">{rupees(r.perDay)}</td>
-                        <td className="py-2.5 pl-3 text-right font-semibold text-forest">{rupees(r.total)}</td>
+                    {o.rooms.map((r) => (
+                      <tr key={r.type} className="border-t border-gold/60">
+                        <th scope="row" className="py-3 font-normal">{r.type}</th>
+                        <td className="py-3 pl-3 text-right text-muted">{rupees(r.perDay)}</td>
+                        <td className="py-3 pl-3 text-right font-head font-bold text-forest">{rupees(r.total)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                <p className="mb-5 mt-4 text-sm text-muted">Prices are for one bed for the whole training, with meals.</p>
+                <BookButton program={toBookable(o.next)} className="btn btn-leaf">
+                  Book your place <ArrowUpRight size={17} />
+                </BookButton>
               </div>
             ))}
           </div>
-        </Section>
-      )}
-
-      <Section>
-        <div className="grid items-start gap-14 lg:grid-cols-[1.2fr_0.8fr]">
-          <div>
-            <SectionHead eyebrow="Course structure" title="How your training unfolds" />
-            <ol className="grid gap-7">
-              {PHASES.map(([t, d], i) => (
-                <li key={t} className="flex gap-5">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sun font-head font-bold text-night">{i + 1}</span>
-                  <div>
-                    <h3 className="mb-1 text-xl">{t}</h3>
-                    <p className="text-muted">{d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="overflow-hidden rounded-lg bg-white shadow-soft">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={PHOTOS.yogaClass} alt="A yoga class at the ashram" loading="lazy" className="aspect-[3/2] w-full object-cover" />
-            <div className="p-7">
-              <h3 className="mb-4 text-xl">A day in the ashram</h3>
-              <dl className="grid gap-2.5">
-                {DAY.map(([time, what]) => (
-                  <div key={time} className="flex gap-5 border-b border-line pb-2.5 last:border-0 last:pb-0">
-                    <dt className="w-12 shrink-0 font-head font-bold text-forest">{time}</dt>
-                    <dd>{what}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        </div>
-      </Section>
-
-      <Section tone="cream">
-        <div className="grid gap-12 md:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <Eyebrow>Curriculum</Eyebrow>
-            <h2 className="h2 mb-4">What the training covers</h2>
-            <p className="text-muted">
-              The syllabus goes beyond Yoga Alliance standards, joining world-class yoga education with the teaching of Samarthguru
-              Siddharth Aulia.
-            </p>
-          </div>
-          <Ticks items={CURRICULUM} />
         </div>
       </Section>
 
       <Section>
-        <SectionHead
-          eyebrow="Faculty"
-          title="Who you learn from"
-          lead="Experienced teachers of asana, philosophy, anatomy and meditation guide every batch."
-        />
+        <SectionHead eyebrow="Faculty" title="Who you learn from" />
         <ul className="grid gap-x-12 gap-y-9 md:grid-cols-2">
           {FACULTY.map(([n, r, d]) => (
             <li key={n} className="border-t-2 border-sun pt-5">
@@ -366,78 +464,6 @@ export default async function YogapeethPage() {
             </li>
           ))}
         </ul>
-      </Section>
-
-      <Section tone="mist">
-        <SectionHead
-          eyebrow="AYUSH recognised"
-          title="Ministry of AYUSH certified yoga courses"
-          lead="Three online courses registered with the Ministry of AYUSH, Government of India. Take them for your own practice, or step by step towards becoming an AYUSH-certified yoga instructor."
-        />
-        <div className="grid gap-6 md:grid-cols-3">
-          {AYUSH_COURSES.map(([t, m, fee, d]) => (
-            <div key={t} className="flex flex-col rounded-lg bg-white p-7 shadow-soft">
-              <span className="pill mb-3 !bg-cream !text-forest">{m}</span>
-              <h3 className="mb-2 text-xl">{t}</h3>
-              <p className="mb-4 flex-1 text-muted">{d}</p>
-              <p className="mb-5 font-head text-lg font-bold text-forest">{fee}</p>
-              <a href={waLink(`Namaste, please share the next dates for the ${t} yoga course.`)} target="_blank" rel="noopener" className="btn btn-ghost btn-sm w-fit">
-                Ask for dates
-              </a>
-            </div>
-          ))}
-        </div>
-      </Section>
-      <Band image={PHOTOS.mountain}>
-        <Eyebrow light>Samarthguru Dham, Murthal</Eyebrow>
-        <h2 className="h2 mb-4">Train at the ashram</h2>
-        <p className="mb-7 text-lg text-white/85">
-          A green forest campus on the historic GT Road near Delhi, with quiet halls for practice and fresh sattvic meals.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link href="#courses" className="btn btn-sun">
-            See the batches
-          </Link>
-          <Link href="/ashrams/" className="btn btn-ghost-light">
-            About the ashrams
-          </Link>
-        </div>
-      </Band>
-
-      <Section>
-        <SectionHead eyebrow="Your stay" title="What is included in residential training" />
-        <div className={`grid gap-6 ${atMadhopur ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-          <div className="rounded-lg border border-line p-7">
-            <h3 className="mb-3 text-xl">Training</h3>
-            <Ticks items={["All sessions with senior acharyas", "Course manual, props and study materials", "Supervised teaching practicum", "Help with your Yoga Alliance registration"]} />
-          </div>
-          <div className="rounded-lg border border-line p-7">
-            <h3 className="mb-3 text-xl">Stay and meals</h3>
-            <Ticks items={["Shared, two-bedded or single rooms", "Three fresh sattvic vegetarian meals a day", "Spacious halls for asana and meditation", "Limited Wi-Fi in the common areas"]} />
-          </div>
-          {atMadhopur && (
-            <div className="rounded-lg border border-line p-7">
-              <h3 className="mb-3 text-xl">At Madhopur</h3>
-              <Ticks
-                items={[
-                  "Free pick-up and drop from Pathankot station and Amritsar airport",
-                  "Trips to Dharamshala and to the local Mini Goa",
-                  "A musical evening on the banks of the Ravi",
-                ]}
-              />
-            </div>
-          )}
-        </div>
-      </Section>
-
-      <Section tone="cream">
-        <div className="grid gap-12 md:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <Eyebrow>Why us</Eyebrow>
-            <h2 className="h2">Why choose Siddharth Yogapeeth</h2>
-          </div>
-          <Ticks items={WHY} />
-        </div>
       </Section>
 
       <Section tone="sun">
@@ -456,10 +482,30 @@ export default async function YogapeethPage() {
       </Section>
 
       <Section>
-        <div className="mx-auto max-w-3xl">
-          <SectionHead eyebrow="Before you ask" title="Siddharth Yogapeeth FAQs" />
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <Eyebrow>Our mission</Eyebrow>
+            <h2 className="h2 mb-5">Your gateway to a 100-year healthy life</h2>
+            <p className="lead">
+              Siddharth Yogapeeth is more than a yoga school. It is a unit of Samarthguru Dhara and carries forward our founder&apos;s
+              vision: to give everyone a blueprint for a hundred years of healthy, blissful living. Its teaching joins Gyan, Bhakti, Hatha
+              and Karma Yoga into Sahaj Yoga, the natural path to awakening.
+            </p>
+          </div>
+          <div className="text-[1.05rem] lg:pt-10">
+            <Ticks items={WHY} />
+          </div>
+        </div>
+      </Section>
+
+      <Section tone="cream">
+        <div className="grid gap-10 lg:grid-cols-[0.6fr_1fr] lg:gap-16">
+          <div>
+            <Eyebrow>Before you ask</Eyebrow>
+            <h2 className="h2">Siddharth Yogapeeth FAQs</h2>
+            <CtaStrip ask="Ask about teacher training" askText="Namaste, I would like to know about the yoga teacher training at Siddharth Yogapeeth." registerHref="#courses" registerLabel="See the courses" />
+          </div>
           <FaqList items={FAQ} />
-          <CtaStrip ask="Ask about teacher training" askText="Namaste, I would like to know about the yoga teacher training at Siddharth Yogapeeth." registerHref="#courses" registerLabel="See the courses" />
         </div>
       </Section>
     </>
