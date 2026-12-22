@@ -70,6 +70,7 @@ export const NAV: NavItem[] = [
     href: "/upcoming-program/",
     children: [
       { label: "All programs", href: "/upcoming-program/" },
+      { label: "Sadhna path", href: "/sadhna-path/" },
       { label: "Retreats at the ashrams", href: "/offline-programs/" },
       { label: "Online programs", href: "/online-meditation-programs/" },
       { label: "Program families", href: "/program-families/" },
@@ -122,6 +123,7 @@ export const FOOTER_LINKS = {
     { label: "Learning & training", href: "/learning-training/" },
     { label: "Siddharth Dhyan Yoga", href: "/siddharth-dhyan-yoga/" },
     { label: "Sahaj Yoga path", href: "/samarthguru-sahaj-yoga/" },
+    { label: "Sadhna path", href: "/sadhna-path/" },
     { label: "Siddharth Yogapeeth", href: "/siddharth-yogapeeth/" },
   ],
   "Samarthguru Dhara": [
