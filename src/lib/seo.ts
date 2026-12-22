@@ -187,6 +187,13 @@ export const SEO: Record<string, Seo> = {
     image: PHOTOS.ganga,
     imageAlt: "Karma Dham by the Ganga",
   },
+  "/global-spiritual-revolution-mission/": {
+    title: "Global Spiritual Revolution Mission (GSRM)",
+    description:
+      "A joint initiative of Samarthguru Dhara and IIYM: Sahaj Yoga, mental health for youth, stress management at work and Pragyacharya for teachers.",
+    image: PHOTOS.dhyanHall,
+    imageAlt: "Seekers meditating together in the hall",
+  },
   "/privacy-policy/": {
     title: "Privacy Policy | Samarthguru Dhara",
     description: "How Samarthguru Dhara collects, uses and protects the information you give when you use this website, register for a program or order a book.",
