@@ -17,6 +17,7 @@ const SECTIONS: [string, string[]][] = [
     "Programs and the path",
     [
       "/samarthguru-sahaj-yoga/",
+      "/sadhna-path/",
       "/siddharth-dhyan-yoga/",
       "/upcoming-program/",
       "/calendar/",
