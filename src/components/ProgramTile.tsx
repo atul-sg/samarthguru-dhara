@@ -59,9 +59,11 @@ export default function ProgramTile({ p, today }: { p: Program; today?: string }
           <li className="flex items-center gap-2">
             <Clock size={16} className="shrink-0 text-forest" /> {dateRange(p.start_date, p.end_date)} · {days} {days === 1 ? "day" : "days"}
           </li>
-          {p.lead_acharya && (
-            <li className="flex items-center gap-2">
-              <AcharyaName name={p.lead_acharya} photos={p.acharya_photos} size={22} />
+          {p.acharyas.length > 0 && (
+            <li className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              {p.acharyas.map((a) => (
+                <AcharyaName key={a} name={a} photos={p.acharya_photos} size={22} />
+              ))}
             </li>
           )}
         </ul>
