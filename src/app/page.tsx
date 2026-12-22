@@ -161,6 +161,43 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ---------- the guru ---------- */}
+      <section className="section bg-sun">
+        <div className="wrap grid items-center gap-12 md:grid-cols-[0.9fr_1.1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PHOTOS.guru} alt="Samarthguru Siddharth Aulia" loading="lazy" className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-lg object-cover shadow-soft" />
+          <div>
+            <Eyebrow>Guided by the wisdom of</Eyebrow>
+            <h2 className="h2 mb-5 !text-ink">Samarthguru Siddharth Aulia</h2>
+            <div className="grid gap-4 text-[1.05rem] text-ink/85">
+              <p>
+                The founder of Samarthguru Dhara: an Enlightened Master, Spiritual Scientist, Mystic, Siddha Yogi, Poet and Author whose
+                teachings have touched seekers around the world.
+              </p>
+              <p>
+                Born Virendra Kumar Singh on 23 September 1942 in Karma, Bihar, he studied at the prestigious Netarhat Residential School,
+                then earned his M.Sc., AISM and Ph.D. from IIT (Indian School of Mines), Dhanbad. He completed a Senior Executive Course at
+                Manchester Business School, UK, worked as a lecturer and author in Geology (his book Koyle Ki Gaveshna earned the Indira
+                Gandhi Award, 1984) and served as General Manager at Coal India Ltd. until 2002.
+              </p>
+              <p>
+                His wisdom unites Gyan Yoga (Knowledge), Bhakti Yoga (Devotion) and Karma Yoga (Action), together known as Sahaj Yoga, the
+                natural path to awakening. His vision is to make Sanatan Dharma, the eternal path of truth and peace, accessible to all.
+              </p>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/samarthguru-siddharth-aulia/" className="btn btn-forest">
+                His journey
+              </Link>
+              <Link href="/siddharth-dhyan-yoga/" className="btn btn-ghost">
+                Learn with him
+              </Link>
+            </div>
+            <LatestXPost post={xPost} />
+          </div>
+        </div>
+      </section>
+
       {/* ---------- how we teach ---------- */}
       <section className="section bg-white">
         <div className="wrap">
@@ -378,43 +415,6 @@ export default async function HomePage() {
                 </div>
               </Link>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- the guru ---------- */}
-      <section className="section bg-sun">
-        <div className="wrap grid items-center gap-12 md:grid-cols-[0.9fr_1.1fr]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PHOTOS.guru} alt="Samarthguru Siddharth Aulia" loading="lazy" className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-lg object-cover shadow-soft" />
-          <div>
-            <Eyebrow>Guided by the wisdom of</Eyebrow>
-            <h2 className="h2 mb-5 !text-ink">Samarthguru Siddharth Aulia</h2>
-            <div className="grid gap-4 text-[1.05rem] text-ink/85">
-              <p>
-                The founder of Samarthguru Dhara: an Enlightened Master, Spiritual Scientist, Mystic, Siddha Yogi, Poet and Author whose
-                teachings have touched seekers around the world.
-              </p>
-              <p>
-                Born Virendra Kumar Singh on 23 September 1942 in Karma, Bihar, he studied at the prestigious Netarhat Residential School,
-                then earned his M.Sc., AISM and Ph.D. from IIT (Indian School of Mines), Dhanbad. He completed a Senior Executive Course at
-                Manchester Business School, UK, worked as a lecturer and author in Geology (his book Koyle Ki Gaveshna earned the Indira
-                Gandhi Award, 1984) and served as General Manager at Coal India Ltd. until 2002.
-              </p>
-              <p>
-                His wisdom unites Gyan Yoga (Knowledge), Bhakti Yoga (Devotion) and Karma Yoga (Action), together known as Sahaj Yoga, the
-                natural path to awakening. His vision is to make Sanatan Dharma, the eternal path of truth and peace, accessible to all.
-              </p>
-            </div>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/samarthguru-siddharth-aulia/" className="btn btn-forest">
-                His journey
-              </Link>
-              <Link href="/siddharth-dhyan-yoga/" className="btn btn-ghost">
-                Learn with him
-              </Link>
-            </div>
-            <LatestXPost post={xPost} />
           </div>
         </div>
       </section>
