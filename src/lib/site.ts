@@ -172,4 +172,5 @@ export const PHOTOS = {
   healthGarden: media("health-healing-garden-pavilion-e3ad8bb056.jpg"),
   corporateWellness: media("cat-corporate-wellness-cb5ee5dd29.jpg"),
   varHall: media("var-closeup-hall-018a45b48f.jpg"),
+  groupSitting: "/photos/group-sitting.jpg",
 };
