@@ -30,11 +30,11 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
     ],
     programsTitle: "Health & healing programs",
     programs: [
-      // Kayakalpam is now Kriya Yoga (owner, 2026-12-22).
-      { name: "Kriya Yoga", dates: true },
-      ...["Nature Healing", "Mudra Healing", "Swasthya Pragya", "Homeo Pragya", "Ayurved Pragya", "Siddha Shakti Yoga"].map(named),
+      // Each with its dates (owner, 2026-12-22). Kayakalpam is now Kriya Yoga.
+      ...["Kriya Yoga", "Nature Healing", "Mudra Healing", "Swasthya Pragya", "Homeo Pragya", "Ayurved Pragya", "Siddha Shakti Yoga"].map((name) => ({ name, dates: true })),
       {
         name: "Nature Living retreat",
+        dates: true,
         text: "Always rushing, scrolling and running, but never quite feeling alive? Step into nature at Samarthguru Dham and remember what it is to breathe deeply, think clearly and be present.",
       },
       {
