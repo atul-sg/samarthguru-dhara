@@ -30,6 +30,7 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
   [/^(\d+) (online|residential)$/, (t, n, mode) => `${n} ${t(mode)}`],
   [/^(\d+) books?$/, (_, n) => `${n} पुस्तकें`],
   [/^(\d)-bedded$/, (_, n) => `${n}-बेड`],
+  [/^From (₹[\d,]+)$/, (_, n) => `${n} से`],
   [/^and (\d+) more$/, (_, n) => `और ${n} अन्य`],
   [/^in ([A-Z][a-z]{2} \d{4})$/, (t, m) => `${t(m)} में`],
   [/^(.+) · (\d+) days?$/, (t, x, n) => `${t(x)} · ${n} दिन`],
