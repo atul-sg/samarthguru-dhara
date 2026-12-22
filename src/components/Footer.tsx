@@ -1,11 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { CONTACT, FOOTER_LINKS, LOGO, SITE_NAME } from "@/lib/site";
 import { SocialLinks } from "./SocialIcons";
 import NewsletterForm from "./NewsletterForm";
+import { useLocalize } from "@/i18n/client";
 
 export default function Footer({ kendras = 74, countries = 2 }: { kendras?: number; countries?: number }) {
-  return (
+  const L = useLocalize();
+  return L(
     <footer className="relative bg-night pt-20 text-white/80 [&_a]:text-white/85 [&_a:hover]:text-sun">
       <div className="wrap grid gap-12 pb-14 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
         <div>

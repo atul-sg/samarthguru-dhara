@@ -6,22 +6,27 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Menu, X, Phone, Mail } from "lucide-react";
 import { CONTACT, LOGO, NAV, SITE_NAME } from "@/lib/site";
 import { SocialLinks } from "./SocialIcons";
+import LangSwitch from "./LangSwitch";
+import { useLocalize } from "@/i18n/client";
+import { englishPath } from "@/i18n/config";
 
 function Logo() {
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-3 no-underline" aria-label={`${SITE_NAME} home`}>
+    <Link href="/" className="flex min-w-0 items-center gap-2 no-underline sm:shrink-0 sm:gap-3" aria-label={`${SITE_NAME} home`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={LOGO} alt="" className="h-11 w-11 object-contain" />
+      <img src={LOGO} alt="" className="h-11 w-11 shrink-0 object-contain" />
       <span className="leading-tight">
-        <span className="block font-head text-[1.15rem] font-bold text-forest">{SITE_NAME}</span>
-        <small className="serif block text-[0.9rem] text-ink/80">scientific spirituality</small>
+        <span className="block font-head text-[1.15rem] font-bold text-forest max-[399px]:text-base">{SITE_NAME}</span>
+        <small className="serif block text-[0.9rem] text-ink/80 max-[349px]:hidden">scientific spirituality</small>
       </span>
     </Link>
   );
 }
 
 export default function Header() {
+  const L = useLocalize();
   const pathname = usePathname();
+  const path = englishPath(pathname || "/");
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -37,14 +42,14 @@ export default function Header() {
     document.body.style.overflow = open ? "hidden" : "";
   }, [open]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href.split("#")[0]));
+  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.split("#")[0]));
 
-  return (
+  return L(
     <>
       <header
         className={`sticky top-0 z-50 bg-white transition ${solid ? "bg-white/95 shadow-[0_6px_24px_rgba(33,33,33,.10)] backdrop-blur" : ""}`}
       >
-        <div className="wrap flex h-[70px] items-center justify-between gap-6 lg:h-[84px]">
+        <div className="wrap flex h-[70px] items-center justify-between gap-2 sm:gap-6 lg:h-[84px]">
           <Logo />
           <nav className="hidden items-center gap-7 xl:flex" aria-label="Main">
             {NAV.map((item) =>
@@ -97,7 +102,8 @@ export default function Header() {
               ),
             )}
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <LangSwitch />
             <Link href="/upcoming-program/" className="btn btn-sun hidden sm:inline-flex">
               Register
             </Link>

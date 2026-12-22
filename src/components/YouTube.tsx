@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Play } from "lucide-react";
+import { useLocalize } from "@/i18n/client";
 
 /** Shows a thumbnail first and only loads the YouTube player when it is clicked. */
 export default function YouTube({
@@ -17,9 +18,10 @@ export default function YouTube({
   caption?: string;
   className?: string;
 }) {
+  const L = useLocalize();
   const [play, setPlay] = useState(false);
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-  return (
+  return L(
     <div className={`relative overflow-hidden bg-ink ${className}`}>
       {play ? (
         <iframe

@@ -1,14 +1,17 @@
+"use client";
+
 import Link from "next/link";
-import { getAnnouncement } from "@/lib/cal";
+import type { getAnnouncement } from "@/lib/cal";
 import { dateRange } from "@/lib/format";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
 import { SocialLinks } from "@/components/SocialIcons";
+import { useLocalize } from "@/i18n/client";
 
 /** The yellow bar at the very top: the next programme starting, with a register button, and the social links on wide screens. */
-export default async function Announcement() {
-  const next = await getAnnouncement().catch(() => null);
-  return (
+export default function Announcement({ next }: { next: Awaited<ReturnType<typeof getAnnouncement>> }) {
+  const L = useLocalize();
+  return L(
     <div className="bg-sun text-ink">
       <div className="wrap xl:grid xl:grid-cols-[1fr_auto_1fr] xl:items-center">
         <span className="hidden xl:block" />

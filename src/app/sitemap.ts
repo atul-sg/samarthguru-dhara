@@ -5,6 +5,7 @@ import { bookSlug } from "@/components/BookCard";
 import { getUpcoming } from "@/lib/cal";
 import { GURUS, GURU_TERMS, FESTIVALS, FESTIVAL_TERMS } from "@/lib/articles";
 import { getCategoriesSafe, getPostsSafe } from "@/lib/blog";
+import { hasHindi } from "@/i18n/config";
 
 export const revalidate = 3600;
 
@@ -43,5 +44,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...posts.map((a) => ({ url: SITE_URL + a.path, lastModified: new Date(a.modified || a.date), priority: 0.6 })),
       ]
     : [];
-  return [...pages, ...insight, ...festivals, ...blog, ...books, ...progs];
+  const english: MetadataRoute.Sitemap = [...pages, ...insight, ...festivals, ...blog, ...books, ...progs];
+  // Each page with a Hindi version is listed in both languages, each naming the other.
+  return english.flatMap((entry) => {
+    const path = entry.url.slice(SITE_URL.length);
+    if (!hasHindi(path)) return [entry];
+    const hi = `${SITE_URL}/hi${path}`;
+    const alternates = { languages: { en: entry.url, hi, "x-default": entry.url } };
+    return [{ ...entry, alternates }, { ...entry, url: hi, alternates }];
+  });
 }

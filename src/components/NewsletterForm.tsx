@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { postForm } from "@/lib/client-api";
 import FormThanks from "@/components/FormThanks";
+import { useLocalize } from "@/i18n/client";
 
 export default function NewsletterForm() {
+  const L = useLocalize();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [msg, setMsg] = useState("");
@@ -22,9 +24,9 @@ export default function NewsletterForm() {
     }
   }
 
-  if (state === "done") return <FormThanks message={msg} light />;
+  if (state === "done") return L(<FormThanks message={msg} light />);
 
-  return (
+  return L(
     <form onSubmit={submit} className="flex flex-col gap-2.5 sm:flex-row">
       <label htmlFor="news-email" className="sr-only">
         Email

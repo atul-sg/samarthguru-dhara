@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MapPin, Phone, Search } from "lucide-react";
 import type { Kendra } from "@/lib/cal";
+import { useLocalize } from "@/i18n/client";
 
 export const kendraPlace = (k: Kendra) =>
   [k.city, k.state?.code ? k.state.name : "", k.country?.id && k.country.name !== "India" ? k.country.name : ""]
@@ -14,6 +15,7 @@ export const mapUrl = (k: Kendra) =>
   "https://maps.google.com/?q=" + encodeURIComponent([k.name, k.city, k.state?.code ? k.state.name : "", k.country?.id ? k.country.name : ""].filter(Boolean).join(", "));
 
 export default function CentresPreview({ kendras }: { kendras: Kendra[] }) {
+  const L = useLocalize();
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const rows = kendras.filter((k) => k.city && k.name.toUpperCase() !== "ONLINE");
@@ -22,7 +24,7 @@ export default function CentresPreview({ kendras }: { kendras: Kendra[] }) {
     return hits.sort((a, b) => a.name.localeCompare(b.name));
   }, [kendras, q]);
 
-  return (
+  return L(
     <div className="rounded-lg bg-white p-6 shadow-soft">
       <label className="relative mb-4 block">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
