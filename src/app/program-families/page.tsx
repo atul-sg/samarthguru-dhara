@@ -3,6 +3,7 @@ import { pageMeta } from "@/lib/seo";
 import FamiliesView from "@/components/FamiliesView";
 
 export const metadata: Metadata = pageMeta("/program-families/");
+export const revalidate = 900;
 
 export default function FamiliesPage() {
   return <FamiliesView />;

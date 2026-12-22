@@ -32,8 +32,7 @@ Answer only from the site summary below. It is your whole knowledge of the organ
 <site_summary>
 `;
 
-let system: string | null = null;
-const systemPrompt = () => (system ??= `${INSTRUCTIONS}${buildSiteSummary()}\n</site_summary>`);
+const systemPrompt = async () => `${INSTRUCTIONS}${await buildSiteSummary()}\n</site_summary>`;
 
 /** A small per-IP limit so one visitor can't run up the bill: 30 questions per 10 minutes. */
 const hits = new Map<string, number[]>();
@@ -68,6 +67,7 @@ export async function POST(req: Request) {
   if (!messages.length || messages[messages.length - 1].role !== "user")
     return Response.json({ error: "Please type a question." }, { status: 400 });
 
+  const system = await systemPrompt();
   client ??= new Anthropic();
   const stream = client.beta.messages.stream({
     model: MODEL,
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     output_config: { effort: "low" },
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    system: [{ type: "text", text: systemPrompt(), cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages,
   });
 

@@ -10,7 +10,7 @@ import Seeker from "@/components/sadhna/Seeker";
 import { PATH_LEVELS, type PathLevel } from "@/lib/content";
 import { getProgramCatalogue, getUpcoming, type Program, type ProgramInfo } from "@/lib/cal";
 import { dateRange, slugify } from "@/lib/format";
-import { guideDays, guideFor, HATH_PROGRAMS, KARMA_PROGRAMS, programKey, TITLE_LINE, type GuideProgram } from "@/lib/program-guide";
+import { guideFor, HATH_PROGRAMS, KARMA_PROGRAMS, listedProgram, programKey, TITLE_LINE, type GuideProgram, type ListedProgram } from "@/lib/program-guide";
 import { milestoneOf, STAGES } from "@/lib/sadhna";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS } from "@/lib/site";
@@ -103,18 +103,17 @@ function Level({ lv, info, next }: { lv: PathLevel; info?: ProgramInfo; next?: P
 }
 
 /** A Hath Yoga or Karma Yoga program. */
-function LivingProgram({ g, next }: { g: GuideProgram; next?: Program }) {
-  const days = guideDays(g);
+function LivingProgram({ g, next }: { g: ListedProgram; next?: Program }) {
   return (
     <li id={slugify(g.name)} className="flex scroll-mt-28 flex-col rounded-lg bg-white p-6 shadow-[0_2px_10px_rgba(33,33,33,.07)]">
       <h3 className="text-xl">{g.name}</h3>
       {g.en && <p className="serif text-xl leading-snug text-forest">{g.en}</p>}
-      <p className="mb-4 mt-3 text-[0.95rem] text-muted">{g.text}</p>
+      <div className="rich mb-4 mt-3 text-[0.95rem] text-muted [&>p:last-child]:mb-0" dangerouslySetInnerHTML={{ __html: g.html }} />
       <ul className="mt-auto grid gap-1.5 text-sm text-muted">
-        {days && (
+        {g.days && (
           <li className="flex items-center gap-2">
             <Clock size={15} className="shrink-0 text-forest" />
-            <span>{days}</span>
+            <span>{g.days}</span>
           </li>
         )}
         {g.before && (
@@ -208,7 +207,7 @@ export default async function PathPage() {
   const living = (list: GuideProgram[]) => (
     <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {list.map((g) => (
-        <LivingProgram key={g.name} g={g} next={programs.find((p) => p.start_date >= today && guideFor(p.title) === g)} />
+        <LivingProgram key={g.name} g={listedProgram(g.name, catalogue)} next={programs.find((p) => p.start_date >= today && guideFor(p.title) === g)} />
       ))}
     </ul>
   );
