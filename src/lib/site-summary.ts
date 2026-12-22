@@ -12,7 +12,7 @@ import { GURUS, FESTIVALS } from "@/lib/articles";
 import { bookSlug } from "@/components/BookCard";
 
 const SECTIONS: [string, string[]][] = [
-  ["About", ["/about-us/", "/samarthguru-siddharth-aulia/", "/frequently-asked-questions/"]],
+  ["About", ["/about-us/", "/samarthguru-siddharth-aulia/", "/global-spiritual-revolution-mission/", "/frequently-asked-questions/"]],
   [
     "Programs and the path",
     [
