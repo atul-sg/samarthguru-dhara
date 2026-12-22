@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Program } from "@/lib/cal";
 import ProgramTile from "../ProgramTile";
+import { useLocalize } from "@/i18n/client";
 
 const FILTERS = [
   ["all", "All"],
@@ -12,6 +13,7 @@ const FILTERS = [
 ] as const;
 
 export default function HomePrograms({ programs, today }: { programs: Program[]; today: string }) {
+  const L = useLocalize();
   const [tab, setTab] = useState<(typeof FILTERS)[number][0]>("all");
   const shown = useMemo(() => {
     const rows = programs.filter((p) =>
@@ -22,7 +24,7 @@ export default function HomePrograms({ programs, today }: { programs: Program[];
     return rows.filter((p) => !seen.has(p.title.toLowerCase()) && seen.add(p.title.toLowerCase())).slice(0, 6);
   }, [programs, tab]);
 
-  return (
+  return L(
     <>
       <div className="mb-8 flex flex-wrap gap-2" role="tablist">
         {FILTERS.map(([k, label]) => (

@@ -1,0 +1,80 @@
+/**
+ * Looks up the Hindi for an English text of the site. The English text itself is the key, so
+ * editing a page's English shows that sentence in English on the Hindi page until its line in
+ * src/i18n/hi/*.json is updated (npm run i18n:check lists those).
+ */
+export type Translate = (text: string) => string;
+
+const normal = (s: string) => s.replace(/\s+/g, " ").replace(/’/g, "'").trim().toLowerCase();
+
+const MONTHS: Record<string, string> = {
+  jan: "जनवरी", feb: "फ़रवरी", mar: "मार्च", apr: "अप्रैल", may: "मई", jun: "जून",
+  jul: "जुलाई", aug: "अगस्त", sep: "सितंबर", oct: "अक्टूबर", nov: "नवंबर", dec: "दिसंबर",
+};
+/** "17 - 19 Dec 2026", "Dec 2026", "28 Dec 2026 - 2 Jan 2027" */
+const DATE =
+  /^(?=.*[A-Z][a-z]{2})(?:\d{1,4}|[-–\s]|Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|June?|July?|Aug(ust)?|Sept?(ember)?|Oct(ober)?|Nov(ember)?|Dec(ember)?)+$/;
+
+/** Sentences with a changing part (a number, a name, a program). */
+const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
+  [/^Play: (.+)$/, (t, x) => `चलाएँ: ${t(x)}`],
+  [/^(\d+) Dhyan Kendras$/, (_, n) => `${n} ध्यान केंद्र`],
+  [/^Dhyan Kendras in (\d+) countries$/, (_, n) => `${n} देशों में ध्यान केंद्र`],
+  [/^· (.+)$/, (t, x) => `· ${t(x)}`],
+  [/^Dhyan Kendra, (.+)$/, (t, x) => `ध्यान केंद्र, ${t(x)}`],
+  [/^(.+) \((Online|Residential)\)$/, (t, x, mode) => `${t(x)} (${t(mode)})`],
+  [/^(\d+) (online|residential)$/, (t, n, mode) => `${n} ${t(mode)}`],
+  [/^(\d+) books?$/, (_, n) => `${n} पुस्तकें`],
+  [/^(\d)-bedded$/, (_, n) => `${n}-बेड`],
+  [/^and (\d+) more$/, (_, n) => `और ${n} अन्य`],
+  [/^in ([A-Z][a-z]{2} \d{4})$/, (t, m) => `${t(m)} में`],
+  [/^(.+) · (\d+) days?$/, (t, x, n) => `${t(x)} · ${n} दिन`],
+  [/^Next programs at (.+)$/, (t, x) => `${t(x)} के अगले कार्यक्रम`],
+  [/^Books in (.+)$/, (t, x) => `${t(x)} पुस्तकें`],
+  [/^(.+): Book by Samarthguru Siddharth(?: Aulia)?$/, (t, x) => `${t(x)}: समर्थगुरु सिद्धार्थ की पुस्तक`],
+  [/^(.+) \| Samarthguru Dhara Books$/, (t, x) => `${t(x)} | समर्थगुरु धारा पुस्तकें`],
+  [/^Read Samarthguru's latest post on X, (.+)$/, (t, d) => `X पर समर्थगुरु का नवीनतम संदेश पढ़ें, ${t(d)}`],
+  [/^Send the filled form to our reception team on WhatsApp at (.+) or (.+)\.$/, (_, a, b) => `भरा हुआ फ़ॉर्म WhatsApp पर हमारी रिसेप्शन टीम को ${a} या ${b} पर भेजें।`],
+  [/^It is mandatory to do (.+?) before (.+?) for all participants below 65 years\.$/, (t, a, b) =>
+    `65 वर्ष से कम आयु के सभी प्रतिभागियों के लिए ${t(b)} से पहले ${t(a)} करना अनिवार्य है।`],
+  [/^You're subscribed\. News from Samarthguru Dhara will come to (.+)\.$/, (_, e) => `आप जुड़ गए हैं। समर्थगुरु धारा के समाचार ${e} पर आएँगे।`],
+  [/^We have your message, (.+), and will reply to (.+) soon\.$/, (_, n, e) => `${n}, आपका संदेश मिल गया है। हम शीघ्र ही ${e} पर उत्तर देंगे।`],
+  [/^Thank you, (.+?)\. The ashram team has your registration request for (.+) and will call you on (.+) to confirm your place\.$/, (t, n, p, tel) =>
+    `धन्यवाद, ${n}। ${t(p)} के लिए आपका रजिस्ट्रेशन अनुरोध आश्रम की टीम को मिल गया है। स्थान पक्का करने के लिए वे ${tel} पर फ़ोन करेंगे।`],
+  [/^We couldn't send this just now\. Please try again in a few minutes, or call or WhatsApp us on (.+)\.$/, (_, tel) =>
+    `अभी यह नहीं भेजा जा सका। कृपया कुछ मिनट बाद फिर प्रयास करें, या ${tel} पर फ़ोन या WhatsApp करें।`],
+  // Program titles as the calendar writes them: "Spl Hans Pragya", "Kirtan M (Eng)", "Sid Dhyan Yoga-E"
+  [/^(?:Spl|Special) (.+)$/i, (t, x) => (t(x) === x ? `Spl ${x}` : `विशेष ${t(x)}`)],
+  [/^(.+?) ?\((?:E|Eng|English)\)$/, (t, x) => `${t(x)} (अंग्रेज़ी)`],
+  [/^(.+?) ?-E$/, (t, x) => `${t(x)} (अंग्रेज़ी)`],
+  [/^(.+?) \(Hindi\)$/, (t, x) => `${t(x)} (हिंदी)`],
+  [/^(.+?) \(T\)$/, (t, x) => `${t(x)} (T)`],
+];
+
+export function makeTranslate(...dictionaries: Record<string, string>[]): Translate {
+  const dict = new Map<string, string>();
+  for (const d of dictionaries) for (const [en, hi] of Object.entries(d)) dict.set(normal(en), hi);
+
+  const core: Translate = (text) => {
+    const found = dict.get(normal(text));
+    if (found !== undefined) return found;
+    if (DATE.test(text)) return text.replace(/[A-Z][a-z]+/g, (m) => MONTHS[m.slice(0, 3).toLowerCase()] ?? m);
+    for (const [re, make] of PATTERNS) {
+      const m = re.exec(text);
+      if (m) return make(core, ...m.slice(1));
+    }
+    if (text.includes(" · ")) return text.split(" · ").map(core).join(" · ");
+    if (text.includes(", ")) {
+      // "Program, 17 - 19 Dec 2026": only when every part is known, never half a sentence.
+      const parts = text.split(", ");
+      const out = parts.map(core);
+      if (out.every((x, i) => x !== parts[i])) return out.join(", ");
+    }
+    return text;
+  };
+
+  return (text) => {
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text)!;
+    return /[A-Za-z]/.test(m[2]) ? m[1] + core(m[2]) + m[3] : text;
+  };
+}

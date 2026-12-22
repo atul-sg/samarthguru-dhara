@@ -6,6 +6,7 @@ import BookOrderForm from "@/components/BookOrderForm";
 import BookCard, { bookSlug } from "@/components/BookCard";
 import { BOOKS } from "@/lib/content";
 import { codeFromSlug, rupees } from "@/lib/format";
+import { languageAlternates } from "@/i18n/config";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, ...languageAlternates(url) },
     openGraph: { title, description, url, type: "book", siteName: "Samarthguru Dhara", locale: "en_IN", images: [{ url: b.cover, alt: b.title }] },
     twitter: { card: "summary_large_image", title, description, images: [b.cover] },
   };

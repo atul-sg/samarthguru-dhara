@@ -14,6 +14,7 @@ import { SITE_URL, ldJson, snippet } from "@/lib/seo";
 import { registerLink } from "@/lib/register";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
+import { languageAlternates } from "@/i18n/config";
 
 export const revalidate = 900;
 
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, ...languageAlternates(url) },
     openGraph: { title, description, url, type: "website", siteName: "Samarthguru Dhara", locale: "en_IN", images },
     twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) },
   };

@@ -5,6 +5,7 @@ import { CheckCircle2, MessageCircle } from "lucide-react";
 import type { Book } from "@/lib/content";
 import { rupees } from "@/lib/format";
 import { waLink } from "@/lib/site";
+import { useLocalize } from "@/i18n/client";
 
 /**
  * Book orders go to the team on WhatsApp, as on the WordPress site ("Hi, I need to buy book = …"):
@@ -12,6 +13,7 @@ import { waLink } from "@/lib/site";
  */
 
 export default function BookOrderForm({ book }: { book: Book }) {
+  const L = useLocalize();
   const [qty, setQty] = useState(1);
   const [link, setLink] = useState("");
 
@@ -35,7 +37,7 @@ export default function BookOrderForm({ book }: { book: Book }) {
   }
 
   if (link)
-    return (
+    return L(
       <div className="flex items-start gap-3 rounded-lg bg-leaf/10 p-5 text-forest">
         <CheckCircle2 className="shrink-0" />
         <div>
@@ -50,7 +52,7 @@ export default function BookOrderForm({ book }: { book: Book }) {
       </div>
     );
 
-  return (
+  return L(
     <form onSubmit={submit} className="grid gap-3.5">
       <div className="field">
         <label htmlFor="b-name">Name *</label>

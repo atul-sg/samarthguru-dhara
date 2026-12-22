@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Mail, MapPin, Navigation, Phone, Search, User } from "lucide-react";
 import type { Kendra } from "@/lib/cal";
 import { mapUrl } from "./home/CentresPreview";
+import { useLocalize } from "@/i18n/client";
 
 const NOT_SET = "State not set";
 
@@ -14,6 +15,7 @@ const lines = (k: Kendra) =>
     .join(", ");
 
 export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
+  const L = useLocalize();
   const rows = useMemo(() => kendras.filter((k) => k.name && k.name.toUpperCase() !== "ONLINE"), [kendras]);
   const [country, setCountry] = useState("");
   const [state, setState] = useState("");
@@ -48,7 +50,7 @@ export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
     g.get(s)!.push(k);
   }
 
-  return (
+  return L(
     <div>
       <div className="mb-6 grid gap-3 rounded-lg bg-white p-5 shadow-soft md:grid-cols-[1fr_1fr_1fr_1.4fr_auto]">
         <select className="input" value={country} onChange={(e) => (setCountry(e.target.value), setState(""), setCity(""))} aria-label="Country">
@@ -87,7 +89,7 @@ export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
         <div key={c} className="mb-10">
           <h3 className="mb-1 text-2xl text-forest">{c}</h3>
           <p className="mb-4 text-sm text-muted">
-            {[...states.values()].reduce((a, b) => a + b.length, 0)} Dhyan Kendra{[...states.values()].reduce((a, b) => a + b.length, 0) === 1 ? "" : "s"}
+            {total(states)} {total(states) === 1 ? "Dhyan Kendra" : "Dhyan Kendras"}
           </p>
           {[...states.entries()].map(([s, ks]) => (
             <div key={s || "—"} className="mb-6">
@@ -148,6 +150,8 @@ export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
     </div>
   );
 }
+
+const total = (states: Map<string, Kendra[]>) => [...states.values()].reduce((n, ks) => n + ks.length, 0);
 
 function count(values: string[]): [string, number][] {
   const m = new Map<string, number>();

@@ -5,6 +5,7 @@ import { ChevronDown, Search } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { MONTHS, parseDay } from "@/lib/format";
 import ProgramTile from "../ProgramTile";
+import { useLocalize } from "@/i18n/client";
 
 export type Mode = "all" | "Online" | "Residential" | "free";
 const PAGE = 12;
@@ -16,6 +17,7 @@ const monthLabel = (key: string) => {
 };
 
 export default function ProgramsExplorer({ programs, today, initialMode = "all" }: { programs: Program[]; today: string; initialMode?: Mode }) {
+  const L = useLocalize();
   const running = programs.filter((p) => p.start_date < today);
   const upcoming = programs.filter((p) => p.start_date >= today);
   const venues = useMemo(
@@ -77,7 +79,7 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
     setShown(PAGE);
   };
 
-  return (
+  return L(
     <div>
       {/* month strip */}
       <div className="mb-5 flex gap-2 overflow-x-auto pb-2">

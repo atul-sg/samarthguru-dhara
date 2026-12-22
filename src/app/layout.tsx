@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Inter, Manrope } from "next/font/google";
+import { Cormorant_Garamond, Inter, Manrope, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import Announcement from "@/components/Announcement";
 import Header from "@/components/Header";
@@ -8,7 +8,8 @@ import BottomBar from "@/components/BottomBar";
 import HashRedirect from "@/components/HashRedirect";
 import { CONTACT, LOGO, PHOTOS, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from "@/lib/site";
 import { DEFAULT_IMAGE, NOINDEX, SITE_URL, ldJson } from "@/lib/seo";
-import { getKendraStats } from "@/lib/cal";
+import { getAnnouncement, getKendraStats } from "@/lib/cal";
+import LangRoot from "@/i18n/LangRoot";
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-manrope" });
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-inter" });
@@ -18,6 +19,9 @@ const cormorant = Cormorant_Garamond({
   style: ["italic"],
   variable: "--font-cormorant",
 });
+
+// Only downloaded when a page has Hindi text.
+const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-devanagari", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -92,17 +96,19 @@ const SITE_LD = [
 ];
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const stats = await getKendraStats();
+  const [stats, next] = await Promise.all([getKendraStats(), getAnnouncement().catch(() => null)]);
   return (
-    <html lang="en" className={`${manrope.variable} ${inter.variable} ${cormorant.variable}`}>
+    <html lang="en" className={`${manrope.variable} ${inter.variable} ${cormorant.variable} ${devanagari.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={ldJson([ORG_LD, ...SITE_LD])} />
         <HashRedirect />
-        <Announcement />
-        <Header />
-        <main id="main">{children}</main>
-        <Footer kendras={stats.total} countries={stats.countries} />
-        <BottomBar />
+        <LangRoot>
+          <Announcement next={next} />
+          <Header />
+          <main id="main">{children}</main>
+          <Footer kendras={stats.total} countries={stats.countries} />
+          <BottomBar />
+        </LangRoot>
       </body>
     </html>
   );

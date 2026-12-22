@@ -15,9 +15,9 @@
   --color-night: #1f5c35;
   --color-gold: #ffc107;
 
-  --font-head: var(--font-manrope), system-ui, sans-serif;
-  --font-body: var(--font-inter), system-ui, sans-serif;
-  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-head: var(--font-manrope), var(--font-devanagari), system-ui, sans-serif;
+  --font-body: var(--font-inter), var(--font-devanagari), system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), var(--font-devanagari), Georgia, serif;
 
   --radius-sm: 6px;
   --radius-lg: 14px;
@@ -208,3 +208,20 @@
 .article-body #ez-toc-container a { text-decoration: none; }
 .article-body #ez-toc-container a:hover { text-decoration: underline; }
 .article-body h2, .article-body h3 { scroll-margin-top: 110px; }
+
+/* Hindi: Devanagari needs taller lines for its vowel signs, has no italics, and reads large next to Cormorant */
+[lang="hi"] :is(h1, h2, h3, h4) {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+[lang="hi"] :is(.serif, .eyebrow) {
+  font-style: normal;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+[lang="hi"] .eyebrow {
+  font-size: 1.1rem;
+}
+[lang="hi"] .btn {
+  line-height: 1.4;
+}
