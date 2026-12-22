@@ -128,7 +128,7 @@ export default async function FamiliesView({ initial, crumb = "Program families"
             <h2 className="h2 mb-4">Corporate wellness</h2>
             <p className="mb-6 text-[1.05rem] text-muted">
               Meditation, stress management and effective-living workshops for companies and institutions are run by the Indian Institute
-              of Yoga &amp; Meditation. Programs are held at your premises or at our ashrams.
+              of Yoga and Management. Programs are held at your premises or at our ashrams.
             </p>
             <div className="mb-7 grid gap-5">
               {["Mental Health Management", "Stress Management"].map((name) => listedProgram(name, catalogue)).map((g) => (

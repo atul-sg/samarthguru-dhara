@@ -15,7 +15,7 @@ const PARTNERS = [
     tags: "Meditation · Witnessing · Self-Realisation",
   },
   {
-    name: "Bhartiya Yoga Avam Prabhandhan Sansthan (IIYM)",
+    name: "Indian Institute of Yoga and Management (IIYM)",
     text: "Bridges ancient yogic practices with modern management skills to foster emotional resilience, clarity, and well-being across government ministries, corporations, and educational institutions.",
     tags: "Yoga · Management · Institutional Well-Being",
     href: "https://iiym.org/",
@@ -25,7 +25,7 @@ const PARTNERS = [
 const FAQ: [string, string][] = [
   [
     "Who launched the Global Spiritual Revolution Mission (GSRM)?",
-    "GSRM is a joint initiative of Samarthguru Dhara and Bhartiya Yoga Avam Prabhandhan Sansthan (IIYM), combining scientific spirituality with modern management and yogic expertise.",
+    "GSRM is a joint initiative of Samarthguru Dhara and the Indian Institute of Yoga and Management (IIYM), combining scientific spirituality with modern management and yogic expertise.",
   ],
   [
     "Can organizations or institutions host customized GSRM sessions?",
@@ -87,7 +87,7 @@ export default function GsrmPage() {
               Awakening Inner Resilience, Clarity, and Purpose for a High-Pressure World
             </p>
             <p className="mx-auto mb-9 max-w-3xl text-lg text-white/90">
-              In an era defined by rapid change, relentless workplace demands, and growing emotional fatigue, true progress begins within. Jointly launched by Samarthguru Dhara and Bhartiya Yoga Avam Prabhandhan Sansthan (IIYM), the Global Spiritual Revolution Mission (GSRM) is a transformative initiative dedicated to cultivating emotional resilience, mental well-being, and spiritual awakening across individuals, institutions, and nations.
+              In an era defined by rapid change, relentless workplace demands, and growing emotional fatigue, true progress begins within. Jointly launched by Samarthguru Dhara and the Indian Institute of Yoga and Management (IIYM), the Global Spiritual Revolution Mission (GSRM) is a transformative initiative dedicated to cultivating emotional resilience, mental well-being, and spiritual awakening across individuals, institutions, and nations.
             </p>
             <div className="flex flex-wrap justify-center gap-3.5">
               <a href="#programs" className="btn btn-sun">
