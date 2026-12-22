@@ -148,7 +148,6 @@ export const LEGACY_PAGES: [string, string][] = [
   ["/thank-you-yep/", "/"],
   ["/thank-you-sid-dhyan-yoga/", "/"],
   ["/thank-you-1-day-dhyan-shivir/", "/"],
-  ["/thank-you-siddharth-dhyan-yoga/", "/"],
   ["/meta-sdy-thank-you-page/", "/"],
   ["/thank-you-page/", "/"],
   ["/thank-you-online-free-meditation/", "/"],

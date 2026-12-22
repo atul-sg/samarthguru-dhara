@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, Clock, MapPin, User, Video } from "lucide-react";
+import { ArrowUpRight, Clock, MapPin, Video } from "lucide-react";
+import { AcharyaName } from "./AcharyaIcon";
 import type { Program } from "@/lib/cal";
 import { MONTHS, dateRange, daysBetween, parseDay } from "@/lib/format";
 import RegisterButton from "@/components/RegisterButton";
@@ -60,7 +61,7 @@ export default function ProgramTile({ p, today }: { p: Program; today?: string }
           </li>
           {p.lead_acharya && (
             <li className="flex items-center gap-2">
-              <User size={16} className="shrink-0 text-forest" /> {p.lead_acharya}
+              <AcharyaName name={p.lead_acharya} photos={p.acharya_photos} size={22} />
             </li>
           )}
         </ul>

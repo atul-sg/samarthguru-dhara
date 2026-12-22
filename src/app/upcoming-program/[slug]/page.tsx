@@ -14,6 +14,7 @@ import { SITE_URL, ldJson, snippet } from "@/lib/seo";
 import { registerLink } from "@/lib/register";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
+import { AcharyaIcon, AcharyaName } from "@/components/AcharyaIcon";
 import { languageAlternates } from "@/i18n/config";
 
 export const revalidate = 900;
@@ -91,7 +92,7 @@ export default async function ProgramPage({ params }: Props) {
   const facts = [
     { icon: CalendarDays, k: "Dates", v: `${dateRange(p.start_date, p.end_date)} · ${days} ${days === 1 ? "day" : "days"}` },
     { icon: MapPin, k: "Where", v: p.venue },
-    { icon: User, k: "Lead acharya", v: p.lead_acharya || "To be announced" },
+    { icon: User, k: "Lead acharya", v: p.lead_acharya ? <AcharyaName name={p.lead_acharya} photos={p.acharya_photos} /> : "To be announced" },
     { icon: Wallet, k: "Contribution", v: <Fee text={p.fee_text} /> },
   ];
 
@@ -163,7 +164,11 @@ export default async function ProgramPage({ params }: Props) {
                           {part.sessions.map((s, i) => (
                             <li key={i} className="flex items-center gap-2 text-[0.95rem]">
                               <Clock size={15} className="text-forest" /> {s.time || "Time to be announced"}
-                              {s.acharya && <span className="text-muted">· {s.acharya}</span>}
+                              {s.acharya && (
+                                <span className="text-muted">
+                                  · <AcharyaName name={s.acharya} photos={p.acharya_photos} size={20} />
+                                </span>
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -177,7 +182,11 @@ export default async function ProgramPage({ params }: Props) {
                   <h2 className="mb-4 text-2xl text-forest">Acharyas</h2>
                   <div className="flex flex-wrap gap-2">
                     {p.acharyas.map((a, i) => (
-                      <span key={a} className={`rounded-full px-3 py-1 text-sm font-semibold ${i === 0 ? "bg-forest text-white" : "bg-mist text-ink"}`}>
+                      <span
+                        key={a}
+                        className={`inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold ${i === 0 ? "bg-forest text-white" : "bg-mist text-ink"}`}
+                      >
+                        <AcharyaIcon name={a} photo={p.acharya_photos[a]} size={26} />
                         {a}
                         {i === 0 && " · lead"}
                       </span>

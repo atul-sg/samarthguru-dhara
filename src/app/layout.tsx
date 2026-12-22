@@ -5,6 +5,7 @@ import Announcement from "@/components/Announcement";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomBar from "@/components/BottomBar";
+import Assistant from "@/components/Assistant";
 import HashRedirect from "@/components/HashRedirect";
 import { CONTACT, LOGO, PHOTOS, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from "@/lib/site";
 import { DEFAULT_IMAGE, NOINDEX, SITE_URL, ldJson } from "@/lib/seo";
@@ -108,6 +109,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <main id="main">{children}</main>
           <Footer kendras={stats.total} countries={stats.countries} />
           <BottomBar />
+          <Assistant />
         </LangRoot>
       </body>
     </html>

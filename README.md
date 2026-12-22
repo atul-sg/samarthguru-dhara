@@ -82,6 +82,10 @@ Old hash links such as `/#about-us` or `/#programs/<slug>` are redirected to the
 
 For a second address such as `ab.samarthgurudhara.org`, build with `NOINDEX=1`. That makes `/robots.txt` disallow everything and marks every page `noindex`, so Google never indexes a duplicate of samarthgurudhara.org. Canonical links still point to `NEXT_PUBLIC_SITE_URL`. Leave `NOINDEX` empty for the real domain.
 
+## Thank-you pages and their settings
+
+`/thank-you-siddharth-dhyan-yoga/`, `/thanks-pg-1/`, `/thanks-pg-2/` and `/thanks-pg-3/` show a thank-you message and a "Join WhatsApp Group" button. Both are set at `/admin/thank-you-pages/`, behind the password in the runtime env `ADMIN_PASSWORD` (the settings page is off when it is empty). Settings are saved to `DATA_DIR/thank-you-pages.json` (`/app/data` in Docker, the `site-data` volume), so they survive redeploys. All four pages are `noindex`.
+
 ## Where the data comes from
 
 - **Schedules and programme descriptions** are read live, server-side, from the public calendar API at `https://cal.samarthgurudhara.org/api/v1/…`, and the **Dhyan Kendras** from the CRM at `https://crm.samarthgurudhara.org/api/v1/dhyan-kendras` (`KENDRA_API_BASE`), in `src/lib/cal.ts`. Both are cached for 15 minutes (`CAL_REVALIDATE_SECONDS`). If the API cannot be reached, pages still render with a friendly message.

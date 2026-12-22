@@ -11,6 +11,7 @@ import { WhatsappIcon } from "../SocialIcons";
 import { waLink } from "@/lib/site";
 import RegisterButton from "@/components/RegisterButton";
 import { toRegisterProgram } from "@/lib/register";
+import { AcharyaName } from "@/components/AcharyaIcon";
 import { useLocalize } from "@/i18n/client";
 
 type Mode = "all" | "Residential" | "Online" | "free";
@@ -227,7 +228,9 @@ export default function CalendarView({ programs, today }: { programs: Program[];
                   {detail.lead_acharya && (
                     <div>
                       <dt className="text-xs font-bold uppercase tracking-wide text-muted">Lead acharya</dt>
-                      <dd>{detail.lead_acharya}</dd>
+                      <dd>
+                        <AcharyaName name={detail.lead_acharya} photos={detail.acharya_photos} />
+                      </dd>
                     </div>
                   )}
                   {detail.parts.flatMap((pt) => pt.sessions).length > 0 && (
@@ -238,7 +241,12 @@ export default function CalendarView({ programs, today }: { programs: Program[];
                           .flatMap((pt) => pt.sessions)
                           .map((s, i) => (
                             <span key={i} className="block">
-                              {s.time} {s.acharya && <span className="text-muted">· {s.acharya}</span>}
+                              {s.time}{" "}
+                              {s.acharya && (
+                                <span className="text-muted">
+                                  · <AcharyaName name={s.acharya} photos={detail.acharya_photos} size={20} />
+                                </span>
+                              )}
                             </span>
                           ))}
                       </dd>

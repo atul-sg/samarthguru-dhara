@@ -31,6 +31,7 @@ const HINDI_PAGES = new Set([
   "/siddharth-dhyan-yoga/",
   "/siddharth-yogapeeth/",
   "/social-initiatives/",
+  "/spiritual-guide/",
   "/synergic-homeopathy/",
   "/upcoming-program/",
   "/volunteer/",
