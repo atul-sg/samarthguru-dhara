@@ -3,6 +3,7 @@
 import { Children, useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useLocalize } from "@/i18n/client";
+import Burst from "./Burst";
 import Seeker from "./Seeker";
 
 type Stage = { from: number; to: number; name: string };
@@ -50,7 +51,7 @@ export default function PathScene({
   summit,
   children,
 }: {
-  levels: { n: number; name: string }[];
+  levels: { n: number; name: string; milestone?: string }[];
   stages: Stage[];
   summit: number;
   children: ReactNode;
@@ -93,7 +94,7 @@ export default function PathScene({
           {level > 1 && <path d={curve(1, level)} fill="none" className="stroke-sun" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
         </svg>
 
-        {levels.map(({ n, name }) => {
+        {levels.map(({ n, name, milestone }) => {
           const [px, py] = POINTS[n - 1];
           const look =
             n === level
@@ -102,7 +103,9 @@ export default function PathScene({
                 ? "bg-sun text-ink"
                 : n > summit
                   ? "bg-cream-soft text-forest ring-1 ring-forest/50"
-                  : "bg-night text-white ring-1 ring-white/60";
+                  : milestone
+                    ? "bg-night text-sun"
+                    : "bg-night text-white ring-1 ring-white/60";
           return (
             <button
               key={n}
@@ -114,13 +117,14 @@ export default function PathScene({
               style={{ left: `${px}%`, top: `${py}%` }}
               className={`absolute z-10 grid -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full font-head font-extrabold transition before:absolute before:-inset-1.5 before:rounded-full hover:scale-110 ${
                 n === summit ? "h-10 w-10 text-base sm:h-12 sm:w-12 sm:text-lg" : "h-7 w-7 text-xs sm:h-9 sm:w-9 sm:text-sm"
-              } ${look}`}
+              }`}
             >
-              {n}
+              {milestone && <Burst className="absolute -inset-2 fill-sun drop-shadow sm:-inset-2.5" />}
+              <span className={`relative grid h-full w-full place-items-center rounded-full ${look}`}>{n}</span>
             </button>
           );
         })}
-        <span className="pointer-events-none absolute right-[58%] top-[13.5%] sm:right-[56%] font-head text-base font-extrabold text-night sm:text-xl">
+        <span className="pointer-events-none absolute right-[59%] top-[13.5%] sm:right-[56%] font-head text-base font-extrabold text-night sm:text-xl">
           Param Pad
         </span>
         <div
@@ -159,6 +163,33 @@ export default function PathScene({
           {walking ? <Pause size={18} /> : <Play size={18} />}
           {walking ? "Pause" : "Walk the path to Param Pad"}
         </button>
+      </div>
+
+      <div className="bg-night p-6 text-white sm:p-8 lg:col-span-2">
+        <h2 className="mb-5 text-xl !text-white">Milestones: the Enlightenments on your path</h2>
+        <ol className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
+          {levels
+            .filter((lv) => lv.milestone)
+            .map(({ n, name, milestone }) => (
+              <li key={n}>
+                <button
+                  type="button"
+                  onClick={() => go(n)}
+                  aria-pressed={n === level}
+                  className={`flex h-full w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left transition hover:bg-white/10 lg:flex-col lg:items-start ${n === level ? "bg-white/15" : ""}`}
+                >
+                  <span className={`relative grid h-14 w-14 shrink-0 place-items-center font-head text-lg font-extrabold ${n <= level ? "text-ink" : "text-sun"}`}>
+                    <Burst className={`absolute inset-0 ${n <= level ? "fill-sun" : "fill-none stroke-sun [stroke-width:4]"}`} />
+                    <span className="relative">{n}</span>
+                  </span>
+                  <span>
+                    <b className="block font-head leading-snug text-sun">{milestone}</b>
+                    <span className="text-white/85">{name}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+        </ol>
       </div>
     </div>,
   );

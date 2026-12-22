@@ -4,6 +4,7 @@ import { ArrowRight, Sun } from "lucide-react";
 import { pageMeta } from "@/lib/seo";
 import { Band, CtaStrip, Eyebrow, PageHead, Section, SectionHead } from "@/components/ui";
 import PathScene from "@/components/sadhna/PathScene";
+import Burst from "@/components/sadhna/Burst";
 import Seeker from "@/components/sadhna/Seeker";
 import { getSadhnaPath, STAGES, SUMMIT, type SadhnaLevel } from "@/lib/sadhna";
 import { dateRange } from "@/lib/format";
@@ -53,13 +54,23 @@ function Step({ lv }: { lv: SadhnaLevel }) {
   return (
     <li id={lv.id} className="relative scroll-mt-28 pb-9 pl-16 before:absolute before:bottom-0 before:left-[19px] before:top-0 before:w-0.5 before:bg-sun last:pb-0 last:before:hidden">
       <span
-        className={`absolute left-0 top-0 grid h-10 w-10 place-items-center rounded-full font-head font-extrabold ${
-          lv.milestone ? "bg-sun text-ink" : "bg-forest text-white"
+        className={`absolute left-0 grid h-10 w-10 place-items-center rounded-full font-head font-extrabold ${
+          lv.milestone ? "top-4 bg-sun text-ink" : "top-0 bg-forest text-white"
         }`}
       >
-        {lv.n}
+        {lv.milestone && <Burst className="absolute -inset-2 fill-sun" />}
+        <span className="relative">{lv.n}</span>
       </span>
-      <div className={summit ? "grid gap-2 rounded-lg bg-night p-6 text-white" : "grid gap-1.5 pt-1.5"}>
+      <div
+        className={
+          summit
+            ? "grid gap-2 rounded-lg bg-night p-6 text-white"
+            : lv.milestone
+              ? "grid gap-2 rounded-lg border-2 border-sun bg-cream-soft p-5"
+              : "grid gap-1.5 pt-1.5"
+        }
+      >
+        {lv.milestone && <Milestone>{lv.milestone}</Milestone>}
         <h3 className={`text-xl ${summit ? "!text-white" : ""}`}>
           <Link href={lv.href} className={`no-underline hover:underline ${summit ? "text-white" : "text-ink"}`}>
             {lv.name}
@@ -67,7 +78,6 @@ function Step({ lv }: { lv: SadhnaLevel }) {
           {lv.gain && <span className={`serif ml-2 text-lg ${summit ? "text-sun" : "text-forest"}`}>{lv.gain}</span>}
         </h3>
         <p className={summit ? "text-white/85" : "text-muted"}>{lv.text}</p>
-        {lv.milestone && <Milestone>{lv.milestone}</Milestone>}
       </div>
     </li>
   );
@@ -83,7 +93,7 @@ export default async function SadhnaPathPage() {
         lead="Every level of sadhna opens something new in you. Choose your level on the mountain to see where you stand, what it gives you and what comes next."
       />
       <Section>
-        <PathScene levels={levels.map(({ n, name }) => ({ n, name }))} stages={STAGES} summit={SUMMIT}>
+        <PathScene levels={levels.map(({ n, name, milestone }) => ({ n, name, milestone }))} stages={STAGES} summit={SUMMIT}>
           {levels.map((lv) => (
             <LevelCard key={lv.n} lv={lv} />
           ))}
