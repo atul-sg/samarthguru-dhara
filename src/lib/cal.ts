@@ -108,10 +108,11 @@ const bookingUrl = (links: { booking?: string } | undefined, _programId: number,
 /**
  * The acharyas' photos, shown through this site's /api/acharya-photo/<id> (which reads the calendar's keyed
  * /api/v1/acharyas/<id>/photo; owner, 2026-12-19). The calendar's schedules give each photo as
- * /api/acharya-photo/<acharya id>?v=<version>, or null when there is none; without the key no photos are shown.
+ * /api/acharya-photo/<acharya id>?v=<version>, or null when there is none. The addresses are given even without
+ * the key: the site is built without it, and pages made at build time would otherwise show no photos after each
+ * deploy until they refresh. Where the key is missing for good, the photo answers 404 and the page shows the icon.
  */
 const photosFrom = (photos: Record<string, string | null> | undefined): Record<string, string> => {
-  if (!calKey()) return {};
   const out: Record<string, string> = {};
   for (const [name, path] of Object.entries(photos || {})) {
     const m = typeof path === "string" ? /\/acharya-photo\/(\d+)(?:\?v=([\w.-]+))?/.exec(path) : null;
