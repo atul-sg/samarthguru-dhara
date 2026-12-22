@@ -173,4 +173,9 @@ export const PHOTOS = {
   corporateWellness: media("cat-corporate-wellness-cb5ee5dd29.jpg"),
   varHall: media("var-closeup-hall-018a45b48f.jpg"),
   groupSitting: "/photos/group-sitting.jpg",
+  dhyanSeeker: "/photos/dhyan-seeker.jpg",
+  dhyanHall: "/photos/dhyan-hall.jpg",
+  ashramAvenue: "/photos/ashram-avenue.jpg",
+  onlineSession: "/photos/online-session.jpg",
+  guruSmiling: "/photos/samarthguru-smiling.jpg",
 };
