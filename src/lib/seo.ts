@@ -49,6 +49,12 @@ export const SEO: Record<string, Seo> = {
       "Sahaj Yoga is a 28-level path to the True Self: 14 levels of Gyan Yoga and 14 of Bhakti Yoga, each a 3-day residential or 6-day online program.",
     image: PHOTOS.sahajVideo,
   },
+  "/sadhna-path/": {
+    title: "Sadhna Path: The Seeker's Journey to Param Pad",
+    description:
+      "See how a seeker grows level by level in Sahaj Yoga, from Siddharth Dhyan Yoga through five stages of awareness to the summit, Param Pad, and beyond.",
+    image: PHOTOS.steps,
+  },
   "/siddharth-dhyan-yoga/": {
     title: "Dhyan Yoga: Guided Meditation for Inner Peace & Clarity",
     description:

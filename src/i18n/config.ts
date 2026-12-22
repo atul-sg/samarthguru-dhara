@@ -24,6 +24,7 @@ const HINDI_PAGES = new Set([
   "/online-meditation-programs/",
   "/program-families/",
   "/relationship-and-parenting/",
+  "/sadhna-path/",
   "/samarthguru-anand-dham-madhopur/",
   "/samarthguru-sahaj-yoga/",
   "/samarthguru-siddharth-aulia/",

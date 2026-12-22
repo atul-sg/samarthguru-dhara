@@ -8,6 +8,7 @@ import ReadMore from "@/components/ReadMore";
 import { PATH_LEVELS, type PathLevel } from "@/lib/content";
 import { getProgramCatalogue, getUpcoming, type Program, type ProgramInfo } from "@/lib/cal";
 import { dateRange, slugify } from "@/lib/format";
+import { programKey } from "@/lib/sadhna";
 import { cleanHtml } from "@/lib/sanitize";
 import { PHOTOS } from "@/lib/site";
 import RegisterButton from "@/components/RegisterButton";
@@ -15,18 +16,6 @@ import { toRegisterProgram } from "@/lib/register";
 
 export const metadata: Metadata = pageMeta("/samarthguru-sahaj-yoga/");
 export const revalidate = 900;
-
-/** "Ananda Yoga", "Anand Yoga" and "Siddharth Dhyan yoga" all compare the same. */
-const norm = (s: string) =>
-  String(s || "")
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\b(spl|special)\b/g, " ")
-    .replace(/[^a-z]+/g, "")
-    .replace(/ananda/g, "anand")
-    .replace(/nirvaan/g, "nirvan")
-    .replace(/shabd(a)?/g, "shabd")
-    .replace(/yog(a)?$/g, "yoga");
 
 function Rung({ lv, info, next }: { lv: PathLevel; info?: ProgramInfo; next?: Program }) {
   const prereqs = (info?.requiredPrograms || []).map((r) => (typeof r === "string" ? r : r.name || "")).filter(Boolean);
@@ -92,16 +81,16 @@ function Rung({ lv, info, next }: { lv: PathLevel; info?: ProgramInfo; next?: Pr
 export default async function PathPage() {
   const [catalogue, { programs, today }] = await Promise.all([getProgramCatalogue(), getUpcoming(365)]);
   const byName = new Map<string, ProgramInfo>();
-  for (const p of catalogue) if (!byName.has(norm(p.name))) byName.set(norm(p.name), p);
+  for (const p of catalogue) if (!byName.has(programKey(p.name))) byName.set(programKey(p.name), p);
   const loaded = catalogue.length > 0;
 
   const ladder = (levels: PathLevel[]) => (
     <ol className="grid gap-4">
       {levels.map((lv) => {
-        const info = byName.get(norm(lv.name));
+        const info = byName.get(programKey(lv.name));
         const next = info
           ? programs.find((p) => p.program_id === info.id && p.start_date >= today)
-          : programs.find((p) => norm(p.title) === norm(lv.name) && p.start_date >= today);
+          : programs.find((p) => programKey(p.title) === programKey(lv.name) && p.start_date >= today);
         return <Rung key={lv.n} lv={lv} info={info ?? (loaded ? ({} as ProgramInfo) : undefined)} next={next} />;
       })}
     </ol>
@@ -120,6 +109,9 @@ export default async function PathPage() {
           <b>Essential Pragya.</b> From level 4 onwards each level has one wisdom (Pragya) program to be done alongside it. Seekers above
           the age of 65 are not required to do them.
         </p>
+        <Link href="/sadhna-path/" className="btn btn-sun mb-8">
+          See the path to Param Pad as a journey <ArrowRight size={18} />
+        </Link>
         <Tabs
           tabs={[
             {
