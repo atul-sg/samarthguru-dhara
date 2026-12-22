@@ -124,7 +124,6 @@ export const FOOTER_LINKS = {
     { label: "Health & healing", href: "/health-healing/" },
     { label: "Lifestyle & wisdom", href: "/lifestyle-wisdom/" },
     { label: "Relationship & parenting", href: "/relationship-and-parenting/" },
-    { label: "Learning & training", href: "/learning-training/" },
     { label: "Siddharth Dhyan Yoga", href: "/siddharth-dhyan-yoga/" },
     { label: "Sahaj Yoga path", href: "/samarthguru-sahaj-yoga/" },
     { label: "Sadhna path", href: "/sadhna-path/" },
