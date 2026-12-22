@@ -1,13 +1,14 @@
 /**
  * The latest post on Samarthguru's X account (@SiddharthAulia), for the home page.
  *
- * X's public embed feed (the one its "embed timeline" widget reads) lists the account's recent
- * posts without a login or API key, but long posts come cut at 280 characters, so the full text
- * is read from FixTweet's public API.
+ * With X API credentials in the environment (X_BEARER_TOKEN, or X_API_KEY + X_API_SECRET for an
+ * app-only token) the post is read from the official X API v2. Without them, or if the API fails,
+ * it is read from X's public embed feed (the one its "embed timeline" widget reads; long posts
+ * come cut at 280 characters there, so their full text is read from FixTweet's public API).
  *
- * X is asked once an hour (X_REFRESH_SECONDS), whatever the page's own refresh time. If X can't be
- * read (its feed rate-limits busy servers), the last post read stays on the card; if it has never
- * been read since the server started, the card shows the snapshot below.
+ * X is asked every 15 minutes (X_REFRESH_SECONDS), which is what the API's free tier allows for
+ * a user's posts. If X can't be read, the last post read stays on the card; if it has never been
+ * read since the server started, the card shows the snapshot below.
  */
 import { unstable_cache } from "next/cache";
 
@@ -41,7 +42,7 @@ export const X_POST_SNAPSHOT: XPost = {
 };
 
 /** How often X is asked for a newer post. */
-export const X_REFRESH_SECONDS = 3600;
+export const X_REFRESH_SECONDS = 900;
 const TIMEOUT = 6000;
 
 type RawTweet = {
@@ -97,7 +98,95 @@ async function latestFromTimeline(): Promise<RawTweet> {
   return own[0];
 }
 
+// ---------- official X API v2 ----------
+
+const X_API = "https://api.x.com/2";
+
+async function bearerToken(): Promise<string | null> {
+  const direct = process.env.X_BEARER_TOKEN || process.env.TWITTER_BEARER_TOKEN;
+  if (direct) return direct;
+  const key = process.env.X_API_KEY || process.env.TWITTER_API_KEY;
+  const secret = process.env.X_API_SECRET || process.env.TWITTER_API_SECRET;
+  if (!key || !secret) return null;
+  // App-only token from the consumer key and secret; X hands back the same token each time.
+  const r = await fetch("https://api.x.com/oauth2/token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${encodeURIComponent(key)}:${encodeURIComponent(secret)}`).toString("base64")}`,
+      "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+    },
+    body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(TIMEOUT),
+    next: { revalidate: 86400 },
+  });
+  if (!r.ok) throw new Error(`X token answered ${r.status}`);
+  return ((await r.json()) as { access_token?: string }).access_token || null;
+}
+
+async function xApi<T>(token: string, path: string, revalidate: number | false = false): Promise<T> {
+  const r = await fetch(X_API + path, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT),
+    ...(revalidate === false ? { cache: "no-store" as const } : { next: { revalidate } }),
+  });
+  if (!r.ok) throw new Error(`X API ${path.split("?")[0]} answered ${r.status}`);
+  return (await r.json()) as T;
+}
+
+type ApiTweet = {
+  id: string;
+  text: string;
+  created_at: string;
+  note_tweet?: { text: string };
+  attachments?: { media_keys?: string[] };
+  entities?: { urls?: { url: string; expanded_url: string }[] };
+};
+type ApiMedia = { media_key: string; type: string; url?: string; preview_image_url?: string; width?: number; height?: number };
+
+async function latestFromApi(token: string): Promise<XPost> {
+  // The account id never changes, so it is looked up once a week at most (or set X_USER_ID).
+  const userId =
+    process.env.X_USER_ID ||
+    (await xApi<{ data?: { id: string } }>(token, `/users/by/username/${X_HANDLE}`, 7 * 86400)).data?.id;
+  if (!userId) throw new Error("X API: account not found");
+  const q = new URLSearchParams({
+    max_results: "5",
+    exclude: "retweets,replies",
+    "tweet.fields": "created_at,note_tweet,attachments,entities",
+    expansions: "attachments.media_keys",
+    "media.fields": "type,url,preview_image_url,width,height",
+  });
+  const res = await xApi<{ data?: ApiTweet[]; includes?: { media?: ApiMedia[] } }>(token, `/users/${userId}/tweets?${q}`);
+  const t = res.data?.[0];
+  if (!t) throw new Error("X API: no posts");
+  let text = decode(t.note_tweet?.text || t.text);
+  for (const u of t.entities?.urls ?? []) text = text.split(u.url).join(u.expanded_url);
+  text = text.replace(/\s*https:\/\/t\.co\/\w+\s*$/, "").trim();
+  const media = (res.includes?.media ?? []).filter((m) => t.attachments?.media_keys?.includes(m.media_key));
+  const photo = media.find((m) => m.type === "photo") ?? media[0];
+  const imgUrl = photo?.url || photo?.preview_image_url;
+  return {
+    id: t.id,
+    url: `${X_PROFILE}/status/${t.id}`,
+    date: new Date(Date.parse(t.created_at)).toISOString(),
+    text,
+    image: imgUrl ? { url: imgUrl, width: photo?.width ?? 1, height: photo?.height ?? 1 } : undefined,
+  };
+}
+
 async function readLatest(): Promise<XPost> {
+  try {
+    const token = await bearerToken();
+    if (token) return await latestFromApi(token);
+  } catch (e) {
+    console.warn("[x-post] X API failed, trying the embed feed:", e instanceof Error ? e.message : e);
+  }
+  return readFromEmbedFeed();
+}
+
+// ---------- public embed feed (no credentials) ----------
+
+async function readFromEmbedFeed(): Promise<XPost> {
   const t = await latestFromTimeline();
   if (t.id_str === X_POST_SNAPSHOT.id) return X_POST_SNAPSHOT;
 
@@ -117,7 +206,7 @@ async function readLatest(): Promise<XPost> {
   };
 }
 
-// Cached for an hour in the server's data cache. A failed refresh throws, which keeps the
+// Cached for 15 minutes in the server's data cache. A failed refresh throws, which keeps the
 // previous post instead of caching the failure.
 const cachedLatest = unstable_cache(readLatest, ["x-latest-post", X_HANDLE], { revalidate: X_REFRESH_SECONDS, tags: ["x-post"] });
 
