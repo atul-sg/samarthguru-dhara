@@ -12,7 +12,8 @@ export const metadata: Metadata = pageMeta("/siddharth-yogapeeth/");
 export const revalidate = 900;
 
 /*
- * Course facts, fees and batch dates follow the school's own site, https://siddharthyoga.org (owner, 2026-12-22).
+ * Course facts, fees and batch dates follow the school's own site, https://siddharthyoga.org (owner, 2026-12-22),
+ * except that its RYT-200 batches at Madhopur are left out (owner, 2026-12-22).
  * Batches that have begun drop off the page by themselves; add new ones here.
  */
 type Batch = { start: string; end: string; place: "Murthal" | "Madhopur" | "Zoom" };
@@ -27,9 +28,7 @@ const COURSES: Course[] = [
     facts: [["Duration", "21 days"], ["Program fee", "Free"], ["Stay and meals", "From ₹54,600"], ["Who can join", "Anyone aged 18 or over"]],
     batches: [
       { start: "2027-01-01", end: "2027-01-21", place: "Murthal" },
-      { start: "2027-02-01", end: "2027-02-21", place: "Madhopur" },
       { start: "2027-03-01", end: "2027-03-21", place: "Murthal" },
-      { start: "2027-04-01", end: "2027-04-21", place: "Madhopur" },
     ],
     ask: "Namaste, I would like to know about the RYT-200 residential teacher training.",
   },
@@ -139,7 +138,7 @@ const FAQ: [string, string][] = [
   ["Do I become an RYT automatically after the course?", "No. We give you the certificate, a letter of recommendation and the documents you need. You then apply to Yoga Alliance yourself and pay its registration fee."],
   ["Do I need experience to join RYT-200?", "No, beginners are welcome. About six months of regular practice helps; if you are completely new to yoga, start with Siddharth Dhyan Yoga. You must be at least 18, and there is no upper age limit."],
   ["What do I need to do to earn the certificate?", "Attend at least 90% of the training, complete the written work and the teaching practicum, score at least 70% in the written assessment and pass the practical one."],
-  ["Where is the residential training held?", "RYT-200 batches are held at Samarthguru Dham, Murthal, on the GT Road near Delhi, and at Samarthguru Anand Dham, Madhopur, Punjab, by the River Ravi, 18 km from Pathankot. RYT-300 and RYT-500 are held at Madhopur."],
+  ["Where is the residential training held?", "RYT-200 is held at Samarthguru Dham, Murthal, on the GT Road near Delhi. RYT-300 and RYT-500 are held at Samarthguru Anand Dham, Madhopur, Punjab, by the River Ravi, 18 km from Pathankot."],
   ["Can I pay in instalments?", "Yes. For programs above ₹50,000 you can pay in two instalments or by EMI. A 30% deposit holds your place, and the rest is due before the program starts."],
   ["What is the refund policy?", "You get a full refund, less processing fees, if you cancel more than 30 days before the start, and 50% if you cancel 15 to 30 days before. After that there is no refund, but you can move to a later batch once, free of charge, if you ask at least 7 days before the start."],
   ["Are there scholarships?", "Yes. Partial scholarships based on need are available for RYT-200, and you can also earn a lower fee through service at the ashram before your program. Ask us for details."],
