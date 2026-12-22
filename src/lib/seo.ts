@@ -66,7 +66,7 @@ export const SEO: Record<string, Seo> = {
     title: "Siddharth Yogapeeth: Certified Yoga Teacher Training",
     description:
       "Yoga Alliance teacher training at Siddharth Yogapeeth, at the ashram or online: upcoming batches, fees by room, faculty and AYUSH yoga courses.",
-    image: PHOTOS.yogaClass,
+    image: PHOTOS.yogaAsana,
   },
   "/upcoming-program/": {
     title: "Upcoming Meditation Programs & Retreats | Samarthguru Dhara",
