@@ -17,7 +17,7 @@ import {
   Building2,
   Users,
 } from "lucide-react";
-import { getKendras, getUpcoming, type Program } from "@/lib/cal";
+import { getKendras, getProgramCatalogue, getUpcoming, type Program } from "@/lib/cal";
 import { FEES, getGuides } from "@/lib/guides";
 import { dateRange, isoDay, parseDay, shiftDays } from "@/lib/format";
 import { PHOTOS, waLink } from "@/lib/site";
@@ -39,6 +39,8 @@ export const metadata: Metadata = pageMeta("/");
 
 /** The home page shows residential programmes at Murthal only, next to the online ones (owner, 2026-12-22). */
 const onHome = (p: Program) => p.mode === "Online" || /murthal/i.test(p.venue + " " + p.venue_address);
+/** The calendar's own category for these (owner, 2026-12-23: the beginner programs come from the schedule API). */
+const BEGINNER_CATEGORY = "Program for Beginners";
 const isDhyan = (p: Program) => /siddh?arth\s+dhyan\s+yog/i.test(p.title);
 
 function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boolean; story?: (typeof SEEKER_STORIES)[number] }) {
@@ -59,7 +61,13 @@ function MiniQuote({ light = false, story = SEEKER_STORIES[0] }: { light?: boole
 }
 
 export default async function HomePage() {
-  const [{ programs, today }, { kendras }, guides, xPost] = await Promise.all([getUpcoming(120), getKendras(), getGuides(), getLatestXPost()]);
+  const [{ programs, today }, { kendras }, guides, xPost, catalogue] = await Promise.all([
+    getUpcoming(120),
+    getKendras(),
+    getGuides(),
+    getLatestXPost(),
+    getProgramCatalogue(),
+  ]);
   const t = parseDay(today)!;
   const fresh = programs.filter((p) => p.start_date >= today && onHome(p));
   const dhyan = fresh.filter(isDhyan);
@@ -67,6 +75,9 @@ export default async function HomePage() {
   const weekEnd = isoDay(shiftDays(t, 7));
   const soon = fresh.filter((p) => p.start_date <= weekEnd);
   const upcoming = soon.length >= 3 ? soon : fresh.slice(0, 18);
+  // Siddharth Dhyan Yoga, the first step, leads; one of its calendar entries has no category, so it is matched by name.
+  const beginnerIds = new Set(catalogue.filter((p) => p.category?.name === BEGINNER_CATEGORY).map((p) => p.id));
+  const beginners = [...dhyan, ...fresh.filter((p) => beginnerIds.has(p.program_id) && !isDhyan(p))];
   const kendraCount = kendras.length || 74;
   const countries = new Set(kendras.map((k) => k.country?.id).filter((x) => x != null)).size || 6;
 
@@ -422,6 +433,25 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ---------- programs for beginners ---------- */}
+      {beginners.length > 0 && (
+        <section className="section bg-white">
+          <div className="wrap">
+            <SectionHead
+              eyebrow="New to meditation? Start here"
+              title="Programs for Beginners"
+              lead="No experience needed. Begin with Siddharth Dhyan Yoga, or join a retreat or a live online meditation."
+              action={
+                <Link href="/upcoming-program/" className="btn btn-ghost">
+                  See all programs <ArrowRight size={18} />
+                </Link>
+              }
+            />
+            <HomePrograms programs={beginners} today={today} />
+          </div>
+        </section>
+      )}
 
       {/* ---------- seekers' stories ---------- */}
       <section className="section bg-mist">
