@@ -11,6 +11,8 @@ import { CONTACT, LOGO, PHOTOS, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from "@/
 import { DEFAULT_IMAGE, NOINDEX, SITE_URL, ldJson } from "@/lib/seo";
 import { getAnnouncement, getKendraStats } from "@/lib/cal";
 import LangRoot from "@/i18n/LangRoot";
+import LiveTexts from "@/i18n/LiveTexts";
+import { liveTextsIn } from "@/i18n/live";
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-manrope" });
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-inter" });
@@ -104,7 +106,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={ldJson([ORG_LD, ...SITE_LD])} />
         <HashRedirect />
         <LangRoot>
-          <Announcement next={next} />
+          <LiveTexts texts={liveTextsIn(next) ?? {}}>
+            <Announcement next={next} />
+          </LiveTexts>
           <Header />
           <main id="main">{children}</main>
           <Footer kendras={stats.total} countries={stats.countries} />

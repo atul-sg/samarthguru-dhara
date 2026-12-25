@@ -5,6 +5,7 @@
  * directly: these helpers run on the server and send the CRM key, so member details stay private.
  */
 import "server-only";
+import { noteLive } from "@/i18n/live";
 
 export const CRM_BASE = (process.env.CRM_API_BASE || process.env.KENDRA_API_BASE || "https://crm.samarthgurudhara.org").replace(/\/$/, "");
 /** The CRM's member-API credentials (MEMBER_API_AUTH_ID / MEMBER_API_TOKEN in sg-crm's crm-api.env), needed for the lookup and for bookings. */
@@ -54,6 +55,8 @@ export async function getGuides(): Promise<Guide[]> {
     const json = (await res.json()) as { data?: RawGuide[] } | RawGuide[];
     const list = Array.isArray(json) ? json : json.data || [];
     if (!list.length) return FALLBACK_GUIDES;
+    noteLive("text", list.flatMap((g) => [g.title, g.bio, ...(g.languages || [])]));
+    noteLive("name", [...list.map((g) => g.name), guideNames(list)]);
     return list.map((g) => ({
       id: g.id,
       slug: g.slug || String(g.id),
@@ -68,6 +71,10 @@ export async function getGuides(): Promise<Guide[]> {
     return FALLBACK_GUIDES;
   }
 }
+
+/** "Acharya Darshan, Amol and Kuldeep" */
+export const guideNames = (guides: { name: string }[]) =>
+  `Acharya ${guides.map((g) => g.name.replace(/^Acharya\s+/, "")).join(", ").replace(/, ([^,]*)$/, " and $1")}`;
 
 /** Calls the CRM with the server key. Returns the JSON body and status; never throws on HTTP errors. */
 export async function crm(path: string, init: { method?: string; body?: unknown } = {}) {

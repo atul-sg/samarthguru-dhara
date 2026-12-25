@@ -3,7 +3,9 @@
  * Every page that shows dates reads through here, so the site always shows live schedules.
  */
 import "server-only";
+import { noteLive } from "@/i18n/live";
 import { withGuide } from "./program-guide";
+import { cleanHtml, plainText } from "./sanitize";
 import { feeLabel, isoDay, parseDay, shiftDays, todayIso, recordSlug } from "./format";
 
 export const CAL_BASE = (process.env.CAL_API_BASE || "https://cal.samarthgurudhara.org").replace(/\/$/, "");
@@ -52,7 +54,8 @@ export type Kendra = {
   id: number;
   name: string;
   city: string;
-  address: { line1: string; line2: string; line3: string; zipcode: string; full?: string };
+  /** `text`: the lines as the site shows them, without repeats. */
+  address: { line1: string; line2: string; line3: string; zipcode: string; full?: string; text?: string };
   state: { code: string | null; name: string };
   country: { id: number | null; name: string };
   phones: string[];
@@ -210,6 +213,8 @@ export async function getSchedules(fromIso: string, toIso: string): Promise<Prog
     calApi<{ schedules?: RawOnline[] }>("/api/v1/schedules/online", { from: fromIso, to: toIso }),
   ]);
   const rows = (res.schedules || []).map(fromResidential).concat((onl.schedules || []).map(fromOnline));
+  noteLive("text", rows.flatMap((p) => [p.title, p.venue, p.venue_address, p.eligibility, p.fee_text]));
+  noteLive("name", rows.flatMap((p) => p.acharyas));
   const seen = new Set<string>();
   return rows
     .filter((p) => p.start_date && p.title && !seen.has(p.code) && seen.add(p.code))
@@ -243,10 +248,17 @@ export async function getAnnouncement(): Promise<{ program: Program; soon: boole
   return { program: pool.find(atMurthal) || pool[0], soon: soon.length > 0 };
 }
 
+/** The texts of a description between its tags, as the Hindi pages look them up. */
+const noteProgram = (p: ProgramInfo) => {
+  const html = cleanHtml(p.description?.html || "");
+  noteLive("text", [p.name, p.category?.name, p.shortDescription, ...html.split(/<[^>]*>/).map(plainText)]);
+  return p;
+};
+
 export async function getProgramInfo(programId: number): Promise<ProgramInfo | null> {
   try {
     const res = await calApi<ProgramInfo | { program?: ProgramInfo }>(`/api/v1/programs/${programId}`, { include: "description" });
-    return withGuide("program" in res && res.program ? res.program : (res as ProgramInfo));
+    return noteProgram(withGuide("program" in res && res.program ? res.program : (res as ProgramInfo)));
   } catch {
     return null;
   }
@@ -255,7 +267,7 @@ export async function getProgramInfo(programId: number): Promise<ProgramInfo | n
 export async function getProgramCatalogue(): Promise<ProgramInfo[]> {
   try {
     const res = await calApi<{ programs?: ProgramInfo[] }>("/api/v1/programs", { include: "description", limit: 500 });
-    return res.programs || [];
+    return (res.programs || []).map(noteProgram);
   } catch (err) {
     console.error("[cal] programs", err);
     return [];
@@ -274,10 +286,12 @@ export async function getRooms(bookingUrl: string): Promise<Room[]> {
     if (!res.ok) throw new Error(`The booking page answered ${res.status}.`);
     const list = /"roomTypes":(\[.*?\])/.exec((await res.text()).replaceAll('\\"', '"'))?.[1];
     if (!list) throw new Error("The booking page lists no rooms.");
-    return (JSON.parse(list) as { type?: string; pricePerBedPerDay?: number; total?: number }[])
+    const rooms = (JSON.parse(list) as { type?: string; pricePerBedPerDay?: number; total?: number }[])
       .map((r) => ({ type: String(r.type || "").trim(), perDay: Number(r.pricePerBedPerDay), total: Number(r.total) }))
       .filter((r) => r.type && r.perDay > 0 && r.total > 0)
       .sort((a, b) => a.total - b.total);
+    noteLive("text", rooms.map((r) => r.type));
+    return rooms;
   } catch (err) {
     console.error("[cal] rooms", err);
     return [];
@@ -294,10 +308,19 @@ export async function getProgramByCode(code: string) {
   return { program, info, otherDates };
 }
 
+const addressText = (a: Kendra["address"] | undefined) =>
+  [a?.line1, a?.line2, a?.line3, a?.zipcode]
+    .map((s) => (s || "").trim())
+    .filter((s, i, all) => s && s.toUpperCase() !== "ONLINE" && all.indexOf(s) === i)
+    .join(", ");
+
 export async function getKendras(): Promise<{ ok: boolean; kendras: Kendra[] }> {
   try {
     const res = await calApi<{ kendras?: Kendra[] }>("/api/v1/dhyan-kendras", { view: "list" }, KENDRA_BASE);
-    return { ok: true, kendras: res.kendras || [] };
+    const kendras = (res.kendras || []).map((k) => ({ ...k, address: { ...k.address, text: addressText(k.address) } }));
+    noteLive("name", kendras.flatMap((k) => [k.city, k.state?.name, k.country?.name, k.coordinator?.name]));
+    noteLive("text", kendras.flatMap((k) => [k.name, k.address.text]));
+    return { ok: true, kendras };
   } catch (err) {
     console.error("[crm] kendras", err);
     return { ok: false, kendras: [] };

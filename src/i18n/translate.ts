@@ -5,7 +5,7 @@
  */
 export type Translate = (text: string) => string;
 
-const normal = (s: string) => s.replace(/\s+/g, " ").replace(/’/g, "'").trim().toLowerCase();
+export const normal = (s: string) => s.replace(/\s+/g, " ").replace(/’/g, "'").trim().toLowerCase();
 
 const MONTHS: Record<string, string> = {
   jan: "जनवरी", feb: "फ़रवरी", mar: "मार्च", apr: "अप्रैल", may: "मई", jun: "जून",
@@ -14,6 +14,22 @@ const MONTHS: Record<string, string> = {
 /** "17 - 19 Dec 2026", "Dec 2026", "28 Dec 2026 - 2 Jan 2027" */
 const DATE =
   /^(?=.*[A-Z][a-z]{2})(?:\d{1,4}|[-–\s]|Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|June?|July?|Aug(ust)?|Sept?(ember)?|Oct(ober)?|Nov(ember)?|Dec(ember)?)+$/;
+
+/** "6.00-7.15 pm", "11 am-12.30 pm", "07:15 AM TO 08:30 AM": the calendar's session times, written by hand. */
+const HOURS = /^(\d{1,2})(?:[:;.](\d\d))?\s*([ap]m)?\s*(?:-|to)\s*(\d{1,2})(?:[:;.](\d\d))?\s*([ap]m)$/i;
+const partOfDay = (hour: number, half: string) => (half === "am" ? "सुबह" : hour === 12 || hour < 4 ? "दोपहर" : hour < 8 ? "शाम" : "रात");
+function hours(m: RegExpExecArray): string {
+  const [h1, h2] = [Number(m[1]), Number(m[4])];
+  const end = m[6].toLowerCase();
+  // "11.00 -12.30 pm" starts in the morning.
+  const start = m[3]?.toLowerCase() ?? (end === "pm" && h2 === 12 && h1 < 12 ? "am" : end);
+  const [a, b] = [partOfDay(h1, start), partOfDay(h2, end)];
+  const time = (h: number, min = "00") => `${h}:${min}`;
+  return start === end ? `${a} ${time(h1, m[2])}-${time(h2, m[5])}` : `${a} ${time(h1, m[2])} - ${b} ${time(h2, m[5])}`;
+}
+
+/** "Rs 7,000/- or $90/-", "Rs 5000/- $60/-", "Rs 200/- / $5/-" */
+const AMOUNTS = /^Rs\.?\s*([\d,]+)(?:\/-?)?(?:\s*(?:or|\/)?\s*\$\s*([\d,]+)(?:\/-?)?)?$/i;
 
 /** Sentences with a changing part (a number, a name, a program). */
 const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
@@ -56,32 +72,61 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
   [/^(.+?) ?\((?:E|Eng|English)\)$/, (t, x) => `${t(x)} (अंग्रेज़ी)`],
   [/^(.+?) ?-E$/, (t, x) => `${t(x)} (अंग्रेज़ी)`],
   [/^(.+?) \(Hindi\)$/, (t, x) => `${t(x)} (हिंदी)`],
-  [/^(.+?) \(T\)$/, (t, x) => `${t(x)} (T)`],
+  [/^(.+?) \(([TV])\)$/, (t, x, mark) => `${t(x)} (${mark})`],
 ];
 
-export function makeTranslate(...dictionaries: Record<string, string>[]): Translate {
+/** `dictionaries`: English to Hindi, or a function that looks a normal() text up in a list that grows. */
+export function makeTranslate(...dictionaries: (Record<string, string> | ((key: string) => string | undefined))[]): Translate {
   const dict = new Map<string, string>();
-  for (const d of dictionaries) for (const [en, hi] of Object.entries(d)) dict.set(normal(en), hi);
+  const growing: ((key: string) => string | undefined)[] = [];
+  for (const d of dictionaries)
+    if (typeof d === "function") growing.push(d);
+    else for (const [en, hi] of Object.entries(d)) dict.set(normal(en), hi);
+  const lookUp = (key: string) => {
+    let hi = dict.get(key);
+    for (let i = 0; hi === undefined && i < growing.length; i++) hi = growing[i](key);
+    return hi;
+  };
 
   /** Several sentences whose Hindi is known in parts: only when every part is known, never half a text. */
   const inParts = (text: string): string | undefined => {
-    const ends = [...text.matchAll(/[.!?] (?=[A-Z])/g)].map((m) => m.index + 1);
-    for (const end of ends.reverse()) {
-      const [first, rest] = [text.slice(0, end), text.slice(end + 1)];
-      const a = core(first);
-      if (a === first) continue;
-      const b = core(rest);
-      if (b !== rest) return `${a} ${b}`;
-    }
+    const starts = [0, ...[...text.matchAll(/[.!?] (?=[A-Z])/g)].map((m) => m.index + 2)];
+    if (starts.length === 1) return;
+    // From the last sentence back: the Hindi from each start to the end, when there is one, with the longest first part.
+    const rest: (string | undefined)[] = Array(starts.length).fill(undefined).concat("");
+    for (let a = starts.length - 1; a >= 0; a--)
+      for (let b = starts.length; b > a && rest[a] === undefined; b--) {
+        if (rest[b] === undefined) continue;
+        const part = text.slice(starts[a], starts[b]).trim();
+        const hi = whole(part);
+        if (hi !== part) rest[a] = `${hi} ${rest[b]}`.trim();
+      }
+    return rest[0];
   };
 
   const core: Translate = (text) => {
-    const found = dict.get(normal(text));
+    const hi = whole(text);
+    return hi === text ? (inParts(text) ?? text) : hi;
+  };
+
+  /** The text as one piece. */
+  const whole: Translate = (text) => {
+    const found = lookUp(normal(text));
     if (found !== undefined) return found;
+    const time = HOURS.exec(text);
+    if (time) return hours(time);
+    const amount = AMOUNTS.exec(text);
+    if (amount) return `रु. ${amount[1]}/-${amount[2] ? ` या $${amount[2]}/-` : ""}`;
     if (DATE.test(text)) return text.replace(/[A-Z][a-z]+/g, (m) => MONTHS[m.slice(0, 3).toLowerCase()] ?? m);
     for (const [re, make] of PATTERNS) {
       const m = re.exec(text);
       if (m) return make(core, ...m.slice(1));
+    }
+    if (text.includes("\n")) {
+      // A post on X: line by line, when every line is known.
+      const lines = text.split("\n");
+      const out = lines.map(core);
+      return out.some((x, i) => x === lines[i] && /[A-Za-z]/.test(x)) ? text : out.join("\n");
     }
     if (text.includes(" · ")) return text.split(" · ").map(core).join(" · ");
     if (text.includes(", ")) {
@@ -90,7 +135,7 @@ export function makeTranslate(...dictionaries: Record<string, string>[]): Transl
       const out = parts.map(core);
       if (out.every((x, i) => x !== parts[i])) return out.join(", ");
     }
-    return inParts(text) ?? text;
+    return text;
   };
 
   return (text) => {
