@@ -4,15 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Mail, MapPin, Navigation, Phone, Search, User } from "lucide-react";
 import type { Kendra } from "@/lib/cal";
 import { mapUrl } from "./home/CentresPreview";
-import { useLocalize } from "@/i18n/client";
+import { bothWays, useLocalize } from "@/i18n/client";
 
 const NOT_SET = "State not set";
-
-const lines = (k: Kendra) =>
-  [k.address?.line1, k.address?.line2, k.address?.line3, k.address?.zipcode]
-    .map((s) => (s || "").trim())
-    .filter((s, i, a) => s && s.toUpperCase() !== "ONLINE" && a.indexOf(s) === i)
-    .join(", ");
 
 export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
   const L = useLocalize();
@@ -36,7 +30,7 @@ export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
   const needle = q.trim().toLowerCase();
   const list = inState
     .filter((k) => !city || k.city?.trim() === city)
-    .filter((k) => !needle || `${k.name} ${k.city} ${k.state?.name} ${k.country?.name} ${lines(k)}`.toLowerCase().includes(needle))
+    .filter((k) => !needle || bothWays(L, [k.name, k.city, k.state?.name, k.country?.name, k.address?.text]).includes(needle))
     .sort((a, b) => (a.country?.name || "").localeCompare(b.country?.name || "") || (a.state?.name || "").localeCompare(b.state?.name || "") || a.name.localeCompare(b.name));
 
   // group by country → state
@@ -107,7 +101,7 @@ export default function KendraFinder({ kendras }: { kendras: Kendra[] }) {
                         <MapPin size={14} /> {k.city}
                       </span>
                     )}
-                    {lines(k) && <p className="text-sm text-muted">{lines(k)}</p>}
+                    {k.address?.text && <p className="text-sm text-muted">{k.address.text}</p>}
                     {k.coordinator?.name && (
                       <span className="flex items-center gap-1.5 text-sm text-ink">
                         <User size={13} /> {k.coordinator.name}

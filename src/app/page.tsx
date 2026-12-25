@@ -18,7 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { getKendras, getProgramCatalogue, getUpcoming, type Program } from "@/lib/cal";
-import { FEES, getGuides } from "@/lib/guides";
+import { FEES, getGuides, guideNames } from "@/lib/guides";
 import { dateRange, isoDay, parseDay, shiftDays } from "@/lib/format";
 import { PHOTOS, waLink } from "@/lib/site";
 import { BOOKS, FAQ_GENERAL, JOURNEY_ARTICLES, SEEKER_STORIES, articleImage, articleUrl } from "@/lib/content";
@@ -352,7 +352,7 @@ export default async function HomePage() {
                   ))}
                 </div>
                 <p className="text-sm leading-snug text-white/75">
-                  <b className="font-head text-base text-sun">Acharya {guides.map((g) => g.name.replace(/^Acharya\s+/, "")).join(", ").replace(/, ([^,]*)$/, " and $1")}</b>
+                  <b className="font-head text-base text-sun">{guideNames(guides)}</b>
                   <br />
                   Senior Acharyas chosen by Samarthguru
                 </p>

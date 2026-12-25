@@ -5,7 +5,7 @@ import { ChevronDown, Search } from "lucide-react";
 import type { Program } from "@/lib/cal";
 import { MONTHS, parseDay } from "@/lib/format";
 import ProgramTile from "../ProgramTile";
-import { useLocalize } from "@/i18n/client";
+import { bothWays, useLocalize } from "@/i18n/client";
 
 export type Mode = "all" | "Online" | "Residential" | "free";
 const PAGE = 12;
@@ -49,7 +49,7 @@ export default function ProgramsExplorer({ programs, today, initialMode = "all" 
     (mode === "all" || (mode === "free" ? p.fee_text === "Free" : p.mode === mode)) &&
     (!venue || p.venue === venue) &&
     (!acharya || p.acharyas.includes(acharya)) &&
-    (!q || p.title.toLowerCase().includes(q) || p.acharyas.some((a) => a.toLowerCase().includes(q)));
+    (!q || bothWays(L, [p.title, ...p.acharyas]).includes(q));
 
   // Month tabs count only what the filters let through, so the online page doesn't count retreats.
   const matching = upcoming.filter(match);

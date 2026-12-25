@@ -1,0 +1,235 @@
+/**
+ * Hindi for the texts that come from the calendar and the CRM: program names and descriptions, venues, addresses,
+ * acharyas and coordinators. Editors add those at any time, so they can't all wait in the dictionaries.
+ *
+ * A text without Hindi is sent to Google Translation (GOOGLE_TRANSLATE_KEY) the first time the site reads it, and the answer is kept
+ * in DATA_DIR/hindi-live.json, so each text is translated once. Until then, or without a key, it shows in English.
+ * hi/live.json holds the texts known when the site was built. A line in ui.json or content.json always wins, so a
+ * translation is corrected by adding it there.
+ */
+import "server-only";
+import { promises as fs, readFileSync } from "node:fs";
+import { request } from "node:https";
+import path from "node:path";
+import { makeTranslate, normal } from "./translate";
+import { SHORT_FORMS, SPELLINGS, TERMS } from "./terms";
+import content from "./hi/content.json";
+import live from "./hi/live.json";
+import ui from "./hi/ui.json";
+
+/** Names of people and places have short forms of their own ("Sw.", "MA"), see spelledOut. */
+type Kind = "name" | "text";
+
+const KEY = (process.env.GOOGLE_TRANSLATE_KEY || "").trim();
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
+const FILE = path.join(DATA_DIR, "hindi-live.json");
+const BATCH_CHARS = 4000; // Google advises 5,000 at a time, and the terms make a text longer
+const BATCH_TEXTS = 100; // of 128
+const PAUSE_MS = 200;
+const RETRY_MS = 10 * 60_000;
+/** A ceiling on the cost (about $20 per million characters) should the calendar ever send something odd. */
+const DAY_CHARS = 150_000;
+/** The longest a page waits for a new text's Hindi before it shows the English. */
+const WAIT_MS = 8000;
+
+type State = {
+  saved: Record<string, string>;
+  known: Map<string, string>;
+  queue: Map<string, Kind>;
+  failed: Set<string>;
+  running: Promise<void> | null;
+  pausedUntil: number;
+  day: string;
+  sent: number;
+};
+
+function start(): State {
+  let saved: Record<string, string> = {};
+  try {
+    saved = JSON.parse(readFileSync(FILE, "utf8"));
+  } catch {
+    // nothing translated on this server yet
+  }
+  const known = new Map(Object.entries({ ...saved, ...(live as Record<string, string>) }).map(([en, hi]) => [normal(en), hi]));
+  return { saved, known, queue: new Map(), failed: new Set(), running: null, pausedUntil: 0, day: "", sent: 0 };
+}
+
+// Shared by every bundle of the server, so that a text is never sent twice.
+const shared = globalThis as { __hindiLive?: State };
+const state = (shared.__hindiLive ??= start());
+
+/** English to Hindi with every text the server knows. */
+export const translate = makeTranslate(ui, content, (key) => state.known.get(key));
+
+/** The Hindi pages' texts that aren't in ui.json, for the browser: see LiveTexts. */
+const inBrowser = makeTranslate(ui);
+
+/** Every text inside `value` (the data a "use client" component is given) whose Hindi the browser doesn't have. */
+export function liveTextsIn(value: unknown): Record<string, string> | null {
+  const out: Record<string, string> = {};
+  const seen = new Set<unknown>();
+  const visit = (v: unknown) => {
+    if (typeof v === "string") {
+      if (seen.has(v) || !/[A-Za-z]/.test(v)) return;
+      seen.add(v);
+      const hi = translate(v);
+      if (hi !== v && inBrowser(v) !== hi) out[v.trim()] = hi.trim();
+    } else if (v && typeof v === "object" && !seen.has(v) && !("$$typeof" in v)) {
+      seen.add(v);
+      Object.values(v).forEach(visit);
+    }
+  };
+  visit(value);
+  return Object.keys(out).length ? out : null;
+}
+
+const needsHindi = (text: string) =>
+  /[A-Za-z]{2}/.test(text) &&
+  !/[\u0900-\u097F]/.test(text) && // already in Hindi
+  !/^\S+(?:@|:\/\/)\S+$/.test(text) &&
+  !state.known.has(normal(text)) &&
+  /[A-Za-z]{2}/.test(translate(text));
+
+/** A very long text goes in pieces of whole sentences; makeTranslate puts their Hindi together again. */
+function pieces(raw: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const sentence of (raw || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?]) (?=[A-Z])/)) {
+    const last = out.at(-1);
+    if (last && last.length + sentence.length < BATCH_CHARS) out[out.length - 1] = `${last} ${sentence}`;
+    else out.push(sentence);
+  }
+  return out.filter((s) => s && s.length <= BATCH_CHARS);
+}
+
+/** Asks for the Hindi of texts just read from an API. Returns at once; the work is done in the background. */
+export function noteLive(kind: Kind, texts: (string | null | undefined)[]) {
+  if (!KEY || process.env.NEXT_PHASE === "phase-production-build") return;
+  for (const text of texts.flatMap(pieces)) {
+    if (!state.queue.has(text) && !state.failed.has(text) && needsHindi(text)) state.queue.set(text, kind);
+  }
+  if (state.queue.size && !state.running && Date.now() >= state.pausedUntil)
+    state.running = work()
+      .catch((err) => {
+        state.pausedUntil = Date.now() + RETRY_MS;
+        console.error("[hindi]", err instanceof Error ? err.message : err);
+      })
+      .finally(() => (state.running = null));
+}
+
+/** Resolves once the texts asked for are translated, or after a few seconds. */
+export async function liveReady() {
+  if (!state.running) return;
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([state.running, new Promise((r) => (timer = setTimeout(r, WAIT_MS)))]);
+  clearTimeout(timer);
+}
+
+async function work() {
+  await sleep(50); // the reads of one page come together
+  while (state.queue.size) {
+    const [kind] = state.queue.values();
+    const batch: string[] = [];
+    let size = 0;
+    for (const [text, k] of state.queue) {
+      if (k !== kind) continue;
+      // "Reiki-3 (E)" needs no asking once "Reiki-3" is known.
+      if (!needsHindi(text)) {
+        state.queue.delete(text);
+        continue;
+      }
+      size += text.length + 6;
+      if (batch.length && (batch.length === BATCH_TEXTS || size > BATCH_CHARS)) break;
+      batch.push(text);
+    }
+    if (!batch.length) continue;
+    const found = await ask(kind, batch);
+    batch.forEach((text, i) => keep(text, found[i]));
+    await save();
+    await sleep(PAUSE_MS);
+  }
+}
+
+function keep(text: string, hi: string | undefined) {
+  state.queue.delete(text);
+  if (!hi) return void state.failed.add(text); // stays in English until the server restarts
+  state.saved[text] = hi;
+  state.known.set(normal(text), hi);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function save() {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(`${FILE}.tmp`, JSON.stringify(state.saved, null, 2) + "\n");
+  await fs.rename(`${FILE}.tmp`, FILE);
+}
+
+/** The Hindi of each text, "" where there is no usable answer. */
+async function ask(kind: Kind, texts: string[]): Promise<string[]> {
+  const english = texts.map(kind === "name" ? spelledOut : (t) => SHORT_FORMS.reduce((s, [short, long]) => s.replace(short, long), t));
+  const spelled = (hi: string, i: number) => SPELLINGS.reduce((s, [en, other, ours]) => (en.test(english[i]) ? s.replace(other, ours) : s), hi);
+  const hindi = (await google(english)).map(spelled);
+
+  // The ones that lack a term of the site: again, with that term in Hindi. Not all at first, since Google then drops words in short texts.
+  const missing = (en: string, hi: string) => TERMS.filter(([term, ours]) => en.search(term) >= 0 && !hi.includes(ours));
+  const again = kind === "name" ? [] : texts.flatMap((_, i) => (missing(english[i], hindi[i]).length ? [i] : []));
+  if (again.length) {
+    const second = await google(again.map((i) => missing(english[i], hindi[i]).reduce((s, [term, ours]) => s.replace(term, ours), english[i])));
+    second.forEach((answer, n) => {
+      const i = again[n];
+      const hi = spelled(answer, i);
+      if (missing(english[i], hi).length < missing(english[i], hindi[i]).length && hi.length > hindi[i].length * 0.7) hindi[i] = hi;
+    });
+  }
+  return texts.map((t, i) => {
+    if (!/[\u0900-\u097F]/.test(hindi[i])) return "";
+    // A name or title gets no full stop of its own.
+    return /[.!?:]$/.test(t) ? hindi[i] : hindi[i].replace(/।$/, "");
+  });
+}
+
+async function google(q: string[]): Promise<string[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.day !== today) Object.assign(state, { day: today, sent: 0 });
+  if ((state.sent += q.join("").length) > DAY_CHARS) throw new Error("Today's limit of characters to translate is reached.");
+  const answer = (await post({ q, source: "en", target: "hi", format: "text" })) as { data?: { translations?: { translatedText?: string }[] } };
+  const found = answer.data?.translations ?? [];
+  if (found.length !== q.length) throw new Error("Google answered with another number of texts.");
+  return found.map((x) => (x.translatedText || "").replace(/\s+/g, " ").trim());
+}
+
+/** "SW. ANTAR RISHI" to "Swami Antar Rishi": read letter by letter, the short forms come out wrong. */
+const spelledOut = (name: string) =>
+  name
+    .replace(/\b[A-Z]{3,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())
+    .replace(/\bsw\b\.? ?/gi, "Swami ")
+    .replace(/\bmaa?\b\.? ?/gi, "Maa ")
+    .replace(/\bach\b\.? ?/gi, "Acharya ")
+    .replace(/(\w)ji\b/g, "$1 ji");
+
+/** node:https and not fetch: Next ties a fetch to the page being made, and this outlives it. */
+function post(body: object): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      "https://translation.googleapis.com/language/translate/v2",
+      { method: "POST", headers: { "Content-Type": "application/json", "X-goog-api-key": KEY }, timeout: 30_000 },
+      (res) => {
+        let text = "";
+        res.setEncoding("utf8");
+        res.on("data", (d) => (text += d));
+        res.on("error", reject);
+        res.on("end", () => {
+          if (res.statusCode !== 200) return reject(new Error(`Google Translation answered ${res.statusCode}: ${text.slice(0, 200)}`));
+          try {
+            resolve(JSON.parse(text));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("Google Translation took too long to answer.")));
+    req.on("error", reject);
+    req.end(JSON.stringify(body));
+  });
+}

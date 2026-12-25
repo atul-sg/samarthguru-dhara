@@ -1,5 +1,6 @@
 import { Children, cloneElement, createElement, isValidElement, type ElementType, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
+import { plainText } from "@/lib/sanitize";
 import { hindiHref } from "./config";
 import type { Translate } from "./translate";
 
@@ -14,7 +15,16 @@ export type Localize = <T extends ReactNode>(node: T) => T;
 const TEXT_PROPS = ["title", "alt", "placeholder", "aria-label", "label", "caption"];
 type Props = Record<string, unknown> & { children?: ReactNode };
 
-export function makeLocalize(t: Translate, siteUrl = ""): Localize {
+/** For the server: how "use client" components get their Hindi, and what a page waits for. */
+type ServerOptions = {
+  siteUrl?: string;
+  /** Resolves once the texts just read from the calendar have their Hindi. */
+  ready?: () => Promise<void>;
+  /** Gives a "use client" element the Hindi of the live texts in its props. */
+  forBrowser?: (el: ReactElement<Props>) => ReactElement;
+};
+
+export function makeLocalize(t: Translate, { siteUrl = "", ready, forBrowser }: ServerOptions = {}): Localize {
   const wrapped = new WeakMap<object, ElementType>();
   const wrappers = new WeakSet<object>();
 
@@ -24,7 +34,7 @@ export function makeLocalize(t: Translate, siteUrl = ""): Localize {
     if (!w) {
       const Localized = (props: Props) => {
         const out = type(props);
-        return out instanceof Promise ? out.then((n) => walk(n as ReactNode)) : walk(out as ReactNode);
+        return out instanceof Promise ? out.then(async (n) => (await ready?.(), walk(n as ReactNode))) : walk(out as ReactNode);
       };
       Localized.displayName = `Hindi(${type.name || "Component"})`;
       w = Localized as unknown as ElementType;
@@ -36,7 +46,7 @@ export function makeLocalize(t: Translate, siteUrl = ""): Localize {
 
   const html = (s: string) => s.replace(/(^|>)([^<]+)/g, (_, tag: string, text: string) => tag + htmlText(text));
   const htmlText = (text: string) => {
-    const plain = text.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&rsquo;|’/g, "'").replace(/&quot;/g, '"');
+    const plain = plainText(text);
     const hi = t(plain);
     return hi === plain ? text : hi.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   };
@@ -79,8 +89,13 @@ export function makeLocalize(t: Translate, siteUrl = ""): Localize {
     }
 
     const { children } = props;
-    if (children === undefined || typeof children === "function") return cloneElement(el, next);
-    return Array.isArray(children) ? cloneElement(el, next, ...children.map(walk)) : cloneElement(el, next, walk(children));
+    const done =
+      children === undefined || typeof children === "function"
+        ? cloneElement(el, next)
+        : Array.isArray(children)
+          ? cloneElement(el, next, ...children.map(walk))
+          : cloneElement(el, next, walk(children));
+    return forBrowser && type !== Link && isClientReference(type) ? forBrowser(done) : done;
   };
 
   function walk<T extends ReactNode>(node: T): T {
