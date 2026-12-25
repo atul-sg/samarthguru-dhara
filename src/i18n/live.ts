@@ -2,7 +2,7 @@
  * Hindi for the texts that come from the calendar and the CRM: program names and descriptions, venues, addresses,
  * acharyas and coordinators. Editors add those at any time, so they can't all wait in the dictionaries.
  *
- * A text without Hindi is sent to Sarvam (SARVAM_API_KEY) the first time the site reads it, and the answer is kept
+ * A text without Hindi is sent to Google Translation (GOOGLE_TRANSLATE_KEY) the first time the site reads it, and the answer is kept
  * in DATA_DIR/hindi-live.json, so each text is translated once. Until then, or without a key, it shows in English.
  * hi/live.json holds the texts known when the site was built. A line in ui.json or content.json always wins, so a
  * translation is corrected by adding it there.
@@ -12,7 +12,7 @@ import { promises as fs, readFileSync } from "node:fs";
 import { request } from "node:https";
 import path from "node:path";
 import { makeTranslate, normal } from "./translate";
-import { SHORT_FORMS, TERMS } from "./terms";
+import { SHORT_FORMS, SPELLINGS, TERMS } from "./terms";
 import content from "./hi/content.json";
 import live from "./hi/live.json";
 import ui from "./hi/ui.json";
@@ -20,13 +20,14 @@ import ui from "./hi/ui.json";
 /** Names of people and places have short forms of their own ("Sw.", "MA"), see spelledOut. */
 type Kind = "name" | "text";
 
-const KEY = (process.env.SARVAM_API_KEY || "").trim();
+const KEY = (process.env.GOOGLE_TRANSLATE_KEY || "").trim();
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "hindi-live.json");
-const BATCH_CHARS = 1300; // Sarvam takes 2,000 at a time, and the terms make a text longer
-const PAUSE_MS = 1100; // 60 requests a minute
+const BATCH_CHARS = 4000; // Google advises 5,000 at a time, and the terms make a text longer
+const BATCH_TEXTS = 100; // of 128
+const PAUSE_MS = 200;
 const RETRY_MS = 10 * 60_000;
-/** A ceiling on the cost (about Rs 20 per 10,000 characters) should the calendar ever send something odd. */
+/** A ceiling on the cost (about $20 per million characters) should the calendar ever send something odd. */
 const DAY_CHARS = 150_000;
 /** The longest a page waits for a new text's Hindi before it shows the English. */
 const WAIT_MS = 8000;
@@ -137,18 +138,12 @@ async function work() {
         continue;
       }
       size += text.length + 6;
-      if (batch.length && (batch.length === 20 || size > BATCH_CHARS)) break;
+      if (batch.length && (batch.length === BATCH_TEXTS || size > BATCH_CHARS)) break;
       batch.push(text);
     }
     if (!batch.length) continue;
     const found = await ask(kind, batch);
-    if (found || batch.length === 1) batch.forEach((text, i) => keep(text, found?.[i]));
-    // Some numbers were lost, so no answer can be trusted to its text: ask for these one at a time.
-    else
-      for (const text of batch) {
-        await sleep(PAUSE_MS);
-        keep(text, (await ask(kind, [text]))?.[0]);
-      }
+    batch.forEach((text, i) => keep(text, found[i]));
     await save();
     await sleep(PAUSE_MS);
   }
@@ -169,37 +164,43 @@ async function save() {
   await fs.rename(`${FILE}.tmp`, FILE);
 }
 
-/** The Hindi of each text, or null when the answer doesn't have every one of them. */
-async function ask(kind: Kind, texts: string[]): Promise<string[] | null> {
-  const input = texts.map((t, i) => `[${i + 1}] ${kind === "name" ? spelledOut(t) : withTerms(t)}`).join("\n");
-  const today = new Date().toISOString().slice(0, 10);
-  if (state.day !== today) Object.assign(state, { day: today, sent: 0 });
-  if ((state.sent += input.length) > DAY_CHARS) throw new Error("Today's limit of characters to translate is reached.");
+/** The Hindi of each text, "" where there is no usable answer. */
+async function ask(kind: Kind, texts: string[]): Promise<string[]> {
+  const english = texts.map(kind === "name" ? spelledOut : (t) => SHORT_FORMS.reduce((s, [short, long]) => s.replace(short, long), t));
+  const spelled = (hi: string, i: number) => SPELLINGS.reduce((s, [en, other, ours]) => (en.test(english[i]) ? s.replace(other, ours) : s), hi);
+  const hindi = (await google(english)).map(spelled);
 
-  const answer = await post({
-    input,
-    source_language_code: "en-IN",
-    target_language_code: "hi-IN",
-    model: "sarvam-translate:v1",
-    mode: "formal",
-    numerals_format: "international",
-    speaker_gender: "Male",
+  // The ones that lack a term of the site: again, with that term in Hindi. Not all at first, since Google then drops words in short texts.
+  const missing = (en: string, hi: string) => TERMS.filter(([term, ours]) => en.search(term) >= 0 && !hi.includes(ours));
+  const again = kind === "name" ? [] : texts.flatMap((_, i) => (missing(english[i], hindi[i]).length ? [i] : []));
+  if (again.length) {
+    const second = await google(again.map((i) => missing(english[i], hindi[i]).reduce((s, [term, ours]) => s.replace(term, ours), english[i])));
+    second.forEach((answer, n) => {
+      const i = again[n];
+      const hi = spelled(answer, i);
+      if (missing(english[i], hi).length < missing(english[i], hindi[i]).length && hi.length > hindi[i].length * 0.7) hindi[i] = hi;
+    });
+  }
+  return texts.map((t, i) => {
+    if (!/[\u0900-\u097F]/.test(hindi[i])) return "";
+    // A name or title gets no full stop of its own.
+    return /[.!?:]$/.test(t) ? hindi[i] : hindi[i].replace(/।$/, "");
   });
-
-  const found = new Map([...String(answer.translated_text || "").matchAll(/\[(\d+)\]\s*([^[]*)/g)].map((m) => [Number(m[1]), m[2].replace(/\s+/g, " ").trim()]));
-  // A name or title gets no full stop of its own.
-  const out = texts.map((t, i) => (found.get(i + 1) || "").replace(/।$/, (stop) => (/[.!?:]$/.test(t) ? stop : "")));
-  // Now and then a word comes back in another Indian script.
-  return found.size === texts.length && out.every((hi) => hi && !/[\u0980-\u0DFF]/.test(hi)) ? out : null;
 }
 
-const withTerms = (text: string) =>
-  [...SHORT_FORMS, ...TERMS].reduce((s, [en, hi]) => s.replace(en, hi), text).replace(/[[\]]/g, "");
+async function google(q: string[]): Promise<string[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.day !== today) Object.assign(state, { day: today, sent: 0 });
+  if ((state.sent += q.join("").length) > DAY_CHARS) throw new Error("Today's limit of characters to translate is reached.");
+  const answer = (await post({ q, source: "en", target: "hi", format: "text" })) as { data?: { translations?: { translatedText?: string }[] } };
+  const found = answer.data?.translations ?? [];
+  if (found.length !== q.length) throw new Error("Google answered with another number of texts.");
+  return found.map((x) => (x.translatedText || "").replace(/\s+/g, " ").trim());
+}
 
 /** "SW. ANTAR RISHI" to "Swami Antar Rishi": read letter by letter, the short forms come out wrong. */
 const spelledOut = (name: string) =>
   name
-    .replace(/[[\]]/g, "")
     .replace(/\b[A-Z]{3,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())
     .replace(/\bsw\b\.? ?/gi, "Swami ")
     .replace(/\bmaa?\b\.? ?/gi, "Maa ")
@@ -210,15 +211,15 @@ const spelledOut = (name: string) =>
 function post(body: object): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const req = request(
-      "https://api.sarvam.ai/translate",
-      { method: "POST", headers: { "Content-Type": "application/json", "api-subscription-key": KEY }, timeout: 30_000 },
+      "https://translation.googleapis.com/language/translate/v2",
+      { method: "POST", headers: { "Content-Type": "application/json", "X-goog-api-key": KEY }, timeout: 30_000 },
       (res) => {
         let text = "";
         res.setEncoding("utf8");
         res.on("data", (d) => (text += d));
         res.on("error", reject);
         res.on("end", () => {
-          if (res.statusCode !== 200) return reject(new Error(`Sarvam answered ${res.statusCode}: ${text.slice(0, 200)}`));
+          if (res.statusCode !== 200) return reject(new Error(`Google Translation answered ${res.statusCode}: ${text.slice(0, 200)}`));
           try {
             resolve(JSON.parse(text));
           } catch (err) {
@@ -227,7 +228,7 @@ function post(body: object): Promise<Record<string, unknown>> {
         });
       },
     );
-    req.on("timeout", () => req.destroy(new Error("Sarvam took too long to answer.")));
+    req.on("timeout", () => req.destroy(new Error("Google Translation took too long to answer.")));
     req.on("error", reject);
     req.end(JSON.stringify(body));
   });
