@@ -4,7 +4,10 @@
  * With X API credentials in the environment (X_BEARER_TOKEN, or X_API_KEY + X_API_SECRET for an
  * app-only token) the post is read from the official X API v2. Without them, or if the API fails,
  * it is read from X's public embed feed (the one its "embed timeline" widget reads; long posts
- * come cut at 280 characters there, so their full text is read from FixTweet's public API).
+ * come cut at 280 characters there, so their full text and media are read from FixTweet's API).
+ *
+ * The card shows what a reader needs: the words, one picture or video, and one outside link.
+ * Hashtags, t.co and picture links, and a leading verse number are taken out of the text.
  *
  * X is asked every 15 minutes (X_REFRESH_SECONDS), which is what the API's free tier allows for
  * a user's posts. If X can't be read, the last post read stays on the card; if it has never been
@@ -15,87 +18,104 @@ import { unstable_cache } from "next/cache";
 export const X_HANDLE = "SiddharthAulia";
 export const X_PROFILE = `https://x.com/${X_HANDLE}`;
 
+export type XImage = { url: string; width: number; height: number };
+export type XVideo = { src: string; poster?: string; width: number; height: number; /** animated GIF: loops silently */ gif: boolean };
+export type XLink = { url: string; host: string; title?: string; description?: string; image?: string };
+
 export type XPost = {
   id: string;
   url: string;
   /** ISO time */
   date: string;
   text: string;
-  image?: { url: string; width: number; height: number };
+  image?: XImage;
+  video?: XVideo;
+  link?: XLink;
 };
 
-/** Shown when X can't be reached (latest post as of 2026-12-21). */
+/** Shown when X can't be reached (latest post as of 2026-12-25). */
 export const X_POST_SNAPSHOT: XPost = {
-  id: "2129852239997227157",
-  url: `${X_PROFILE}/status/2129852239997227157`,
-  date: "2026-12-07T08:15:19.000Z",
-  text: [
-    "विश्व आत्म क्रांति अभियान (Global Spiritual Revolution Mission):",
-    "विश्व में फैले नकारात्मक सोच को देखते हुए समर्थगुरु धारा और भारतीय योग एवं प्रबंधन संस्थान ने मिलकर विश्व आत्म क्रांति अभियान ( Global Spiritual Revolution Mission-GSRM) अभियान शुरू किया है। इसके अंतर्गत 4 कार्यक्रम आयोजित किए जा रहे हैंः",
-    "1. सहज योगः सहज योग के 70 कार्यक्रम पिछले कई वर्षों से चलाए जा रहे हैं, जिनके माध्यम से साधक आत्मज्ञान और ब्रह्म ज्ञान प्राप्त कर रहे हैं।",
-    "2. मेंटल हेल्थ मैनेजमेंटः यह भारत एवं विश्व के महाविद्यालयों एवं विश्वविद्यालयों में चलाया जा रहा है ताकि हमारे युवा शिकायत भाव से मुक्त होकर अहोभाव की यात्रा पर चल सकें।",
-    "3. स्ट्रेस मैनेजमेंटः यह कार्यक्रम कॉर्पोरेट और सरकारी विभागों के अधिकारियों एवं कर्मचारियों के लिए चलाया जा रहा है, ताकि वे तनाव मुक्त होकर राष्ट्र सेवा कर सकें।",
-    "4. प्रज्ञाचार्यः यह कार्यक्रम विद्यालयों के शिक्षकों के लिए चलाया जा रहा है, ताकि उनकी प्रज्ञा जग सके और वे नई पीढ़ी का सही मार्गदर्शन कर सकें।",
-    "📞 9671400196",
-  ].join("\n"),
-  image: { url: "https://pbs.twimg.com/media/HY7BUdla4AAjkI8.jpg", width: 1199, height: 1312 },
+  id: "2136293596097814756",
+  url: `${X_PROFILE}/status/2136293596097814756`,
+  date: "2026-12-25T02:50:58.000Z",
+  text: ["चिदानंद गोविंद की,", "कही न जाए बात ।", "नैनन से अश्रु झरे,", "होता पुलकित गात ॥", "-समर्थगुरु", "वैराग्य गीता"].join("\n"),
 };
 
 /** How often X is asked for a newer post. */
 export const X_REFRESH_SECONDS = 900;
 const TIMEOUT = 6000;
 
-type RawTweet = {
-  id_str: string;
-  created_at: string;
-  full_text?: string;
-  text?: string;
-  in_reply_to_status_id_str?: string | null;
-  retweeted_status?: unknown;
-  user?: { screen_name?: string };
-  entities?: { urls?: { url: string; expanded_url: string }[] };
-  extended_entities?: { media?: { type: string; media_url_https: string; original_info?: { width: number; height: number } }[] };
-};
+// ---------- text clean-up ----------
 
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 const decode = (s: string) => s.replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENTITIES[m] ?? m);
 
-/** Swap t.co links for the real ones and drop the trailing picture link. */
-function cleanText(t: RawTweet, text: string) {
-  let s = decode(text);
-  for (const u of t.entities?.urls ?? []) s = s.split(u.url).join(u.expanded_url);
-  return s.replace(/\s*https:\/\/t\.co\/\w+\s*$/, "").trim();
+const HASHTAG = /[#＃][\p{L}\p{M}\p{N}_]+/gu;
+const URL_RE = /https?:\/\/\S+/g;
+
+/**
+ * The words of a post, for a reader: links out (the card shows the link on its own), hashtags
+ * out (a run of them at the end or on their own line goes; one inside a sentence keeps its word),
+ * a lone leading number (verse counter) out, and tidy spacing.
+ */
+export function readerText(raw: string): string {
+  const lines = decode(raw)
+    .replace(URL_RE, "")
+    .split("\n")
+    .map((l) => {
+      // A line that is only hashtags (and punctuation) goes.
+      if (/[#＃]/.test(l) && !l.replace(HASHTAG, "").replace(/[\s.,|·•\-–—]+/g, "")) return null;
+      // Hashtags trailing a line go; ones inside a sentence keep their word.
+      return l
+        .replace(/(\s*[#＃][\p{L}\p{M}\p{N}_]+)+\s*$/u, "")
+        .replace(HASHTAG, (h) => h.slice(1))
+        .replace(/[ \t]{2,}/g, " ")
+        .trimEnd();
+    })
+    .filter((l): l is string => l !== null);
+  while (lines.length && !lines[0].trim()) lines.shift();
+  if (lines.length > 1 && /^\s*\d{1,4}\s*[.)]?\s*$/.test(lines[0])) lines.shift();
+  return lines
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
-async function getJson<T>(url: string): Promise<T | null> {
+const hostOf = (u: string) => {
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT), cache: "no-store" });
-    return r.ok ? ((await r.json()) as T) : null;
+    return new URL(u).host.replace(/^www\./, "");
   } catch {
-    return null;
+    return u;
   }
+};
+
+/** Links to X itself (the post's own picture, a quoted post) aren't shown as the post's link. */
+const isXLink = (u: string) =>
+  /^(https?:\/\/)?((www|mobile)\.)?(x|twitter)\.com\//i.test(u) || /^(https?:\/\/)?pic\.(x|twitter)\.com\//i.test(u);
+
+type LinkSource = { expanded_url?: string; unwound_url?: string; title?: string; description?: string; images?: { url: string }[] };
+
+function firstLink(urls: LinkSource[]): XLink | undefined {
+  for (const u of urls) {
+    const href = u.unwound_url || u.expanded_url;
+    if (!href || isXLink(href)) continue;
+    return {
+      url: href,
+      host: hostOf(href),
+      title: u.title?.trim() || undefined,
+      description: u.description?.trim() || undefined,
+      image: u.images?.[0]?.url,
+    };
+  }
+  return undefined;
 }
 
-/** The newest own post, or an error if X's feed can't be read (so the last good post is kept). */
-async function latestFromTimeline(): Promise<RawTweet> {
-  const r = await fetch(`https://syndication.twitter.com/srv/timeline-profile/screen-name/${X_HANDLE}`, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; SamarthguruDhara/1.0)" },
-    signal: AbortSignal.timeout(TIMEOUT),
-    cache: "no-store",
-  });
-  if (!r.ok) throw new Error(`X feed answered ${r.status}`);
-  const html = await r.text();
-  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
-  if (!m) throw new Error("X feed had no posts");
-  const entries: { content?: { tweet?: RawTweet } }[] = JSON.parse(m[1])?.props?.pageProps?.timeline?.entries ?? [];
-  // The feed puts popular posts first, so sort by time; skip reposts and replies.
-  const own = entries
-    .map((e) => e.content?.tweet)
-    .filter((t): t is RawTweet => !!t?.id_str && !t.retweeted_status && !t.in_reply_to_status_id_str)
-    .filter((t) => (t.user?.screen_name ?? X_HANDLE).toLowerCase() === X_HANDLE.toLowerCase());
-  own.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  if (!own[0]) throw new Error("X feed had no own posts");
-  return own[0];
+type Variant = { content_type?: string; bitrate?: number; url: string };
+/** The best MP4 that is still light enough for a home page (about 2.2 Mbps or less). */
+function pickMp4(variants: Variant[] = []): string | undefined {
+  const mp4 = variants.filter((v) => v.content_type === "video/mp4" || /\.mp4(\?|$)/.test(v.url));
+  mp4.sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
+  return (mp4.find((v) => (v.bitrate ?? 0) <= 2_200_000) ?? mp4[mp4.length - 1])?.url;
 }
 
 // ---------- official X API v2 ----------
@@ -133,46 +153,165 @@ async function xApi<T>(token: string, path: string, revalidate: number | false =
   return (await r.json()) as T;
 }
 
-type ApiTweet = {
+type ApiUrl = LinkSource & { url: string };
+export type ApiTweet = {
   id: string;
   text: string;
   created_at: string;
-  note_tweet?: { text: string };
+  note_tweet?: { text: string; entities?: { urls?: ApiUrl[] } };
   attachments?: { media_keys?: string[] };
-  entities?: { urls?: { url: string; expanded_url: string }[] };
+  entities?: { urls?: ApiUrl[] };
 };
-type ApiMedia = { media_key: string; type: string; url?: string; preview_image_url?: string; width?: number; height?: number };
+export type ApiMedia = {
+  media_key: string;
+  type: string; // photo | video | animated_gif
+  url?: string;
+  preview_image_url?: string;
+  width?: number;
+  height?: number;
+  variants?: Variant[];
+};
+
+/** Turns an API post into the card's shape. */
+export function fromApi(t: ApiTweet, allMedia: ApiMedia[] = []): XPost {
+  const urls = t.note_tweet?.entities?.urls?.length ? t.note_tweet.entities.urls : (t.entities?.urls ?? []);
+  const media = allMedia.filter((m) => t.attachments?.media_keys?.includes(m.media_key));
+  const vid = media.find((m) => m.type === "video" || m.type === "animated_gif");
+  const photo = media.find((m) => m.type === "photo");
+  const src = vid && pickMp4(vid.variants);
+  return {
+    id: t.id,
+    url: `${X_PROFILE}/status/${t.id}`,
+    date: new Date(Date.parse(t.created_at)).toISOString(),
+    text: readerText(t.note_tweet?.text || t.text),
+    video:
+      vid && src
+        ? { src, poster: vid.preview_image_url, width: vid.width ?? 16, height: vid.height ?? 9, gif: vid.type === "animated_gif" }
+        : undefined,
+    image: !src && photo?.url ? { url: photo.url, width: photo.width ?? 1, height: photo.height ?? 1 } : undefined,
+    link: firstLink(urls),
+  };
+}
 
 async function latestFromApi(token: string): Promise<XPost> {
   // The account id never changes, so it is looked up once a week at most (or set X_USER_ID).
   const userId =
-    process.env.X_USER_ID ||
-    (await xApi<{ data?: { id: string } }>(token, `/users/by/username/${X_HANDLE}`, 7 * 86400)).data?.id;
+    process.env.X_USER_ID || (await xApi<{ data?: { id: string } }>(token, `/users/by/username/${X_HANDLE}`, 7 * 86400)).data?.id;
   if (!userId) throw new Error("X API: account not found");
   const q = new URLSearchParams({
     max_results: "5",
     exclude: "retweets,replies",
     "tweet.fields": "created_at,note_tweet,attachments,entities",
     expansions: "attachments.media_keys",
-    "media.fields": "type,url,preview_image_url,width,height",
+    "media.fields": "type,url,preview_image_url,width,height,variants",
   });
   const res = await xApi<{ data?: ApiTweet[]; includes?: { media?: ApiMedia[] } }>(token, `/users/${userId}/tweets?${q}`);
   const t = res.data?.[0];
   if (!t) throw new Error("X API: no posts");
-  let text = decode(t.note_tweet?.text || t.text);
+  return fromApi(t, res.includes?.media);
+}
+
+// ---------- public embed feed + FixTweet (no credentials) ----------
+
+type RawTweet = {
+  id_str: string;
+  created_at: string;
+  full_text?: string;
+  text?: string;
+  in_reply_to_status_id_str?: string | null;
+  retweeted_status?: unknown;
+  user?: { screen_name?: string };
+  entities?: { urls?: { url: string; expanded_url: string }[] };
+  extended_entities?: {
+    media?: {
+      type: string;
+      media_url_https: string;
+      original_info?: { width: number; height: number };
+      video_info?: { variants?: Variant[] };
+    }[];
+  };
+};
+
+/** The newest own post, or an error if X's feed can't be read (so the last good post is kept). */
+async function latestFromTimeline(): Promise<RawTweet> {
+  const r = await fetch(`https://syndication.twitter.com/srv/timeline-profile/screen-name/${X_HANDLE}`, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; SamarthguruDhara/1.0)" },
+    signal: AbortSignal.timeout(TIMEOUT),
+    cache: "no-store",
+  });
+  if (!r.ok) throw new Error(`X feed answered ${r.status}`);
+  const html = await r.text();
+  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error("X feed had no posts");
+  const entries: { content?: { tweet?: RawTweet } }[] = JSON.parse(m[1])?.props?.pageProps?.timeline?.entries ?? [];
+  // The feed puts popular posts first, so sort by time; skip reposts and replies.
+  const own = entries
+    .map((e) => e.content?.tweet)
+    .filter((t): t is RawTweet => !!t?.id_str && !t.retweeted_status && !t.in_reply_to_status_id_str)
+    .filter((t) => (t.user?.screen_name ?? X_HANDLE).toLowerCase() === X_HANDLE.toLowerCase());
+  own.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (!own[0]) throw new Error("X feed had no own posts");
+  return own[0];
+}
+
+type FxMedia = { type: string; url: string; thumbnail_url?: string; width?: number; height?: number; variants?: Variant[] };
+type FxTweet = { text?: string; media?: { photos?: FxMedia[]; videos?: FxMedia[] } };
+
+async function fxTweet(id: string): Promise<FxTweet | null> {
+  try {
+    const r = await fetch(`https://api.fxtwitter.com/${X_HANDLE}/status/${id}`, { signal: AbortSignal.timeout(TIMEOUT), cache: "no-store" });
+    return r.ok ? (((await r.json()) as { tweet?: FxTweet }).tweet ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readFromEmbedFeed(): Promise<XPost> {
+  const t = await latestFromTimeline();
+  const fx = await fxTweet(t.id_str);
+
+  let text = t.full_text ?? t.text ?? "";
   for (const u of t.entities?.urls ?? []) text = text.split(u.url).join(u.expanded_url);
-  text = text.replace(/\s*https:\/\/t\.co\/\w+\s*$/, "").trim();
-  const media = (res.includes?.media ?? []).filter((m) => t.attachments?.media_keys?.includes(m.media_key));
-  const photo = media.find((m) => m.type === "photo") ?? media[0];
-  const imgUrl = photo?.url || photo?.preview_image_url;
+  text = fx?.text?.trim() || text;
+
+  const raw = t.extended_entities?.media ?? [];
+  const rawVid = raw.find((m) => m.type === "video" || m.type === "animated_gif");
+  const fxVid = fx?.media?.videos?.[0];
+  const src = (fxVid && (pickMp4(fxVid.variants) || fxVid.url)) || (rawVid && pickMp4(rawVid.video_info?.variants));
+  const rawPhoto = raw.find((m) => m.type === "photo");
+  const fxPhoto = fx?.media?.photos?.[0];
+  const photoUrl = (rawPhoto?.media_url_https || fxPhoto?.url || "").replace(/\?name=\w+$/, "");
+
+  const links: LinkSource[] = (t.entities?.urls ?? []).map((u) => ({ expanded_url: u.expanded_url }));
+  if (!links.length) for (const u of text.match(URL_RE) ?? []) links.push({ expanded_url: u });
+
   return {
-    id: t.id,
-    url: `${X_PROFILE}/status/${t.id}`,
+    id: t.id_str,
+    url: `${X_PROFILE}/status/${t.id_str}`,
     date: new Date(Date.parse(t.created_at)).toISOString(),
-    text,
-    image: imgUrl ? { url: imgUrl, width: photo?.width ?? 1, height: photo?.height ?? 1 } : undefined,
+    text: readerText(text),
+    video: src
+      ? {
+          src,
+          poster: fxVid?.thumbnail_url || rawVid?.media_url_https,
+          width: fxVid?.width ?? rawVid?.original_info?.width ?? 16,
+          height: fxVid?.height ?? rawVid?.original_info?.height ?? 9,
+          gif: fxVid?.type === "gif" || rawVid?.type === "animated_gif",
+        }
+      : undefined,
+    image:
+      !src && photoUrl
+        ? {
+            url: photoUrl,
+            width: rawPhoto?.original_info?.width ?? fxPhoto?.width ?? 1,
+            height: rawPhoto?.original_info?.height ?? fxPhoto?.height ?? 1,
+          }
+        : undefined,
+    link: firstLink(links),
   };
 }
+
+// ---------- cache ----------
 
 async function readLatest(): Promise<XPost> {
   try {
@@ -184,31 +323,13 @@ async function readLatest(): Promise<XPost> {
   return readFromEmbedFeed();
 }
 
-// ---------- public embed feed (no credentials) ----------
-
-async function readFromEmbedFeed(): Promise<XPost> {
-  const t = await latestFromTimeline();
-  if (t.id_str === X_POST_SNAPSHOT.id) return X_POST_SNAPSHOT;
-
-  // Full text of long posts.
-  const fx = await getJson<{ tweet?: { text?: string } }>(`https://api.fxtwitter.com/${X_HANDLE}/status/${t.id_str}`);
-  const text = fx?.tweet?.text?.trim() || cleanText(t, t.full_text ?? t.text ?? "");
-
-  const photo = t.extended_entities?.media?.find((m) => m.type === "photo") ?? t.extended_entities?.media?.[0];
-  return {
-    id: t.id_str,
-    url: `${X_PROFILE}/status/${t.id_str}`,
-    date: new Date(Date.parse(t.created_at)).toISOString(),
-    text,
-    image: photo
-      ? { url: photo.media_url_https, width: photo.original_info?.width ?? 1, height: photo.original_info?.height ?? 1 }
-      : undefined,
-  };
-}
-
 // Cached for 15 minutes in the server's data cache. A failed refresh throws, which keeps the
-// previous post instead of caching the failure.
-const cachedLatest = unstable_cache(readLatest, ["x-latest-post", X_HANDLE], { revalidate: X_REFRESH_SECONDS, tags: ["x-post"] });
+// previous post instead of caching the failure. The "v2" in the key keeps a post cached in the
+// old shape (before video and link) from being served after a deploy.
+const cachedLatest = unstable_cache(readLatest, ["x-latest-post", X_HANDLE, "v2"], {
+  revalidate: X_REFRESH_SECONDS,
+  tags: ["x-post"],
+});
 
 export async function getLatestXPost(): Promise<XPost> {
   try {
