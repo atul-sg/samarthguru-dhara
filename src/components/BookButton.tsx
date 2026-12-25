@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ExternalLink, Loader2, MapPin, X } from "lucide-react";
 import type { Bookable } from "@/lib/booking";
 import { dateRange } from "@/lib/format";
-import { useLocalize } from "@/i18n/client";
+import { useLang, useLocalize } from "@/i18n/client";
 
 export default function BookButton({
   program,
@@ -21,12 +21,15 @@ export default function BookButton({
   children?: React.ReactNode;
 }) {
   const L = useLocalize();
+  const lang = useLang();
   const [open, setOpen] = useState(false);
   if (!program.booking_url) return null;
+  // On a Hindi page the calendar's booking form opens in Hindi too.
+  const url = lang === "hi" ? `${program.booking_url}${program.booking_url.includes("?") ? "&" : "?"}lang=hi` : program.booking_url;
   return L(
     <>
       <a
-        href={program.booking_url}
+        href={url}
         target="_blank"
         rel="noopener"
         className={className}
@@ -38,12 +41,12 @@ export default function BookButton({
       >
         {children ?? "Book"}
       </a>
-      {open && <BookDialog program={program} onClose={() => setOpen(false)} />}
+      {open && <BookDialog program={program} url={url} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function BookDialog({ program: p, onClose }: { program: Bookable; onClose: () => void }) {
+function BookDialog({ program: p, url, onClose }: { program: Bookable; url: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const online = p.mode === "Online";
   const dates = dateRange(p.start_date, p.end_date);
@@ -95,7 +98,7 @@ function BookDialog({ program: p, onClose }: { program: Bookable; onClose: () =>
             <X size={20} />
           </button>
         </header>
-        <BookingFrame url={p.booking_url} />
+        <BookingFrame url={url} />
       </div>
     </dialog>
   );
