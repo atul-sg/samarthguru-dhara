@@ -5,10 +5,10 @@ import { Play } from "lucide-react";
 import { useLocalize } from "@/i18n/client";
 
 /**
- * The seekers' stories we keep in our own storage (Cloudflare R2, folder seeker_stories), so that they play without YouTube's ads.
+ * The seekers' stories, and Zee News's film about Sahaj Yoga (with their permission: owner, 2026-12-26), that we keep in our own storage (Cloudflare R2, folder seeker_stories), so that they play without YouTube's ads.
  * The storage is private; the members app hands out a link to these files only (its app/api/stories/[id]/route.ts has the same list).
  */
-const OWN_COPIES = new Set(["WNwVdZ3Y8rQ", "dNIdV7OLcic", "OmLW8_Pq9CQ", "oy0LeILCXdw"]);
+const OWN_COPIES = new Set(["WNwVdZ3Y8rQ", "dNIdV7OLcic", "OmLW8_Pq9CQ", "oy0LeILCXdw", "iSaGq1zYYJk"]);
 const ownCopy = (id: string) => `https://pwa.samarthgurudhara.org/api/stories/${id}`;
 
 /** Shows a thumbnail first and only loads the video when it is clicked: our own copy if there is one, otherwise (or if it fails) YouTube's player. */
