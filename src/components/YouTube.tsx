@@ -4,7 +4,14 @@ import { useState } from "react";
 import { Play } from "lucide-react";
 import { useLocalize } from "@/i18n/client";
 
-/** Shows a thumbnail first and only loads the YouTube player when it is clicked. */
+/**
+ * The seekers' stories we keep in our own storage (Cloudflare R2, folder seeker_stories), so that they play without YouTube's ads.
+ * The storage is private; the members app hands out a link to these files only (its app/api/stories/[id]/route.ts has the same list).
+ */
+const OWN_COPIES = new Set(["WNwVdZ3Y8rQ", "dNIdV7OLcic", "OmLW8_Pq9CQ", "oy0LeILCXdw"]);
+const ownCopy = (id: string) => `https://pwa.samarthgurudhara.org/api/stories/${id}`;
+
+/** Shows a thumbnail first and only loads the video when it is clicked: our own copy if there is one, otherwise (or if it fails) YouTube's player. */
 export default function YouTube({
   id,
   title,
@@ -20,10 +27,21 @@ export default function YouTube({
 }) {
   const L = useLocalize();
   const [play, setPlay] = useState(false);
+  const [own, setOwn] = useState(OWN_COPIES.has(id));
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   return L(
     <div className={`relative overflow-hidden bg-ink ${className}`}>
-      {play ? (
+      {play && own ? (
+        <video
+          className="absolute inset-0 h-full w-full bg-black object-contain"
+          src={ownCopy(id)}
+          title={title}
+          controls
+          autoPlay
+          playsInline
+          onError={() => setOwn(false)}
+        />
+      ) : play ? (
         <iframe
           className="absolute inset-0 h-full w-full"
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
