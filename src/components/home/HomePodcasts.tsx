@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SectionHead } from "@/components/ui";
 import YouTube from "@/components/YouTube";
-import { podcastDay, PODCASTS } from "@/lib/podcasts";
+import { podcastDay, PODCASTS, PODCASTS_INTRO } from "@/lib/podcasts";
 
 /** The three latest podcasts, built like the seekers' stories and the blog on the home page. */
 export default function HomePodcasts() {
@@ -12,7 +12,7 @@ export default function HomePodcasts() {
         <SectionHead
           eyebrow="In conversation"
           title="Podcasts with Samarthguru"
-          lead="Hosts ask Samarthguru Siddharth Aulia about meditation, Osho, enlightenment and everyday life. The conversations are in Hindi."
+          lead={PODCASTS_INTRO}
           action={
             <Link href="/podcasts/" className="btn btn-ghost">
               All podcasts <ArrowRight size={18} />

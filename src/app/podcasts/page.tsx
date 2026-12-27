@@ -7,7 +7,7 @@ import YouTube from "@/components/YouTube";
 import SunPhoto from "@/components/podcasts/SunPhoto";
 import { WhatsappIcon } from "@/components/SocialIcons";
 import { PHOTOS, waLink } from "@/lib/site";
-import { PODCASTS, podcastDay, seconds, watchUrl, type Podcast } from "@/lib/podcasts";
+import { PODCASTS, PODCASTS_INTRO, podcastDay, seconds, watchUrl, type Podcast } from "@/lib/podcasts";
 
 export const metadata: Metadata = pageMeta("/podcasts/");
 
@@ -115,9 +115,7 @@ export default function PodcastsPage() {
               <h1 className="mb-5 !text-white" style={{ fontSize: "clamp(2.4rem, 5vw, 3.8rem)" }}>
                 Podcasts with Samarthguru
               </h1>
-              <p className="max-w-xl text-lg text-white/90">
-                Hosts ask Samarthguru Siddharth Aulia about meditation, Osho, enlightenment and everyday life. The conversations are in Hindi.
-              </p>
+              <p className="max-w-xl text-lg text-white/90">{PODCASTS_INTRO}</p>
             </div>
             <SunPhoto className="mx-auto max-w-[340px] md:max-w-[440px]" />
           </div>
