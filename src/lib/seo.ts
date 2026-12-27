@@ -132,7 +132,7 @@ export const SEO: Record<string, Seo> = {
   "/podcasts/": {
     title: "Podcasts with Samarthguru Siddharth Aulia",
     description:
-      "Watch Samarthguru Siddharth Aulia on popular Hindi podcasts, in conversation on meditation, Osho, Kundalini, enlightenment and the art of living.",
+      "Watch Samarthguru Siddharth Aulia on Hindi podcasts: the secrets of meditation, Naam Jap, Kundalini, seeing God, Osho's Dynamic Meditation and Sanatan Dharma.",
     image: PHOTOS.sage,
     imageAlt: "Samarthguru Siddharth Aulia",
   },

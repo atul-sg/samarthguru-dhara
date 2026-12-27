@@ -21,6 +21,10 @@ export type Podcast = {
   moments?: [string, string][];
 };
 
+/** Shown under the heading on the podcast page and the home page. The topics are those in the episodes' titles (owner, 2026-12-27). */
+export const PODCASTS_INTRO =
+  "Samarthguru Siddharth Aulia on the secrets of meditation, Naam Jap, Kundalini, seeing God, self-knowledge, Osho's Dynamic Meditation and Sanatan Dharma. The conversations are in Hindi.";
+
 export const PODCASTS: Podcast[] = [
   {
     id: "NjMMBrzcYIA",
