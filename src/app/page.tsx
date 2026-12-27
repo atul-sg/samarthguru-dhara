@@ -214,6 +214,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ---------- podcasts ---------- */}
+      <HomePodcasts />
+
       {/* ---------- how we teach ---------- */}
       <section className="section bg-white">
         <div className="wrap">
@@ -598,9 +601,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* ---------- podcasts ---------- */}
-      <HomePodcasts />
 
       {/* ---------- closing call to action ---------- */}
       <section className="relative flex min-h-[460px] items-center overflow-hidden bg-night text-white">
