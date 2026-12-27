@@ -1,3 +1,5 @@
+import { PHOTOS } from "@/lib/site";
+
 /**
  * Podcasts and interview shows that invited Samarthguru Siddharth Aulia, newest first. The videos stay on the
  * hosts' own YouTube channels. Summaries and moments come from each episode's own description there, so nothing
@@ -13,6 +15,8 @@ export type Podcast = {
   date: string;
   /** h:mm:ss or m:ss, as on YouTube */
   length: string;
+  /** Our own picture, shown instead of the host's */
+  picture?: string;
   /** Some moments of the talk: [time, what it is about] */
   moments?: [string, string][];
 };
@@ -101,6 +105,7 @@ export const PODCASTS: Podcast[] = [
     summary: "How Samarthguru met Osho and chose him as his Guru, the controversy around Osho, the right meditation, and staying happy in good times and bad.",
     date: "2025-12-17",
     length: "58:22",
+    picture: PHOTOS.guruSmiling, // instead of the host's sensational one (owner, 2026-12-27)
     moments: [
       ["5:12", "Meeting Osho for the first time"],
       ["6:47", "What was Osho's purpose?"],

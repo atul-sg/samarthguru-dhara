@@ -21,7 +21,7 @@ const structured = {
       "@type": "VideoObject",
       name: p.title,
       description: p.summary,
-      thumbnailUrl: `https://i.ytimg.com/vi/${p.id}/hqdefault.jpg`,
+      thumbnailUrl: p.picture ? SITE_URL + p.picture : `https://i.ytimg.com/vi/${p.id}/hqdefault.jpg`,
       uploadDate: `${p.date}T00:00:00+05:30`,
       duration: `PT${seconds(p.length)}S`,
       embedUrl: `https://www.youtube.com/embed/${p.id}`,
@@ -88,7 +88,7 @@ export default function PodcastsPage() {
         <div className="grid gap-7">
           {earlier.map((p) => (
             <article key={p.id} className="card md:grid md:grid-cols-[1fr_1.15fr] md:items-start">
-              <YouTube id={p.id} title={p.title} className="aspect-video md:m-5 md:rounded-sm" />
+              <YouTube id={p.id} title={p.title} thumb={p.picture} className="aspect-video md:m-5 md:rounded-sm" />
               <div className="flex flex-col p-6 md:pl-3">
                 <Details podcast={p} />
               </div>
