@@ -23,7 +23,7 @@ export type Podcast = {
 
 /** Shown under the heading on the podcast page and the home page. The topics are those in the episodes' titles (owner, 2026-12-27). */
 export const PODCASTS_INTRO =
-  "Samarthguru Siddharth Aulia on the secrets of meditation, Naam Jap, Kundalini, seeing God, self-knowledge, Osho's Meditations and Sanatan Dharma. The conversations are in Hindi.";
+  "Samarthguru Siddharth Aulia talks about the secrets of meditation, Naam Jap, Kundalini, seeing God, self-realization, Osho's Meditations and Sanatan Dharma.";
 
 export const PODCASTS: Podcast[] = [
   {
@@ -41,13 +41,13 @@ export const PODCASTS: Podcast[] = [
     show: "The Chitresh Soni Podcast",
     episode: "Episode 59",
     title: "What few people know about Osho",
-    summary: "How to understand Osho's teachings, what his meditation methods are for, what self-knowledge is, and how to recognise the right Guru.",
+    summary: "How to understand Osho's teachings, what his meditation methods are for, what self-realization is, and how to recognise the right Guru.",
     date: "2026-08-19",
     length: "1:13:55",
     moments: [
       ["6:02", "The truth about Osho's meditation methods"],
       ["10:17", "Why young people need meditation"],
-      ["23:35", "What is self-knowledge?"],
+      ["23:35", "What is self-realization?"],
       ["30:52", "Can wealth and meditation go together?"],
       ["52:02", "How to recognise the right Guru"],
     ],
@@ -64,8 +64,8 @@ export const PODCASTS: Podcast[] = [
   {
     id: "OPoQmEOY9nk",
     show: "Naagru Vikaas",
-    title: "How to see God, and how self-knowledge happens",
-    summary: "Samarthguru speaks of his own spiritual experiences, of Janki Baba and Osho, and of the path to self-knowledge for anyone with a family and a job.",
+    title: "How to see God, and how self-realization happens",
+    summary: "Samarthguru speaks of his own spiritual experiences, of Janki Baba and Osho, and of the path to self-realization for anyone with a family and a job.",
     date: "2026-07-04",
     length: "1:05:19",
     moments: [
