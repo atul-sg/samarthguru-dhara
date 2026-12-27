@@ -128,3 +128,7 @@ export const PODCASTS: Podcast[] = [
 export const seconds = (time: string) => time.split(":").reduce((total, part) => total * 60 + Number(part), 0);
 
 export const watchUrl = (id: string, from?: string) => `https://www.youtube.com/watch?v=${id}${from ? `&t=${seconds(from)}s` : ""}`;
+
+/** "2026-09-09" → "9 Sep 2026" */
+export const podcastDay = (date: string) =>
+  new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");

@@ -7,12 +7,9 @@ import YouTube from "@/components/YouTube";
 import SunPhoto from "@/components/podcasts/SunPhoto";
 import { WhatsappIcon } from "@/components/SocialIcons";
 import { PHOTOS, waLink } from "@/lib/site";
-import { PODCASTS, seconds, watchUrl, type Podcast } from "@/lib/podcasts";
+import { PODCASTS, podcastDay, seconds, watchUrl, type Podcast } from "@/lib/podcasts";
 
 export const metadata: Metadata = pageMeta("/podcasts/");
-
-const day = (date: string) =>
-  new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
 
 const structured = {
   "@context": "https://schema.org",
@@ -68,7 +65,7 @@ function OnYouTube({ podcast: p }: { podcast: Podcast }) {
   return (
     <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
       <time dateTime={p.date} className="text-muted">
-        {day(p.date)}
+        {podcastDay(p.date)}
       </time>
       <a href={watchUrl(p.id)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-head font-bold no-underline hover:underline">
         <span>Watch on YouTube</span> <ArrowUpRight size={16} aria-hidden />
