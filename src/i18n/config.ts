@@ -23,6 +23,7 @@ const HINDI_PAGES = new Set([
   "/lifestyle-wisdom/",
   "/offline-programs/",
   "/online-meditation-programs/",
+  "/podcasts/",
   "/program-families/",
   "/relationship-and-parenting/",
   "/sadhna-path/",

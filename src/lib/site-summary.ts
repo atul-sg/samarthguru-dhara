@@ -32,7 +32,7 @@ const SECTIONS: [string, string[]][] = [
     ],
   ],
   ["Places", ["/ashrams/", "/centres/", "/contact/"]],
-  ["Wisdom", ["/wisdom/", "/spiritual-gurus/", "/festival-significance/", "/books-catalog/", "/gallery/"]],
+  ["Wisdom", ["/wisdom/", "/spiritual-gurus/", "/festival-significance/", "/books-catalog/", "/podcasts/", "/gallery/"]],
 ];
 
 const link = (path: string, title: string, desc?: string) => `- [${title}](${SITE_URL}${path})${desc ? `: ${desc}` : ""}`;
