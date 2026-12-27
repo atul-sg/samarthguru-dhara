@@ -133,7 +133,7 @@ export default async function HomePage() {
       {/* ---------- what is Sahaj Yoga ---------- */}
       <section className="relative overflow-hidden bg-forest py-20 text-white">
         <div className="wrap">
-          <Eyebrow light>Sahaj Yoga, and how we teach it</Eyebrow>
+          <Eyebrow light>Sahaj Yoga, and how the Master guides you</Eyebrow>
           <h2 className="h2 mb-4 !text-white">What is Sahaj Yoga?</h2>
           <p className="serif mb-10 max-w-4xl text-[clamp(1.4rem,2.6vw,2rem)] leading-snug">
             The natural path to awakening: <span className="text-sun">Gyan, Bhakti, Hath and Karma Yoga united in one practicable way</span>,
@@ -217,13 +217,13 @@ export default async function HomePage() {
       {/* ---------- podcasts ---------- */}
       <HomePodcasts />
 
-      {/* ---------- how we teach ---------- */}
+      {/* ---------- how the Master guides you ---------- */}
       <section className="section bg-white">
         <div className="wrap">
           <Eyebrow>The method</Eyebrow>
-          <h2 className="h2 mb-4">How we teach it</h2>
+          <h2 className="h2 mb-4">How the Master Guides You</h2>
           <p className="mb-10 max-w-3xl text-lg text-muted">
-            We teach it through <mark className="bg-sun/50 px-1 text-ink">Scientific Spirituality</mark>: ancient wisdom with modern
+            The Master guides you through <mark className="bg-sun/50 px-1 text-ink">Scientific Spirituality</mark>: ancient wisdom with modern
             scientific method, verified in your own experience rather than believed. Enlightenment is not for a few; it is the right of
             every human being.
           </p>
