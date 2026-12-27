@@ -27,6 +27,7 @@ import { WhatsappIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
 import SadhnaPreview from "@/components/home/SadhnaPreview";
 import HomePrograms from "@/components/home/HomePrograms";
+import HomePodcasts from "@/components/home/HomePodcasts";
 import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
 import BookButton from "@/components/BookButton";
@@ -597,6 +598,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ---------- podcasts ---------- */}
+      <HomePodcasts />
 
       {/* ---------- closing call to action ---------- */}
       <section className="relative flex min-h-[460px] items-center overflow-hidden bg-night text-white">
