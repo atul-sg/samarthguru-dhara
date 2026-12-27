@@ -105,7 +105,7 @@ export const PODCASTS: Podcast[] = [
     summary: "How Samarthguru met Osho and chose him as his Guru, the controversy around Osho, the right meditation, and staying happy in good times and bad.",
     date: "2025-12-17",
     length: "58:22",
-    picture: PHOTOS.guruSmiling, // instead of the host's sensational one (owner, 2026-12-27)
+    picture: PHOTOS.sage, // instead of the host's sensational one (owner, 2026-12-27)
     moments: [
       ["5:12", "Meeting Osho for the first time"],
       ["6:47", "What was Osho's purpose?"],

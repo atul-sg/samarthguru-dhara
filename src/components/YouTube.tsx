@@ -17,12 +17,15 @@ export default function YouTube({
   title,
   thumb,
   caption,
+  length,
   className = "aspect-video rounded-lg shadow-soft",
 }: {
   id: string;
   title: string;
   thumb?: string;
   caption?: string;
+  /** Running time, e.g. "58:22". With it the play button moves to the corner, so it does not cover the faces in the picture. */
+  length?: string;
   className?: string;
 }) {
   const L = useLocalize();
@@ -54,9 +57,16 @@ export default function YouTube({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={img} alt={title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
           <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-          <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/95 text-forest shadow-lg transition group-hover:scale-110">
-            <Play size={26} fill="currentColor" />
+          <span
+            className={`absolute grid place-items-center rounded-full shadow-lg transition group-hover:scale-110 ${
+              length ? "bottom-4 left-4 h-12 w-12 bg-sun text-ink" : "left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 bg-white/95 text-forest"
+            }`}
+          >
+            <Play size={length ? 20 : 26} fill="currentColor" />
           </span>
+          {length && (
+            <span className="absolute bottom-4 right-4 rounded-sm bg-ink/80 px-2 py-0.5 text-sm font-semibold tabular-nums text-white">{length}</span>
+          )}
           {caption && <span className="serif absolute bottom-3 left-4 text-lg text-white">{caption}</span>}
         </button>
       )}
