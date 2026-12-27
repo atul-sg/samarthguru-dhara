@@ -151,18 +151,18 @@ export default function PodcastsPage() {
       </section>
 
       <Section className="!pt-0">
-        <article className="card relative z-10 -mt-24 lg:grid lg:grid-cols-[1.6fr_1fr]">
+        <article className="card relative z-10 -mt-24 xl:grid xl:grid-cols-[1.6fr_1fr]">
           <YouTube
             id={latest.id}
             title={latest.title}
             length={latest.length}
             thumb={latest.picture ?? `https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`}
-            className="aspect-video lg:aspect-auto lg:min-h-full"
+            className="aspect-video xl:aspect-auto xl:min-h-full"
           />
-          <div className="flex flex-col p-6 lg:p-9">
+          <div className="flex flex-col p-6 lg:p-8">
             <Eyebrow>Latest conversation</Eyebrow>
             <ShowName podcast={latest} />
-            <h2 className="mt-1.5 text-2xl lg:text-[2rem]">{latest.title}</h2>
+            <h2 className="mt-1.5 text-2xl lg:text-[1.75rem]">{latest.title}</h2>
             <p className="mb-6 mt-3 text-muted">{latest.summary}</p>
             <div className="mt-auto grid gap-4">
               <Moments podcast={latest} />
