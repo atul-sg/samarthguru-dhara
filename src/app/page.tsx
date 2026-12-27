@@ -264,7 +264,7 @@ export default async function HomePage() {
                 href: "/samarthguru-sahaj-yoga/",
               },
               {
-                t: "Deepen through the Bhakti Yoga levels 15–28",
+                t: "Enter the path of devotion (levels 15–28)",
                 d: "Open after all 14 Gyan Yoga levels are complete: Sumiran deepens into Pad, and Pad into Charaiveti.",
                 href: "/samarthguru-sahaj-yoga/?tab=bhakti",
               },
