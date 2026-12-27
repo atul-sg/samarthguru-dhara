@@ -132,7 +132,7 @@ export default async function HomePage() {
       {/* ---------- what is Sahaj Yoga ---------- */}
       <section className="relative overflow-hidden bg-forest py-20 text-white">
         <div className="wrap">
-          <Eyebrow light>Sahaj Yoga, and how we teach it · formerly Oshodhara</Eyebrow>
+          <Eyebrow light>Sahaj Yoga, and how we teach it</Eyebrow>
           <h2 className="h2 mb-4 !text-white">What is Sahaj Yoga?</h2>
           <p className="serif mb-10 max-w-4xl text-[clamp(1.4rem,2.6vw,2rem)] leading-snug">
             The natural path to awakening: <span className="text-sun">Gyan, Bhakti, Hath and Karma Yoga united in one practicable way</span>,
