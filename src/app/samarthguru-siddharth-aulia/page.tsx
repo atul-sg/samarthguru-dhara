@@ -88,9 +88,14 @@ export default function GuruPage() {
               “The most beautiful place is inside you — your soul, your real self. Don’t you want to experience that?”
               <footer className="mt-3 font-body text-base not-italic text-white/70">Samarthguru Siddharth Aulia</footer>
             </blockquote>
-            <Link href="/siddharth-dhyan-yoga/" className="btn btn-sun mt-8">
-              Begin with Dhyan Yoga <ArrowRight size={18} />
-            </Link>
+            <div className="mt-8 flex flex-wrap gap-3.5">
+              <Link href="/siddharth-dhyan-yoga/" className="btn btn-sun">
+                Begin with Dhyan Yoga <ArrowRight size={18} />
+              </Link>
+              <Link href="/podcasts/" className="btn btn-ghost-light">
+                Watch his podcasts
+              </Link>
+            </div>
           </div>
         </div>
       </section>

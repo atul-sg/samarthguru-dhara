@@ -129,6 +129,13 @@ export const SEO: Record<string, Seo> = {
       "Contact Samarthguru Dhara by phone, WhatsApp or email for program dates, ashram stays, retreats and personal guidance on your spiritual journey.",
     image: PHOTOS.gate,
   },
+  "/podcasts/": {
+    title: "Podcasts with Samarthguru Siddharth Aulia",
+    description:
+      "Watch Samarthguru Siddharth Aulia on popular Hindi podcasts, in conversation on meditation, Osho, Kundalini, enlightenment and the art of living.",
+    image: PHOTOS.sage,
+    imageAlt: "Samarthguru Siddharth Aulia",
+  },
   "/gallery/": {
     title: "Gallery: Ashrams, Retreats & Satsang | Samarthguru Dhara",
     description:
