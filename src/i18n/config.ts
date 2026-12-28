@@ -33,7 +33,6 @@ const HINDI_PAGES = new Set([
   "/samarthguru-video-discourses/",
   "/siddharth-dhyan-yoga/",
   "/siddharth-yogapeeth/",
-  "/social-initiatives/",
   "/spiritual-guide/",
   "/synergic-homeopathy/",
   "/upcoming-program/",

@@ -162,10 +162,7 @@ export default async function AboutPage() {
             <h3 className="mb-3 text-2xl">Serve with us</h3>
             <p className="mb-5 text-muted">Education, healthcare, food and green work in the villages around our ashrams, and many ways to help.</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/social-initiatives/" className="btn btn-forest btn-sm">
-                Social initiatives
-              </Link>
-              <Link href="/volunteer/" className="btn btn-ghost btn-sm">
+              <Link href="/volunteer/" className="btn btn-forest btn-sm">
                 Volunteer
               </Link>
               <Link href="/donate/" className="btn btn-ghost btn-sm">

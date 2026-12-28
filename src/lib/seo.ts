@@ -194,13 +194,6 @@ export const SEO: Record<string, Seo> = {
     image: PHOTOS.candle,
     imageAlt: "A lamp lit at the Dham",
   },
-  "/social-initiatives/": {
-    title: "Social Initiatives: Education, Health & Seva",
-    description:
-      "Seva by Samarthguru Dhara (formerly Oshodhara): Trivir Public School, free medical camps, women's empowerment, tree planting, Anna Seva and rural development.",
-    image: PHOTOS.ganga,
-    imageAlt: "Karma Dham by the Ganga",
-  },
   "/global-spiritual-revolution-mission/": {
     title: "Global Spiritual Revolution Mission (GSRM)",
     description:

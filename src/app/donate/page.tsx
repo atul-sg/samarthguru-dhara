@@ -36,13 +36,6 @@ export default function DonatePage() {
             </div>
           ))}
         </div>
-        <p className="mt-8 text-muted">
-          See where seva goes in practice on our{" "}
-          <Link href="/social-initiatives/" className="font-semibold">
-            social initiatives
-          </Link>{" "}
-          page.
-        </p>
       </Section>
       <Section tone="cream">
         <div className="grid items-start gap-12 md:grid-cols-2">

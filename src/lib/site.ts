@@ -135,7 +135,6 @@ export const FOOTER_LINKS = {
   "Samarthguru Dhara": [
     { label: "About us", href: "/about-us/" },
     { label: "Global Spiritual Revolution Mission", href: "/global-spiritual-revolution-mission/" },
-    { label: "Social initiatives", href: "/social-initiatives/" },
     { label: "Volunteer", href: "/volunteer/" },
     { label: "Donate", href: "/donate/" },
     { label: "Books by Samarthguru", href: "/books-catalog/" },
