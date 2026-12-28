@@ -225,3 +225,29 @@
 [lang="hi"] .btn {
   line-height: 1.4;
 }
+
+/* Ask Samarthguru (Assistant.tsx): fills phone screens, a panel in the corner on larger ones. */
+.assistant-panel {
+  container-type: size;
+}
+@media (min-width: 640px) and (min-height: 520px) {
+  .assistant-panel {
+    inset: auto 1rem 84px auto;
+    width: 400px;
+    height: 640px;
+    max-height: calc(100dvh - 110px);
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+  }
+}
+@media (min-width: 1024px) and (min-height: 520px) {
+  .assistant-panel {
+    inset: auto 1.5rem 1.5rem auto;
+  }
+}
+/* Little height left, as with the keyboard open: the messages come first. */
+@container (max-height: 420px) {
+  .assistant-about {
+    display: none;
+  }
+}
