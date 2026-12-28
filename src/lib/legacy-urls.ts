@@ -78,6 +78,9 @@ const BHAKTI_LEVELS: [string, string][] = [
 
 /** Old page → new page. Always applied. */
 export const PAGE_REDIRECTS: [string, string][] = [
+  // Removed on 2026-12-28 at the owner's request.
+  ["/social-initiatives/", "/about-us/"],
+  ["/hi/social-initiatives/", "/hi/about-us/"],
   ["/about-samarthguru-dhara/", "/about-us/"],
   ["/advanced-meditation/", "/samarthguru-sahaj-yoga/"],
   ["/gyan-yoga-services/", "/samarthguru-sahaj-yoga/"],
