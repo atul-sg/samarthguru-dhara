@@ -28,6 +28,8 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
   [/^Dhyan Kendra, (.+)$/, (t, x) => `ध्यान केंद्र, ${t(x)}`],
   [/^(.+) \((Online|Residential)\)$/, (t, x, mode) => `${t(x)} (${t(mode)})`],
   [/^(\d+) (online|residential)$/, (t, n, mode) => `${n} ${t(mode)}`],
+  [/^([\d,]+) views$/, (_, n) => `${n} बार देखा गया`],
+  [/^([\d,]+) videos?$/, (_, n) => `${n} वीडियो`],
   [/^(\d+) books?$/, (_, n) => `${n} पुस्तकें`],
   [/^(\d)-bedded$/, (_, n) => `${n}-बेड`],
   [/^(₹[\d,]+) or (\$[\d,]+)$/, (_, inr, usd) => `${inr} या ${usd}`],

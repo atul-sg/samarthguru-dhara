@@ -30,6 +30,7 @@ const HINDI_PAGES = new Set([
   "/samarthguru-anand-dham-madhopur/",
   "/samarthguru-sahaj-yoga/",
   "/samarthguru-siddharth-aulia/",
+  "/samarthguru-video-discourses/",
   "/siddharth-dhyan-yoga/",
   "/siddharth-yogapeeth/",
   "/social-initiatives/",

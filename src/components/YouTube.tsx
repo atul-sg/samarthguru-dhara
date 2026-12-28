@@ -10,6 +10,7 @@ import { useLocalize } from "@/i18n/client";
  */
 const OWN_COPIES = new Set(["WNwVdZ3Y8rQ", "dNIdV7OLcic", "OmLW8_Pq9CQ", "oy0LeILCXdw", "iSaGq1zYYJk"]);
 const ownCopy = (id: string) => `https://pwa.samarthgurudhara.org/api/stories/${id}`;
+const discourseCopy = (id: string) => `https://pwa.samarthgurudhara.org/api/website/videos/${id}`;
 
 /** Shows a thumbnail first and only loads the video when it is clicked: our own copy if there is one, otherwise (or if it fails) YouTube's player. */
 export default function YouTube({
@@ -18,6 +19,8 @@ export default function YouTube({
   thumb,
   caption,
   length,
+  copy = false,
+  autoPlay = false,
   className = "aspect-video rounded-lg shadow-soft",
 }: {
   id: string;
@@ -26,18 +29,22 @@ export default function YouTube({
   caption?: string;
   /** Running time, e.g. "58:22". With it the play button moves to the corner, so it does not cover the faces in the picture. */
   length?: string;
+  /** One of Samarthguru's discourses that the members app keeps in our own storage (src/lib/discourses.ts). */
+  copy?: boolean;
+  /** Plays at once, without the thumbnail: for a video opened by a click elsewhere. */
+  autoPlay?: boolean;
   className?: string;
 }) {
   const L = useLocalize();
-  const [play, setPlay] = useState(false);
-  const [own, setOwn] = useState(OWN_COPIES.has(id));
+  const [play, setPlay] = useState(autoPlay);
+  const [own, setOwn] = useState(copy || OWN_COPIES.has(id));
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   return L(
     <div className={`relative overflow-hidden bg-ink ${className}`}>
       {play && own ? (
         <video
           className="absolute inset-0 h-full w-full bg-black object-contain"
-          src={ownCopy(id)}
+          src={copy ? discourseCopy(id) : ownCopy(id)}
           title={title}
           controls
           autoPlay
