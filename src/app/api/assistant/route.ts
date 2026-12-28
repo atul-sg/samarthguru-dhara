@@ -63,6 +63,13 @@ const SEARCH_TOOL: Anthropic.Beta.BetaTool = {
     },
   },
 };
+/** The language of a script that only one of our languages uses. Hindi and English are left to Claude. */
+function scriptLanguage(text: string) {
+  if (/[\u0B80-\u0BFF]/.test(text)) return ANSWER_LANGUAGES.ta;
+  if (/[\u0C00-\u0C7F]/.test(text)) return ANSWER_LANGUAGES.te;
+  if (/[\u3040-\u30FF]/.test(text)) return ANSWER_LANGUAGES.ja;
+}
+
 const MAX_SEARCHES = 3;
 const PASSAGE_CHARS = 1400;
 
@@ -127,10 +134,12 @@ async function answer(req: Request) {
 
   if (overDailyLimit()) return Response.json({ error: "Many people have asked questions today. Please try again tomorrow, or watch the video discourses." }, { status: 429 });
 
-  const language = ANSWER_LANGUAGES[body.language as AnswerLanguage]?.name;
+  const chosen = ANSWER_LANGUAGES[body.language as AnswerLanguage]?.name;
+  const written = scriptLanguage(messages[messages.length - 1].content)?.name;
+  const language = chosen ?? written;
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: await systemPrompt(), cache_control: { type: "ephemeral" } },
-    { type: "text", text: language ? `The visitor chose ${language}: write the whole answer and the follow-up questions in ${language}, whatever language they write in.` : "Reply in the language and script of the visitor's last message." },
+    { type: "text", text: language ? `${chosen ? "The visitor chose" : "The visitor writes in"} ${language}: write the whole answer and the follow-up questions in ${language}, although the passages are in Hindi or English.` : "Reply in the language and script of the visitor's last message." },
   ];
   const claude = (client ??= new Anthropic());
   const conversation: Anthropic.Beta.BetaMessageParam[] = messages;
