@@ -1,7 +1,7 @@
 /**
- * Subtitles in the browser's own video player (its CC button or menu), for videos that play from our storage. As on
- * YouTube they are off until the viewer picks a language, because many are automatic and have mistakes; the pick is
- * remembered on the device.
+ * Subtitles in the browser's own video player (its CC button or menu), for videos that play from our storage. English
+ * ones show from the start for everyone (user, 2026-12-28); another language, or none, once picked, is remembered on
+ * the device.
  */
 
 const NAMES: Record<string, string> = { hi: "हिन्दी", en: "English", ta: "தமிழ்", te: "తెలుగు", ja: "日本語" };
@@ -36,7 +36,7 @@ export function addSubtitles(video: HTMLVideoElement, id: string): () => void {
       video.append(track);
     }
     const choice = chosen();
-    if (choice && languages.includes(choice)) shown = choice;
+    if (choice !== "off") shown = [choice, "en"].find((lang) => lang && languages.includes(lang)) ?? "off";
     show();
     video.textTracks.addEventListener("change", changed);
   }).catch(() => { /* the video plays without subtitles */ });
