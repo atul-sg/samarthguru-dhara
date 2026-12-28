@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { useLocalize } from "@/i18n/client";
+import { playFrom } from "@/lib/assistant";
 import { addSubtitles } from "@/lib/video-subtitles";
 
 /**
@@ -22,6 +23,7 @@ export default function YouTube({
   length,
   copy = false,
   autoPlay = false,
+  start = 0,
   className = "aspect-video rounded-lg shadow-soft",
 }: {
   id: string;
@@ -34,6 +36,8 @@ export default function YouTube({
   copy?: boolean;
   /** Plays at once, without the thumbnail: for a video opened by a click elsewhere. */
   autoPlay?: boolean;
+  /** Plays from about this second. */
+  start?: number;
   className?: string;
 }) {
   const L = useLocalize();
@@ -41,6 +45,7 @@ export default function YouTube({
   const [own, setOwn] = useState(copy || OWN_COPIES.has(id));
   const player = useRef<HTMLVideoElement>(null);
   useEffect(() => (play && own && player.current ? addSubtitles(player.current, id) : undefined), [play, own, id]);
+  const from = playFrom(start);
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   return L(
     <div className={`relative overflow-hidden bg-ink ${className}`}>
@@ -53,12 +58,15 @@ export default function YouTube({
           controls
           autoPlay
           playsInline
+          onLoadedMetadata={(e) => {
+            if (from) e.currentTarget.currentTime = from;
+          }}
           onError={() => setOwn(false)}
         />
       ) : play ? (
         <iframe
           className="absolute inset-0 h-full w-full"
-          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1${from ? `&start=${from}` : ""}`}
           title={title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen

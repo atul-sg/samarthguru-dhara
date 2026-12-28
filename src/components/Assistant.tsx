@@ -8,7 +8,8 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Play, RotateCcw, Send, X } from "lucide-react";
 import { useLang, useLocalize } from "@/i18n/client";
-import { ANSWER_LANGUAGES, LANGUAGE_CODES, clock, readReply, videoUrl, type AnswerLanguage } from "@/lib/assistant";
+import VideoDialog from "@/components/VideoDialog";
+import { ANSWER_LANGUAGES, LANGUAGE_CODES, clock, readReply, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 
 /** `content` of an answer is what the API sent; readReply takes it apart. */
 type Msg = { role: "user" | "assistant"; content: string };
@@ -105,7 +106,7 @@ function QuickReplies({ questions, ask }: { questions: string[]; ask: (q: string
   );
 }
 
-function Answer({ content }: { content: string }) {
+function Answer({ content, watch }: { content: string; watch: (v: VideoSource) => void }) {
   const { text, videos } = readReply(content);
   if (!text)
     return (
@@ -126,20 +127,19 @@ function Answer({ content }: { content: string }) {
         <ul className="space-y-2 pl-9">
           {videos.map((v, i) => (
             <li key={v.id}>
-              <a
-                href={videoUrl(v)}
-                target="_blank"
-                rel="noopener"
-                className="flex items-center gap-3 rounded-xl bg-sun-soft p-2.5 pr-3 text-ink no-underline transition hover:bg-sun"
+              <button
+                type="button"
+                onClick={() => watch(v)}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-sun-soft p-2.5 pr-3 text-left text-ink transition hover:bg-sun"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-forest text-white">
                   <Play size={18} fill="currentColor" />
                 </span>
                 <span className="min-w-0 text-[0.9rem] font-medium leading-snug">
                   {i + 1}. {v.title}
-                  <span className="block text-[0.8rem] font-normal text-muted">YouTube{v.start > 5 ? ` · ${clock(v.start)}` : ""}</span>
+                  <span className="block text-[0.8rem] font-normal text-muted">{v.start > 5 && clock(v.start)}</span>
                 </span>
-              </a>
+              </button>
             </li>
           ))}
         </ul>
@@ -159,6 +159,8 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   /** Null: answers come in the language of the question. */
   const [choice, setChoice] = useState<AnswerLanguage | null>(null);
+  /** The video of an answer that is open over the page. */
+  const [watching, setWatching] = useState<VideoSource | null>(null);
   const [height, setHeight] = useState<number>();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -195,7 +197,8 @@ export default function Assistant() {
       document.documentElement.style.overflow = phone.matches ? "hidden" : "";
       fit();
     };
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // With a video open, Escape closes only the video.
+    const close = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open]") && setOpen(false);
     lock();
     if (!phone.matches) inputRef.current?.focus();
     phone.addEventListener("change", lock);
@@ -318,12 +321,12 @@ export default function Assistant() {
       <div ref={listRef} className="relative flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 text-[0.95rem] leading-relaxed" aria-live="polite">
         <BotSays>{t.greeting}</BotSays>
         {msgs.length === 0 && <QuickReplies questions={t.questions} ask={ask} />}
-        {msgs.slice(0, -2).map((m, i) => (m.role === "user" ? <Question key={i}>{m.content}</Question> : <Answer key={i} content={m.content} />))}
+        {msgs.slice(0, -2).map((m, i) => (m.role === "user" ? <Question key={i}>{m.content}</Question> : <Answer key={i} content={m.content} watch={setWatching} />))}
         {last && (
           // As tall as the list, so the newest question can always scroll to the top.
           <div data-latest className="min-h-full space-y-3">
             <Question>{msgs[msgs.length - 2].content}</Question>
-            <Answer content={last.content} />
+            <Answer content={last.content} watch={setWatching} />
             {followUps.length > 0 && <QuickReplies questions={followUps} ask={ask} />}
           </div>
         )}
@@ -377,6 +380,8 @@ export default function Assistant() {
         </form>
         <p className="pt-1.5 text-center text-[0.75rem] leading-snug text-muted">{t.note}</p>
       </div>
+      {/* Videos without a copy in our own storage play from YouTube. */}
+      {watching && <VideoDialog video={{ ...watching, copy: true }} onClose={() => setWatching(null)} />}
     </div>
   );
 }

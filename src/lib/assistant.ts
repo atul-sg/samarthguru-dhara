@@ -100,7 +100,9 @@ export function readReply(raw: string): Reply {
 }
 
 /** Starts a few seconds early, so the sentence is not cut. */
-export const videoUrl = ({ id, start }: VideoSource) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start > 5 ? `&t=${start - 3}s` : ""}`;
+export const playFrom = (start = 0) => (start > 5 ? start - 3 : 0);
+/** The video on YouTube, from `start` on. */
+export const videoUrl = ({ id, start }: { id: string; start?: number }) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${playFrom(start) ? `&t=${playFrom(start)}s` : ""}`;
 
 export function clock(seconds: number) {
   const h = Math.floor(seconds / 3600);
