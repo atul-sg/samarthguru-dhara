@@ -87,6 +87,18 @@ For a second address such as `ab.samarthgurudhara.org`, build with `NOINDEX=1`. 
 
 `/thank-you-siddharth-dhyan-yoga/`, `/thanks-pg-1/`, `/thanks-pg-2/` and `/thanks-pg-3/` show a thank-you message and a "Join WhatsApp Group" button. Both are set at `/admin/thank-you-pages/`, behind the password in the runtime env `ADMIN_PASSWORD` (the settings page is off when it is empty). Settings are saved to `DATA_DIR/thank-you-pages.json` (`/app/data` in Docker, the `site-data` volume), so they survive redeploys. All four pages are `noindex`.
 
+## Ask Samarthguru (the chat bubble)
+
+The bubble on every page answers from Samarthguru's video discourses, linking each answer to the moment in the video, and from the site summary (`/llms.txt`). It answers in the visitor's language, or in the one they pick (Hindi, English, Tamil, Telugu, Japanese). It is hidden until `ANTHROPIC_API_KEY` is set; `ASSISTANT_MODEL` and `ASSISTANT_DAILY_LIMIT` are optional (see `.env.example`).
+
+The videos' subtitles are searched in `content/videos/`, a compressed index that ships with the app. To add new videos, rebuild it from the video database and commit it (needs Node 22 or later):
+
+```bash
+node scripts/build-video-index.mjs samarthguru-videos.sqlite
+```
+
+Like the video discourses page, it leaves out Shorts and talks by the Acharyas.
+
 ## Where the data comes from
 
 - **Schedules and programme descriptions** are read live, server-side, from the public calendar API at `https://cal.samarthgurudhara.org/api/v1/…`, and the **Dhyan Kendras** from the CRM at `https://crm.samarthgurudhara.org/api/v1/dhyan-kendras` (`KENDRA_API_BASE`), in `src/lib/cal.ts`. Both are cached for 15 minutes (`CAL_REVALIDATE_SECONDS`). If the API cannot be reached, pages still render with a friendly message.
