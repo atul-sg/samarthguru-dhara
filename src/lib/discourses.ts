@@ -12,7 +12,7 @@ export type Discourses = { total: number; videos: Discourse[]; categories: Disco
 
 export const PAGE_SIZE = 24;
 /** What a visitor may ask for; the app checks the values. */
-export const DISCOURSE_PARAMS = ["list", "group", "topic", "q", "offset"] as const;
+export const DISCOURSE_PARAMS = ["list", "lang", "group", "topic", "q", "offset"] as const;
 
 /** Many titles stand between bars on YouTube: "|| … ||". */
 const bare = (title: string) => title.replace(/^[\s|]+|[\s|]+$/g, "") || title;

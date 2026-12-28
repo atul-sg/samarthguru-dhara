@@ -8,8 +8,15 @@ import YouTube from "@/components/YouTube";
 import { watchUrl } from "@/lib/podcasts";
 import { useLocalize } from "@/i18n/client";
 
-type Choice = { list: "" | "new"; group: string; topic: string; q: string };
-const ALL: Choice = { list: "", group: "", topic: "", q: "" };
+type Choice = { lang: "" | "hi" | "en"; list: "" | "new"; group: string; topic: string; q: string };
+const ALL: Choice = { lang: "", list: "", group: "", topic: "", q: "" };
+
+/** The language spoken in the videos. */
+const LANGUAGES = [
+  ["", "All videos"],
+  ["hi", "Hindi videos"],
+  ["en", "English videos"],
+] as const;
 
 const query = (c: Choice, offset = 0) => {
   const p = new URLSearchParams();
@@ -145,7 +152,8 @@ export default function DiscourseLibrary({ first, featured, channel }: { first: 
   // A shared address names a choice; and when the server could not read the list, the browser tries again.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    const c: Choice = { list: p.get("list") === "new" ? "new" : "", group: p.get("group") ?? "", topic: p.get("topic") ?? "", q: (p.get("q") ?? "").slice(0, 80) };
+    const lang = p.get("lang");
+    const c: Choice = { lang: lang === "hi" || lang === "en" ? lang : "", list: p.get("list") === "new" ? "new" : "", group: p.get("group") ?? "", topic: p.get("topic") ?? "", q: (p.get("q") ?? "").slice(0, 80) };
     if (query(c)) {
       setChoice(c);
       setTyped(c.q);
@@ -160,7 +168,22 @@ export default function DiscourseLibrary({ first, featured, channel }: { first: 
 
   return L(
     <div>
-      <div className="mb-8 grid gap-5 rounded-lg bg-white p-5 shadow-soft sm:p-6">
+      <div role="group" aria-label="Language of the videos" className="flex gap-1 sm:gap-2">
+        {LANGUAGES.map(([lang, label]) => (
+          <button
+            key={lang}
+            type="button"
+            aria-pressed={choice.lang === lang}
+            onClick={() => choose({ lang, topic: "" })}
+            className={`flex-1 cursor-pointer rounded-t-lg px-2 py-3.5 font-head text-[0.95rem] font-bold transition sm:flex-none sm:px-7 sm:text-lg ${
+              choice.lang === lang ? "bg-forest text-white" : "bg-white/70 text-forest hover:bg-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="mb-8 grid gap-5 rounded-b-lg border-t-4 border-forest bg-white p-5 shadow-soft sm:p-6">
         <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
           <form
             role="search"
