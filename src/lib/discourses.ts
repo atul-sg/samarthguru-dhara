@@ -17,10 +17,35 @@ export const DISCOURSE_PARAMS = ["list", "lang", "group", "topic", "q", "offset"
 /** Many titles stand between bars on YouTube: "|| … ||". */
 const bare = (title: string) => title.replace(/^[\s|]+|[\s|]+$/g, "") || title;
 
-/** Null when the members' app does not answer. A search is always asked anew; the lists are kept for 15 minutes. */
-export async function getDiscourses(params: Partial<Record<(typeof DISCOURSE_PARAMS)[number], string>> = {}): Promise<Discourses | null> {
-  const url = new URL(`${MEMBER_APP}/api/website/videos`);
+type Asked = Partial<Record<(typeof DISCOURSE_PARAMS)[number], string>>;
+
+/** What a visitor's address asks for. */
+export const discoursesAsked = (url: string): Asked => {
+  const asked = new URL(url).searchParams;
+  return Object.fromEntries(DISCOURSE_PARAMS.map((name) => [name, asked.get(name)?.trim() ?? ""]));
+};
+
+function appUrl(path: string, params: Asked) {
+  const url = new URL(`${MEMBER_APP}/api/website/videos${path}`);
   for (const name of DISCOURSE_PARAMS) if (params[name]) url.searchParams.set(name, params[name].slice(0, 80));
+  return url;
+}
+
+/** Titles to pick from while someone types, of the videos the same search would find; none when the app does not answer. */
+export async function getSuggestions(params: Asked): Promise<string[]> {
+  if (!params.q) return [];
+  try {
+    const res = await fetch(appUrl("/suggest", params), { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(5_000) });
+    const { list } = res.ok ? ((await res.json()) as { list: string[] }) : { list: [] };
+    return [...new Set(list.map(bare))];
+  } catch {
+    return [];
+  }
+}
+
+/** Null when the members' app does not answer. A search is always asked anew; the lists are kept for 15 minutes. */
+export async function getDiscourses(params: Asked = {}): Promise<Discourses | null> {
+  const url = appUrl("", params);
   url.searchParams.set("limit", String(PAGE_SIZE));
   try {
     const res = await fetch(url, {
