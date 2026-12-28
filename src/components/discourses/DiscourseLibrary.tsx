@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, X } from "lucide-react";
+import { Play } from "lucide-react";
 import type { Discourse, Discourses } from "@/lib/discourses";
 import { YoutubeIcon } from "@/components/SocialIcons";
-import YouTube from "@/components/YouTube";
+import VideoDialog from "@/components/VideoDialog";
 import DiscourseSearch from "./DiscourseSearch";
 import { watchUrl } from "@/lib/podcasts";
 import { useLocalize } from "@/i18n/client";
@@ -70,43 +70,6 @@ function Card({ video: v, onPlay }: { video: Discourse; onPlay: () => void }) {
         </a>
       </p>
     </article>
-  );
-}
-
-/** The chosen video over the page. Closing it stops the video. */
-function Player({ video: v, onClose }: { video: Discourse; onClose: () => void }) {
-  const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!box.current?.open) box.current?.showModal();
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
-  return (
-    <dialog
-      ref={box}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      aria-label={v.title}
-      className="m-auto w-[min(1100px,calc(100vw-1.5rem),calc((100dvh-11rem)*16/9))] max-w-none overflow-hidden rounded-lg bg-night p-0 text-white backdrop:bg-black/80"
-    >
-      <YouTube id={v.id} title={v.title} copy={v.copy} autoPlay className="aspect-video" />
-      <div className="flex items-start justify-between gap-4 p-4 sm:p-5">
-        <div className="min-w-0">
-          <p data-no-localize className="line-clamp-2 font-head font-bold leading-snug">
-            {v.title}
-          </p>
-          {/* Going to YouTube closes the video here, so the two do not play at once. */}
-          <a href={watchUrl(v.id)} target="_blank" rel="noopener" onClick={() => box.current?.close()} className="btn btn-ghost-light btn-sm mt-3">
-            <YoutubeIcon className="h-[18px] w-[18px]" /> Watch on YouTube
-          </a>
-        </div>
-        <button type="button" onClick={() => box.current?.close()} aria-label="Close" className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/15 transition hover:bg-white/25">
-          <X size={20} aria-hidden />
-        </button>
-      </div>
-    </dialog>
   );
 }
 
@@ -252,7 +215,7 @@ export default function DiscourseLibrary({ first, featured, channel }: { first: 
           </button>
         </div>
       )}
-      {playing && <Player key={playing.id} video={playing} onClose={() => setPlaying(null)} />}
+      {playing && <VideoDialog key={playing.id} video={playing} onClose={() => setPlaying(null)} />}
     </div>,
   );
 }
