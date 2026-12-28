@@ -16,6 +16,7 @@ export default async function HomeDiscourses() {
         <SectionHead
           eyebrow="Watch and listen"
           title="Samarthguru Video Discourses"
+          lead="Samarthguru Siddharth Aulia talks about meditation, Samadhi, Kundalini, the mind and happiness, relationships, karma, life after death, and the words of the saints and the Upanishads."
           action={
             <Link href="/samarthguru-video-discourses/" className="btn btn-ghost">
               All videos <ArrowRight size={18} />
