@@ -10,6 +10,8 @@ type Texts = {
   label: string;
   /** What Claude is told. */
   name: string;
+  /** Samarthguru's name in this language, so it is not copied from the Hindi passages. */
+  guru: string;
   greeting: string;
   placeholder: string;
   answerIn: string;
@@ -21,6 +23,7 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
   hi: {
     label: "हिन्दी",
     name: "Hindi (Devanagari script)",
+    guru: "समर्थगुरु सिद्धार्थ औलिया",
     greeting: "नमस्ते! ध्यान, अध्यात्म या जीवन के बारे में अपना प्रश्न पूछें। मैं समर्थगुरु के प्रवचनों से उत्तर और देखने के लिए वीडियो दूँगा। कार्यक्रमों और आश्रमों के बारे में भी पूछ सकते हैं।",
     placeholder: "अपना प्रश्न लिखें…",
     answerIn: "उत्तर की भाषा",
@@ -30,6 +33,7 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
   en: {
     label: "English",
     name: "English",
+    guru: "Samarthguru Siddharth Aulia",
     greeting: "Namaste! Ask me about meditation, spirituality or life. I answer from Samarthguru's discourses and give you the video to watch. You can also ask about programs and ashrams.",
     placeholder: "Type your question…",
     answerIn: "Answer in",
@@ -39,6 +43,7 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
   ta: {
     label: "தமிழ்",
     name: "Tamil (Tamil script)",
+    guru: "சமர்த்குரு சித்தார்த் ஔலியா",
     greeting: "வணக்கம்! தியானம், ஆன்மீகம் அல்லது வாழ்க்கை பற்றிக் கேளுங்கள். சமர்த்குருவின் சொற்பொழிவுகளிலிருந்து பதிலும், பார்க்க வேண்டிய வீடியோவும் தருகிறேன்.",
     placeholder: "கேள்வியை எழுதுங்கள்…",
     answerIn: "பதில் மொழி",
@@ -48,6 +53,7 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
   te: {
     label: "తెలుగు",
     name: "Telugu (Telugu script)",
+    guru: "సమర్థగురు సిద్ధార్థ ఔలియా",
     greeting: "నమస్తే! ధ్యానం, ఆధ్యాత్మికత లేదా జీవితం గురించి అడగండి. సమర్థగురు ప్రవచనాల నుండి సమాధానం, చూడవలసిన వీడియో ఇస్తాను.",
     placeholder: "మీ ప్రశ్న రాయండి…",
     answerIn: "సమాధానం భాష",
@@ -57,6 +63,7 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
   ja: {
     label: "日本語",
     name: "Japanese",
+    guru: "サマルトグル・シッダールト・アウリヤ",
     greeting: "ナマステ！瞑想、スピリチュアリティ、人生について質問してください。サマルトグルの講話をもとに答え、見るべき動画をご案内します。",
     placeholder: "質問を入力…",
     answerIn: "回答の言語",
