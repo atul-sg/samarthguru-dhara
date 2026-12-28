@@ -6,12 +6,15 @@
  * POST { messages: [{ role: "user" | "assistant", content }], language? } -> text/plain stream: the answer, with [n]
  *   after what a video supports, then a line "###" and follow-up questions, then SOURCES_MARK and the videos as JSON.
  *
+ * The members' app (pwa.samarthgurudhara.org) has the same chat and asks here from the phone's browser, hence the CORS
+ * headers: a change to this contract must suit the app too (lib/ask-reply.ts in atul-sg/member-pwa).
+ *
  * Settings (server, read at runtime): ANTHROPIC_API_KEY, ASSISTANT_MODEL (default claude-opus-5-5),
  * ASSISTANT_DAILY_LIMIT (questions a day from all visitors together, default 1000).
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { buildSiteSummary } from "@/lib/site-summary";
-import { CONTACT } from "@/lib/site";
+import { CONTACT, MEMBER_LOGIN_URL } from "@/lib/site";
 import { searchVideos, type Passage } from "@/lib/video-search";
 import { ANSWER_LANGUAGES, SOURCES_MARK, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 
@@ -86,11 +89,27 @@ function overDailyLimit() {
 
 let client: Anthropic | null = null;
 
+/** Lets the members' app, and no other site, read the answers. */
+const APP_ORIGIN = new URL(MEMBER_LOGIN_URL).origin;
+function forApp(req: Request, res: Response) {
+  res.headers.set("Vary", "Origin");
+  if (req.headers.get("origin") === APP_ORIGIN) res.headers.set("Access-Control-Allow-Origin", APP_ORIGIN);
+  return res;
+}
+
+export function OPTIONS(req: Request) {
+  return forApp(req, new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" } }));
+}
+
 export function GET() {
   return Response.json({ enabled: enabled() });
 }
 
 export async function POST(req: Request) {
+  return forApp(req, await answer(req));
+}
+
+async function answer(req: Request) {
   if (!enabled()) return Response.json({ error: "The assistant is not available right now." }, { status: 503 });
 
   const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "local";
