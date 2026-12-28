@@ -5,8 +5,9 @@ import { ldJson, pageMeta } from "@/lib/seo";
 import { Band, Crumbs, Eyebrow, Section } from "@/components/ui";
 import YouTube from "@/components/YouTube";
 import DiscourseLibrary from "@/components/discourses/DiscourseLibrary";
-import { WhatsappIcon } from "@/components/SocialIcons";
+import { WhatsappIcon, YoutubeIcon } from "@/components/SocialIcons";
 import { getDiscourses, type Discourse } from "@/lib/discourses";
+import { watchUrl } from "@/lib/podcasts";
 import { PHOTOS, YOUTUBE_CHANNEL, waLink } from "@/lib/site";
 
 export const revalidate = 900;
@@ -57,6 +58,9 @@ export default async function VideoDiscoursesPage() {
                 <p data-no-localize className="mt-1 font-head text-lg font-bold leading-snug">
                   {top.title}
                 </p>
+                <a href={watchUrl(top.id)} target="_blank" rel="noopener" className="btn btn-ghost-light btn-sm mt-4">
+                  <YoutubeIcon className="h-[18px] w-[18px]" /> Watch on YouTube
+                </a>
               </div>
             )}
           </div>

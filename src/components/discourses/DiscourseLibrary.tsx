@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Play, Search, X } from "lucide-react";
+import { Play, Search, X } from "lucide-react";
 import type { Discourse, Discourses } from "@/lib/discourses";
+import { YoutubeIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
+import { watchUrl } from "@/lib/podcasts";
 import { useLocalize } from "@/i18n/client";
 
 type Choice = { list: "" | "new"; group: string; topic: string; q: string };
@@ -44,7 +46,7 @@ function Card({ video: v, onPlay }: { video: Discourse; onPlay: () => void }) {
             <Play size={18} fill="currentColor" aria-hidden />
           </span>
         </span>
-        <span className="flex flex-1 flex-col gap-2 p-5">
+        <span className="flex flex-1 flex-col gap-2 p-5 pb-4">
           <span data-no-localize className="line-clamp-3 flex-1 font-head text-[1.05rem] font-bold leading-snug text-ink group-hover:text-forest">
             {v.title}
           </span>
@@ -54,6 +56,11 @@ function Card({ video: v, onPlay }: { video: Discourse; onPlay: () => void }) {
           </span>
         </span>
       </button>
+      <p className="mx-5 border-t border-line py-3 text-sm">
+        <a href={watchUrl(v.id)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-head font-bold no-underline hover:underline">
+          <YoutubeIcon className="h-[18px] w-[18px] text-[#E62117]" /> <span>Watch on YouTube</span>
+        </a>
+      </p>
     </article>
   );
 }
@@ -74,7 +81,7 @@ function Player({ video: v, onClose }: { video: Discourse; onClose: () => void }
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       aria-label={v.title}
-      className="m-auto w-[min(1100px,calc(100vw-1.5rem),calc((100dvh-9rem)*16/9))] max-w-none overflow-hidden rounded-lg bg-night p-0 text-white backdrop:bg-black/80"
+      className="m-auto w-[min(1100px,calc(100vw-1.5rem),calc((100dvh-11rem)*16/9))] max-w-none overflow-hidden rounded-lg bg-night p-0 text-white backdrop:bg-black/80"
     >
       <YouTube id={v.id} title={v.title} copy={v.copy} autoPlay className="aspect-video" />
       <div className="flex items-start justify-between gap-4 p-4 sm:p-5">
@@ -82,8 +89,9 @@ function Player({ video: v, onClose }: { video: Discourse; onClose: () => void }
           <p data-no-localize className="line-clamp-2 font-head font-bold leading-snug">
             {v.title}
           </p>
-          <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-sun">
-            <span>Watch on YouTube</span> <ArrowUpRight size={15} aria-hidden />
+          {/* Going to YouTube closes the video here, so the two do not play at once. */}
+          <a href={watchUrl(v.id)} target="_blank" rel="noopener" onClick={() => box.current?.close()} className="btn btn-ghost-light btn-sm mt-3">
+            <YoutubeIcon className="h-[18px] w-[18px]" /> Watch on YouTube
           </a>
         </div>
         <button type="button" onClick={() => box.current?.close()} aria-label="Close" className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/15 transition hover:bg-white/25">
