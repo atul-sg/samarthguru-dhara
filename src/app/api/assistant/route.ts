@@ -63,12 +63,28 @@ const SEARCH_TOOL: Anthropic.Beta.BetaTool = {
     },
   },
 };
+/** The letters of each language. */
+const LETTERS: Record<AnswerLanguage, RegExp> = {
+  hi: /\p{Script=Devanagari}/gu,
+  en: /\p{Script=Latin}/gu,
+  ta: /\p{Script=Tamil}/gu,
+  te: /\p{Script=Telugu}/gu,
+  ja: /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu,
+};
+const count = (text: string, letters: RegExp) => text.match(letters)?.length ?? 0;
+
 /** The language of a script that only one of our languages uses. Hindi and English are left to Claude. */
-function scriptLanguage(text: string) {
-  if (/[\u0B80-\u0BFF]/.test(text)) return ANSWER_LANGUAGES.ta;
-  if (/[\u0C00-\u0C7F]/.test(text)) return ANSWER_LANGUAGES.te;
-  if (/[\u3040-\u30FF]/.test(text)) return ANSWER_LANGUAGES.ja;
+const languageOf = (text: string) => (["ta", "te", "ja"] as const).find((code) => count(text, LETTERS[code]) > 0);
+
+/** With Hindi passages before it, Claude sometimes slides into Hindi. True if the start of an answer is mostly in other letters. */
+function wrongLanguage(answer: string, language: AnswerLanguage) {
+  const text = answer.replace(/\]\([^)]*\)?/g, "]");
+  const all = count(text, /\p{L}|\p{M}/gu);
+  return all > 20 && count(text, LETTERS[language]) < all / 2;
 }
+/** How much of an answer is checked before the visitor sees it, and how often it may be written again. */
+const CHECKED_CHARS = 160;
+const MAX_REWRITES = 2;
 
 const MAX_SEARCHES = 3;
 const PASSAGE_CHARS = 1400;
@@ -134,12 +150,14 @@ async function answer(req: Request) {
 
   if (overDailyLimit()) return Response.json({ error: "Many people have asked questions today. Please try again tomorrow, or watch the video discourses." }, { status: 429 });
 
-  const chosen = ANSWER_LANGUAGES[body.language as AnswerLanguage]?.name;
-  const written = scriptLanguage(messages[messages.length - 1].content)?.name;
-  const language = chosen ?? written;
+  const chosen = Object.hasOwn(ANSWER_LANGUAGES, String(body.language)) ? (body.language as AnswerLanguage) : undefined;
+  const language = chosen ?? languageOf(messages[messages.length - 1].content);
+  const inLanguage = language
+    ? `Write the whole answer and the follow-up questions in ${ANSWER_LANGUAGES[language].name}, although the passages are in Hindi or English. Write his name as ${ANSWER_LANGUAGES[language].guru}, and other names and terms in the same script.`
+    : "Reply in the language and script of the visitor's last message.";
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: await systemPrompt(), cache_control: { type: "ephemeral" } },
-    { type: "text", text: language ? `${chosen ? "The visitor chose" : "The visitor writes in"} ${language}: write the whole answer and the follow-up questions in ${language}, although the passages are in Hindi or English.` : "Reply in the language and script of the visitor's last message." },
+    { type: "text", text: language ? `The visitor ${chosen ? "chose" : "writes in"} ${ANSWER_LANGUAGES[language].name}. ${inLanguage}` : inLanguage },
   ];
   const claude = (client ??= new Anthropic());
   const conversation: Anthropic.Beta.BetaMessageParam[] = messages;
@@ -162,8 +180,16 @@ async function answer(req: Request) {
     async start(controller) {
       const write = (text: string) => controller.enqueue(encoder.encode(text));
       let wrote = false;
+      let rewrites = 0;
       try {
         for (let round = 0; ; round++) {
+          // The start of the answer waits here until its language is checked.
+          let held: string | null = language ? "" : null;
+          const send = (text: string) => {
+            if (!text) return;
+            write(text);
+            wrote = true;
+          };
           const stream = claude.beta.messages.stream(
             {
               model: MODEL,
@@ -180,9 +206,24 @@ async function answer(req: Request) {
           );
           for await (const event of stream) {
             if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-              write(event.delta.text);
-              wrote = true;
+              if (held === null) send(event.delta.text);
+              else {
+                held += event.delta.text;
+                if (held.length < CHECKED_CHARS) continue;
+                if (rewrites < MAX_REWRITES && wrongLanguage(held, language!)) break;
+                send(held);
+                held = null;
+              }
             }
+          }
+          if (held !== null) {
+            if (rewrites < MAX_REWRITES && wrongLanguage(held, language!)) {
+              stream.abort();
+              rewrites++;
+              round--;
+              continue;
+            }
+            send(held);
           }
           const reply = await stream.finalMessage();
           if (reply.stop_reason === "tool_use") {
@@ -198,7 +239,7 @@ async function answer(req: Request) {
                   }
                 }),
             );
-            conversation.push({ role: "assistant", content: reply.content }, { role: "user", content: results });
+            conversation.push({ role: "assistant", content: reply.content }, { role: "user", content: [...results, { type: "text", text: inLanguage }] });
             if (wrote) write("\n\n");
             continue;
           }
