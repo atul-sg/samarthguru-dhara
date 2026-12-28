@@ -27,6 +27,7 @@ import { WhatsappIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
 import SadhnaPreview from "@/components/home/SadhnaPreview";
 import HomePrograms from "@/components/home/HomePrograms";
+import HomeDiscourses from "@/components/home/HomeDiscourses";
 import HomePodcasts from "@/components/home/HomePodcasts";
 import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
@@ -213,6 +214,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ---------- video discourses ---------- */}
+      <HomeDiscourses />
 
       {/* ---------- podcasts ---------- */}
       <HomePodcasts />
