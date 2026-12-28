@@ -107,6 +107,7 @@ export const NAV: NavItem[] = [
         ],
       },
       { label: "Books", href: "/books-catalog/" },
+      { label: "Video discourses", href: "/samarthguru-video-discourses/" },
       { label: "Podcasts", href: "/podcasts/" },
       { label: "Gallery", href: "/gallery/" },
       { label: "FAQ", href: "/frequently-asked-questions/" },
@@ -141,11 +142,15 @@ export const FOOTER_LINKS = {
     { label: "FAQ", href: "/frequently-asked-questions/" },
     { label: "Wisdom", href: "/wisdom/" },
     { label: "Blog", href: "/blog/" },
+    { label: "Video discourses", href: "/samarthguru-video-discourses/" },
     { label: "Podcasts", href: "/podcasts/" },
     { label: "Gallery", href: "/gallery/" },
     { label: "Contact", href: "/contact/" },
   ],
 };
+
+/** Opens the channel with YouTube's own question whether to subscribe. */
+export const YOUTUBE_CHANNEL = "https://www.youtube.com/@Samarthgurudhara?sub_confirmation=1";
 
 export const PHOTOS = {
   hero: media("sg2-whatsapp-image-2025-03-29-at-12-35-0-884b7c9c0e.jpg"),
