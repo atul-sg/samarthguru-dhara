@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Search, X } from "lucide-react";
+import { Play, X } from "lucide-react";
 import type { Discourse, Discourses } from "@/lib/discourses";
 import { YoutubeIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
+import DiscourseSearch from "./DiscourseSearch";
 import { watchUrl } from "@/lib/podcasts";
 import { useLocalize } from "@/i18n/client";
 
@@ -118,7 +119,6 @@ export default function DiscourseLibrary({ first, featured, channel }: { first: 
   const [choice, setChoice] = useState(ALL);
   const [found, setFound] = useState(first);
   const [state, setState] = useState<"" | "loading" | "failed">("");
-  const [typed, setTyped] = useState("");
   const [playing, setPlaying] = useState<Discourse | null>(null);
   const asked = useRef<AbortController>(undefined);
 
@@ -144,7 +144,6 @@ export default function DiscourseLibrary({ first, featured, channel }: { first: 
   const choose = (change: Partial<Choice>) => {
     const next = { ...choice, ...change };
     setChoice(next);
-    setTyped(next.q);
     window.history.replaceState(null, "", window.location.pathname + query(next));
     void read(next);
   };
@@ -154,10 +153,7 @@ export default function DiscourseLibrary({ first, featured, channel }: { first: 
     const p = new URLSearchParams(window.location.search);
     const lang = p.get("lang");
     const c: Choice = { lang: lang === "hi" || lang === "en" ? lang : "", list: p.get("list") === "new" ? "new" : "", group: p.get("group") ?? "", topic: p.get("topic") ?? "", q: (p.get("q") ?? "").slice(0, 80) };
-    if (query(c)) {
-      setChoice(c);
-      setTyped(c.q);
-    }
+    if (query(c)) setChoice(c);
     if (query(c) || !first) void read(c);
     return () => asked.current?.abort();
   }, [first, read]);
@@ -185,31 +181,7 @@ export default function DiscourseLibrary({ first, featured, channel }: { first: 
       </div>
       <div className="mb-8 grid gap-5 rounded-b-lg border-t-4 border-forest bg-white p-5 shadow-soft sm:p-6">
         <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
-          <form
-            role="search"
-            className="relative"
-            onSubmit={(e) => {
-              e.preventDefault();
-              choose({ q: typed.trim() });
-            }}
-          >
-            <Search size={18} aria-hidden className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              className="input !pl-10 !pr-28"
-              value={typed}
-              maxLength={80}
-              onChange={(e) => {
-                setTyped(e.target.value);
-                if (!e.target.value && choice.q) choose({ q: "" });
-              }}
-              placeholder="Search videos"
-              aria-label="Search videos"
-            />
-            <button type="submit" className="btn btn-leaf btn-sm absolute right-1.5 top-1/2 -translate-y-1/2">
-              Search
-            </button>
-          </form>
+          <DiscourseSearch value={choice.q} within={query({ ...choice, q: "" })} onSearch={(q) => choose({ q })} />
           <div className="flex gap-2">
             <Chip on={!choice.list} onClick={() => choose({ list: "" })}>
               Most watched
