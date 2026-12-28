@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { useLocalize } from "@/i18n/client";
+import { addSubtitles } from "@/lib/video-subtitles";
 
 /**
  * The seekers' stories, and Zee News's film about Sahaj Yoga (with their permission: owner, 2026-12-26), that we keep in our own storage (Cloudflare R2, folder seeker_stories), so that they play without YouTube's ads.
@@ -38,11 +39,14 @@ export default function YouTube({
   const L = useLocalize();
   const [play, setPlay] = useState(autoPlay);
   const [own, setOwn] = useState(copy || OWN_COPIES.has(id));
+  const player = useRef<HTMLVideoElement>(null);
+  useEffect(() => (play && own && player.current ? addSubtitles(player.current, id) : undefined), [play, own, id]);
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   return L(
     <div className={`relative overflow-hidden bg-ink ${className}`}>
       {play && own ? (
         <video
+          ref={player}
           className="absolute inset-0 h-full w-full bg-black object-contain"
           src={copy ? discourseCopy(id) : ownCopy(id)}
           title={title}
