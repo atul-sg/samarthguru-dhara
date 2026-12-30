@@ -27,7 +27,7 @@ export default function VideoDialog({ video: v, onClose }: { video: Video; onClo
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       aria-label={v.title}
-      className="m-auto w-[min(1100px,calc(100vw-1.5rem),calc((100dvh-11rem)*16/9))] max-w-none overflow-hidden rounded-lg bg-night p-0 text-white backdrop:bg-black/80"
+      className="m-auto w-[min(1100px,calc(100vw-1.5rem),calc((100dvh-11rem)*16/9))] max-w-none overflow-y-auto overflow-x-hidden rounded-lg bg-night p-0 text-white backdrop:bg-black/80"
     >
       <YouTube id={v.id} title={v.title} copy={v.copy} start={v.start} autoPlay className="aspect-video" />
       <div className="flex items-start justify-between gap-4 p-4 sm:p-5">
