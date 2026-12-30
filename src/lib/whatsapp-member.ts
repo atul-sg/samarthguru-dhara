@@ -15,9 +15,8 @@ import { getUpcoming, type Program } from "@/lib/cal";
 import { PATH_LEVELS } from "@/lib/content";
 import { dateRange } from "@/lib/format";
 import { crm } from "@/lib/guides";
-import { STAGES } from "@/lib/sadhna";
 import { MEMBER_LOGIN_URL } from "@/lib/site";
-import { LANGUAGES, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
+import { LANGUAGES, type BotLanguage } from "@/lib/whatsapp-languages";
 import { numberList, type Choice } from "@/lib/whatsapp-send";
 
 type CrmProgram = { type?: string; title: string; level: string };
@@ -31,9 +30,9 @@ type CrmNext = { highestLevel: { level: number } | null; nextLevel: number | nul
 /** Something to tap, and the same as text for people who don't get buttons. */
 type Tappable = { text: string; plain: string; choices: Choice[] };
 /**
- * `text` is the whole welcome. For people who get buttons it is `short`, without the booking addresses, followed by `next`:
- * the suggested programs to tap, each asking for its dates and rooms. `context` is the text without the person's name, kept
- * for the questions that follow.
+ * `text` is the whole welcome. People who get buttons are sent `short`, without the suggestions, and then `next`: the
+ * suggested programs to tap, each asking for its dates and rooms. `context` is the text without the person's name and diary number, and with
+ * the levels they missed, kept for the questions that follow. The welcome is kept short on purpose.
  */
 export type Profile = { photo: { url: string; caption: string } | null; text: string; short: string; next: Tappable; context: string };
 
@@ -49,7 +48,7 @@ const say = (lang: BotLanguage) => (key: Text, values: Record<string, string | n
   welcome[lang][key].replace(/\{(\w+)\}/g, (all, name: string) => String(values[name] ?? all));
 const usesDevanagari = (lang: BotLanguage) => LANGUAGES[lang].script === "Devanagari";
 /** What `next` starts with, by which it is known if it comes back to us. */
-export const NEXT_HEADINGS = Object.values(welcome).map((w) => `👇 ${w.tap}`);
+export const NEXT_HEADINGS = Object.values(welcome).map((w) => `*${w.next}*`);
 
 export function profilesFor(phone: string): boolean {
   const set = (process.env.WHATSAPP_PROFILE || "").trim().toLowerCase();
@@ -161,12 +160,10 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
 
   const journey: string[] = [];
   if (current) {
-    const stage = STAGES.findIndex((s) => current >= s.from && current <= s.to) + 1;
     const filled = Math.max(1, Math.round((current / TOP) * 10));
     journey.push(
       `${"🟠".repeat(filled)}${"⚪".repeat(10 - filled)}`,
       `📍 ${w("here")}: *${levelAt(current)}*`,
-      `_${w(`stage${stage}` as Text)}_: ${w(`grow${stage}` as Text)}`,
     );
   } else {
     journey.push(`📍 ${w("start")}: *${levelAt(1)}*`);
@@ -176,22 +173,24 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
     const when = m.lastProgram.endDate ? ` (${t(dateRange(m.lastProgram.endDate))})` : "";
     journey.push(`🕉️ ${w("last")}: ${t(titleCase(m.lastProgram.title))}${when}`);
   }
-  if (missed.length) journey.push(`◻️ ${w("missed")}: ${missed.map((n) => `${n} ${levelName(n)}`).join(", ")}`);
-  if (milestone) journey.push(`⭐ ${w("milestone")}: ${w(`milestone${milestone}` as Text)} (${levelAt(milestone)})`);
+  if (milestone) journey.push(`⭐ ${w("milestone")}: ${w(`milestone${milestone}` as Text)} (${w("levelOf", { n: milestone, top: TOP })})`);
 
   const row = (p: Program | undefined) =>
-    p ? [`   • ${p.mode === "Online" ? w("online") : t(p.venue)}: ${t(dateRange(p.start_date, p.end_date))}${p.booking_url ? `\n     ${TEXTS[lang].book}: ${p.booking_url}` : ""}`] : [];
+    p ? [`   • ${p.mode === "Online" ? w("online") : t(p.venue)}: ${t(dateRange(p.start_date, p.end_date))}${p.booking_url ? `\n     ${p.booking_url}` : ""}`] : [];
   const choices: Choice[] = [];
   /** A row to tap: the program, its first dates, and the question that a tap asks (of Claude, which answers in the person's language). */
   const offer = (title: string, d: Dated) => {
     const dates = [d.online, d.ashram].flatMap((p) => (p ? [`${w(p.mode === "Online" ? "online" : "residential")} ${t(dateRange(p.start_date, p.end_date)).replace(/ \d{4}$/, "")}`] : []));
     choices.push({ id: lang === "hi" ? `${t(title)} की तिथियाँ, कमरे और बुकिंग बताएँ` : `Tell me the dates, rooms and booking for ${title}`, title: t(title), description: dates.join(" · ") });
   };
-  const item = (label: string, title: string, d: Dated | null, note = "") =>
-    [`${label}: *${t(title)}*${note}`, ...(d ? [...row(d.online), ...row(d.ashram)] : [`   • ${w("noDates")}`])].join("\n");
+  /** A suggestion on a line of its own, and the same with its dates and booking addresses for people who can't tap. */
+  const item = (label: string, title: string, d: Dated | null) => {
+    const line = `${label}: *${t(title)}*`;
+    return { line, full: [line, ...(d ? [...row(d.online), ...row(d.ashram)] : [`   • ${w("noDates")}`])].join("\n") };
+  };
 
   // The same three as in the app: the next level, the program needed soonest for a higher level, one more that suits anyone.
-  const steps: string[] = [];
+  const steps: { line: string; full: string }[] = [];
   if (next.nextLevel && next.nextProgram) {
     const d = dated(next.nextProgram.title, programs, today);
     if (d) offer(d.title, d);
@@ -204,10 +203,8 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
   const before = (p: LevelZero) => p.mandatoryBefore?.level ?? 99;
   const needed = zero.filter((x) => x.p.mandatory).sort((a, b) => before(a.p) - before(b.p) || starts(a.d).localeCompare(starts(b.d)))[0];
   if (needed) {
-    const n = needed.p.mandatoryBefore!.level;
-    const higher = n >= 1 && n <= TOP ? levelName(n) : t(titleCase(needed.p.mandatoryBefore!.title));
     offer(needed.d.title, needed.d);
-    steps.push(item(`★ ${w("needed")}`, needed.d.title, needed.d, ` (${w("before", { level: higher })})`));
+    steps.push(item(`★ ${w("needed")}`, needed.d.title, needed.d));
   }
   const plainKey = (title: string) => programKey(title).replace(/^spl/, ""); // "Spl Mangal Pragya" is no second suggestion
   const other = zero.filter((x) => !needed || plainKey(x.p.title) !== plainKey(needed.p.title)).sort((a, b) => starts(a.d).localeCompare(starts(b.d)))[0];
@@ -221,25 +218,23 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
     description: w("guideText"),
   });
 
-  const context = [
-    `*${w("path")}*\n${journey.join("\n")}`,
-    ...(steps.length ? [`*${w("next")}*\n${steps.join("\n\n")}\n\n_${w("ignore")}_`] : []),
-  ].join("\n\n");
-  const text = [
-    `🙏 *${w("welcome", { name })}*\n${w("joy")}`,
-    context,
-    `${w("app")}: ${MEMBER_LOGIN_URL}\n${w("ask")} ${w("again", { words: `*${myProfile(lang)}*` })}`,
-  ].join("\n\n");
+  const path = journey.join("\n");
+  const heading = `*${w("next")}*`;
+  const suggestions = steps.length ? `${heading}\n${steps.map((x) => x.full).join("\n")}` : "";
+  const gaps = missed.length ? `◻️ ${w("missed")}: ${missed.map((n) => `${n} ${levelName(n)}`).join(", ")}` : "";
+  const diary = String(m.diaryNo ?? "").trim();
+  const hello = `🙏 *${w("welcome", { name })}*${diary ? `\n📔 ${w("diary")}: ${diary}` : ""}`;
+  const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
   return {
     photo: m.photoUrl?.startsWith("https://") ? { url: m.photoUrl, caption: current ? `${name}\n${levelAt(current)}` : name } : null,
-    text,
-    short: text.replace(/\n {5}\S[^\n]*: https:\/\/\S+/g, ""),
+    text: join(hello, path, suggestions, `📱 ${MEMBER_LOGIN_URL}`),
+    short: join(hello, path, `📱 ${MEMBER_LOGIN_URL}`),
     next: {
-      text: `👇 ${w("tap")}`,
-      plain: `👇 ${w("write")}:\n${choices.map((c) => `• ${c.title}${c.description ? ` (${c.description})` : ""}`).join("\n")}`,
+      text: join([heading, ...steps.map((x) => x.line)].join("\n"), `👇 ${w("tap")}`),
+      plain: suggestions || `${heading}\n${choices.map((c) => `• ${c.title}`).join("\n")}`,
       choices,
     },
-    context,
+    context: join(path, gaps, suggestions),
   };
 }
 
