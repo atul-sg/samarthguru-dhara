@@ -79,6 +79,9 @@ function wrongLanguage(answer: string, language: AnswerLanguage) {
 const CHECKED_CHARS = 160;
 const MAX_REWRITES = 2;
 
+/** What is written instead of an answer when Claude cannot give one. */
+export const NO_ANSWER = `Sorry, I can't answer that right now. You can reach the ashram team on WhatsApp (${CONTACT.whatsapp}) or call ${CONTACT.phone}.`;
+
 const MAX_SEARCHES = 3;
 const PASSAGE_CHARS = 1400;
 
@@ -137,7 +140,6 @@ export async function writeAnswer(messages: Turn[], wanted?: unknown): Promise<R
   }
 
   const encoder = new TextEncoder();
-  const sorry = `Sorry, I can't answer that right now. You can reach the ashram team on WhatsApp (${CONTACT.whatsapp}) or call ${CONTACT.phone}.`;
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       const write = (text: string) => controller.enqueue(encoder.encode(text));
@@ -205,7 +207,7 @@ export async function writeAnswer(messages: Turn[], wanted?: unknown): Promise<R
             if (wrote) write("\n\n");
             continue;
           }
-          if (reply.stop_reason === "refusal" || !wrote) write(wrote ? `\n\n${sorry}` : sorry);
+          if (reply.stop_reason === "refusal" || !wrote) write(wrote ? `\n\n${NO_ANSWER}` : NO_ANSWER);
           break;
         }
         if (passages.length) write(SOURCES_MARK + JSON.stringify(passages.map(({ id, title, start }): VideoSource => ({ id, title, start }))));
@@ -214,7 +216,7 @@ export async function writeAnswer(messages: Turn[], wanted?: unknown): Promise<R
         if (e instanceof Anthropic.RateLimitError) console.error("assistant: rate limited");
         else if (e instanceof Anthropic.APIError) console.error(`assistant: API error ${e.status}: ${e.message}`);
         else console.error("assistant:", e);
-        write(wrote ? `\n\n${sorry}` : sorry);
+        write(wrote ? `\n\n${NO_ANSWER}` : NO_ANSWER);
       } finally {
         if (!stop.signal.aborted) controller.close();
       }

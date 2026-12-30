@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { cleanTurns, enabled, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
+import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { readReply, videoUrl, type AnswerLanguage } from "@/lib/assistant";
 
 const businessNumber = () => (process.env.OZONETEL_WA_NUMBER || "").replace(/\D/g, "");
@@ -30,7 +30,7 @@ export interface Incoming { id: string; phone: string; kind: "text" | "other"; b
 
 const STATUSES = ["sent", "delivered", "read", "failed"];
 /** Nothing to answer: a 👍, a sticker, a filled-in form, the answer to a call request, WhatsApp's own notices. */
-const NO_ANSWER = ["reaction", "sticker", "system", "unsupported", "unknown", "nfm_reply", "call_permission_reply", "order"];
+const UNANSWERED = ["reaction", "sticker", "system", "unsupported", "unknown", "nfm_reply", "call_permission_reply", "order"];
 const first = (o: Json, keys: string[]) => keys.map((k) => s(o[k])).find(Boolean) ?? "";
 
 /** null: read, but nothing to answer. undefined: not a message we can read. */
@@ -44,7 +44,7 @@ function readMessage(m: Json, ours: string): Incoming | null | undefined {
   const reply = [interactive.button_reply, interactive.list_reply].find(isObject);
   const textOf = (v: unknown): string => (isObject(v) ? first(v, ["body", "text"]) : s(v));
   const type = (s(m.type) || s(m.message_type) || s(inner.type)).toLowerCase();
-  if (NO_ANSWER.includes(type) || NO_ANSWER.includes(s(interactive.type).toLowerCase())) return null;
+  if (UNANSWERED.includes(type) || UNANSWERED.includes(s(interactive.type).toLowerCase())) return null;
   const isText = !type || ["text", "button", "interactive", "message"].includes(type);
   const body = isText ? s(reply?.title) || textOf(m.button) || textOf(m.text) || textOf(inner.text) || textOf(inner.button) || s(inner.body) || s(m.message) || s(m.body) : "";
   if (isText && !body) return undefined;
@@ -284,6 +284,8 @@ async function answerNew(phone: string): Promise<void> {
     try {
       if (overDailyLimit()) throw new Error("the daily limit of questions is reached");
       raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]))).text();
+      // Said in the person's language instead, and not kept as an answer.
+      if (raw.startsWith(NO_ANSWER)) throw new Error("Claude gave no answer");
     } catch (e) {
       console.error("whatsapp: no answer:", e);
       return await finish("NOTICE", notice("sorry", question), "", e instanceof Error ? e.message : String(e));
