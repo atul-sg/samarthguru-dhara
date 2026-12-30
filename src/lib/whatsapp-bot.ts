@@ -14,7 +14,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, FORM_COUNT, fullNumber, numberList, refused, seenForms, sendChoices, sendPicture, sendText, tryChoices, tryPicture, MAX_BODY, type Choice, type Kind, type Sent } from "@/lib/whatsapp-send";
-import { clock, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type VideoSource } from "@/lib/assistant";
+import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 import { SITE_URL } from "@/lib/seo";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor, recordOf } from "@/lib/whatsapp-member";
@@ -174,9 +174,18 @@ function languageMenu(): Reply {
 
 const AUTO_CONFIRMED = "🌐 अब मैं उसी भाषा में उत्तर दूँगा जिसमें आप लिखेंगे।\n\nFrom now on I will answer in the language you write in.";
 
+const questionChoices = (language: BotLanguage) => [...startQuestions(language).map((q): Choice => ({ id: q, title: q, ...(q.length > 24 ? { description: q } : {}) })), LANGUAGE_CHOICE];
+
+/** For someone who only says hello: the greeting of the chat on the site and what can be asked. Claude would go on about the earlier questions. */
+function greeting(language: BotLanguage): Reply | null {
+  const text = LANGUAGE_CODES.includes(language as AnswerLanguage) ? ANSWER_LANGUAGES[language as AnswerLanguage].greeting : "";
+  const choices = questionChoices(language);
+  return text ? { messages: [{ text, choices, plain: `${text}\n\n${numbered(choices)}\n\n${numberHint(language)}` }], answer: "", choices, language } : null;
+}
+
 function languageConfirmed(language: BotLanguage): Reply {
   const text = `🌐 ${TEXTS[language].set}`;
-  const choices = [...startQuestions(language).map((q): Choice => ({ id: q, title: q, ...(q.length > 24 ? { description: q } : {}) })), LANGUAGE_CHOICE];
+  const choices = questionChoices(language);
   return { messages: [{ text, choices, plain: `${text}\n\n${numbered(choices)}\n\n${numberHint(language)}` }], answer: "", choices, language };
 }
 
@@ -186,6 +195,8 @@ const MAX_VIDEOS = 8;
 const here = () => (process.env.WHATSAPP_CALLBACK_BASE || "").trim().replace(/\/+$/, "");
 /** Links to pages of the site lead to this site. */
 const toHere = (text: string) => (here() ? text.replaceAll(`${SITE_URL}/`, `${here()}/`) : text);
+/** For Claude, which knows the pages by the main domain: seeing the other address in its earlier answers, it took it for a mistake and "corrected" it (seen 2026-12-30). */
+const fromHere = (text: string) => (here() ? text.replaceAll(`${here()}/`, `${SITE_URL}/`) : text);
 /** Our own copy at the right second, as in the chat on the site (src/app/watch); YouTube when we don't know our address. */
 const watchLink = (v: VideoSource, language: BotLanguage) =>
   here() ? `${here()}/watch/${encodeURIComponent(v.id)}/?${v.start > 5 ? `t=${v.start}&` : ""}lang=${language}` : videoUrl(v);
@@ -276,7 +287,7 @@ function db(): DatabaseSync {
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   const opened = new DatabaseSync(path.join(dir, "whatsapp.sqlite"));
   // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LANGUAGE (about the choice of language), PROFILE
-  // (a member's profile was sent), LIMITED,
+  // (a member's profile was sent), GREETED (only a greeting was answered), LIMITED,
   // EXPIRED or ERROR. The answer, Ozonetel's id for it (waid) and its delivery are on the last of the messages answered together.
   opened.exec(`PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS ask (
@@ -439,8 +450,19 @@ async function answerNew(phone: string): Promise<void> {
     const profile = await sendProfile(phone, question, ids[0], last);
     if (profile) return await finish("PROFILE", profile);
 
+    /** By name in every answer: people looked for it. Added only here: Claude is not told the name. */
+    const withName = async (reply: Reply) => {
+      const { name, diary } = await writer(phone, started);
+      if (!name) return reply;
+      const hello = byName(name, diary, reply.language);
+      const [first, ...rest] = reply.messages;
+      return { ...reply, messages: [{ ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) }, ...rest] };
+    };
+    const hello = isGreeting(question) ? greeting(chosen ?? languageOf(question)) : null;
+    if (hello) return await finish("GREETED", await withName(hello));
+
     const before = recent.filter((r) => ["ANSWERED", "PROFILE"].includes(r.status) && r.kind === "text").slice(-6);
-    const history = before.flatMap((r): Turn[] => [{ role: "user", content: r.question }, ...(r.answer ? [{ role: "assistant" as const, content: r.answer }] : [])]);
+    const history = before.flatMap((r): Turn[] => [{ role: "user", content: r.question }, ...(r.answer ? [{ role: "assistant" as const, content: fromHere(r.answer) }] : [])]);
     let raw = "";
     try {
       if (overDailyLimit()) throw new Error("the daily limit of questions is reached");
@@ -452,15 +474,7 @@ async function answerNew(phone: string): Promise<void> {
       console.error("whatsapp: no answer:", e);
       return await finish("NOTICE", notice("sorry", question, chosen), e instanceof Error ? e.message : String(e));
     }
-    const reply = forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone), chosen);
-    // By name in every answer: people looked for it. Added only now: Claude is not told the name.
-    const { name, diary } = await writer(phone, started);
-    if (name) {
-      const hello = byName(name, diary, reply.language);
-      const [first] = reply.messages;
-      reply.messages[0] = { ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) };
-    }
-    await finish("ANSWERED", reply);
+    await finish("ANSWERED", await withName(forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone), chosen)));
   } catch (e) {
     mark("ERROR");
     throw e;
