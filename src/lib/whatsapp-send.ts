@@ -1,10 +1,10 @@
 /**
- * Sends the bot's WhatsApp messages through Ozonetel: text, a picture, choices to tap (buttons or a list) and a link button.
+ * Sends the bot's WhatsApp messages through Ozonetel: text, a picture and choices to tap (buttons or a list).
  * WhatsApp delivers them only within 24 hours of the person's last message.
  *
  * Settings (server, read at runtime): OZONETEL_API_KEY, OZONETEL_WA_NUMBER, OZONETEL_WA_URL, and
- * WHATSAPP_BUTTONS: who gets tappable messages. Empty or "off" is nobody, "on" is everyone, otherwise phone numbers.
- * Ozonetel has not confirmed how it takes them, and WhatsApp's own form is used, so try them on a trial number first.
+ * WHATSAPP_BUTTONS: who gets pictures and tappable messages. Empty or "off" is nobody, "on" is everyone, otherwise phone
+ * numbers. Even they get them only after "button test" on such a phone has shown which form arrives (whatsapp-bot.ts).
  * Everyone else gets the same as text.
  * WHATSAPP_CALLBACK_BASE: this site's public address. With it Ozonetel is asked to report each message's delivery to
  * /api/whatsapp/, and a tappable message that WhatsApp refuses is sent again as text (none had come by 2026-12-30).
@@ -20,7 +20,7 @@ export const fullNumber = (n: string) => n.replace(/\D/g, "").replace(/^0?([6-9]
 export const numberList = (list = "") => list.split(",").map(fullNumber).filter(Boolean);
 export const businessNumber = () => (process.env.OZONETEL_WA_NUMBER || "").replace(/\D/g, "");
 
-/** Whether this number gets buttons, lists and link buttons. */
+/** Whether this number gets pictures, buttons and lists. */
 export function canTap(phone: string): boolean {
   const who = (process.env.WHATSAPP_BUTTONS || "").trim().toLowerCase();
   return who === "on" || numberList(who).includes(phone);
@@ -66,55 +66,58 @@ async function send(phone: string, content: Record<string, unknown>): Promise<Se
 
 export const sendText = (phone: string, text: string) => send(phone, { type: "text", message: { text } });
 
-/** `address`: a public https address of a JPEG or PNG. */
-export const sendPicture = (phone: string, address: string, caption = "") =>
-  send(phone, { type: "image", image: { link: address, ...(caption ? { caption: cut(caption, MAX_BODY) } : {}) } });
+/* ---- Ozonetel's own form for pictures, buttons and lists ---- */
 
 /**
- * Whether tappable messages are known to arrive. On 2026-12-30 they were queued by Ozonetel but not seen on the phone, and no
- * delivery reports came. While false, the text goes out first and the tappable message after it, so nothing is lost with it.
- * Set to true once Ozonetel's format is known and seen working.
+ * How Ozonetel's web chat writes a picture, buttons and a list (captured by the owner, 2026-12-30): { type, body }. Its send API has no
+ * public guide and answers "queued" to any form, so where that goes in our request is found out on a phone (formTest in
+ * whatsapp-bot.ts): these are the places it may have.
  */
-const TAPPABLE_ARRIVES: boolean = false;
+const FORMS: ((type: string, body: Record<string, unknown>) => Record<string, unknown>)[] = [
+  (type, body) => ({ type, message: body }), // as our text messages have it, which arrive
+  (type, body) => ({ type, body }),
+  (type, body) => ({ type, message: { type, body } }),
+  (type, body) => ({ data: [{ type, body }] }),
+];
+export const FORM_COUNT = FORMS.length;
 
-async function sendInteractive(phone: string, interactive: Record<string, unknown>, plain: string): Promise<Sent> {
-  if (!TAPPABLE_ARRIVES) {
-    const text = await sendText(phone, plain);
-    if (!text.error) {
-      const extra = await send(phone, { type: "interactive", interactive });
-      console.log(`whatsapp: a ${interactive.type} message ${extra.error ? `was not taken: ${extra.error}` : "was queued after its text"}`);
-    }
-    return text;
-  }
-  const sent = await send(phone, { type: "interactive", interactive });
+export type Kind = "photo" | "buttons" | "list";
+/** The form of each kind that was seen on a phone, 1 to FORM_COUNT. A kind without one is not used. On globalThis: each API route has its own copy of this module. */
+export const seenForms: Partial<Record<Kind, number>> = ((globalThis as { waForms?: Partial<Record<Kind, number>> }).waForms ??= {});
+
+const pictureBody = (address: string, caption: string) => ({ mime_type: "image", link: address, caption: cut(caption, MAX_BODY) });
+/** Buttons are straight in the body, the rows of a list in a section with a title. */
+function choicesBody(kind: "buttons" | "list", text: string, choices: Choice[]) {
+  const row = (c: Choice, max: number) => ({ description: kind === "list" ? cut(c.description ?? "", ROW_DESCRIPTION) : "", id: c.id.slice(0, 200), title: cut(c.title, max) });
+  if (kind === "buttons") return { type: "button", title: text, choices: choices.map((c) => row(c, BUTTON_TITLE)) };
+  const heading = cut(text.split("\n").pop()!.replace(/[*_~`]/g, "").trim() || "…", ROW_TITLE);
+  return { type: "list", title: text, sections: [{ title: heading, choices: choices.map((c) => row(c, ROW_TITLE)) }] };
+}
+
+/** For finding the form: sends one in form `n`, whatever is known. */
+export const tryPicture = (phone: string, n: number, address: string, caption: string) => send(phone, FORMS[n - 1]("image", pictureBody(address, caption)));
+export const tryChoices = (phone: string, n: number, kind: "buttons" | "list", text: string, choices: Choice[]) => send(phone, FORMS[n - 1]("interactive", choicesBody(kind, text, choices)));
+
+/** `address`: a public https address of a JPEG or PNG. Sent only to those who get buttons, once pictures were seen to arrive. */
+export async function sendPicture(phone: string, address: string, caption = ""): Promise<Sent> {
+  return seenForms.photo && canTap(phone) ? tryPicture(phone, seenForms.photo, address, caption) : {};
+}
+
+/** Up to three short choices as buttons, more or longer ones as a list. `plain` goes to people who don't get these, and while their form is not known. */
+export async function sendChoices(phone: string, { text, choices, plain }: { text: string; choices: Choice[]; plain: string }): Promise<Sent> {
+  const seen = new Set<string>();
+  const unique = choices.filter((c) => c.title && !seen.has(c.title) && seen.add(c.title)).slice(0, MAX_ROWS);
+  const kind = unique.length <= MAX_BUTTONS && unique.every((c) => c.title.length <= BUTTON_TITLE) ? "buttons" : "list";
+  const form = seenForms[kind];
+  if (!canTap(phone) || !form || !unique.length || text.length > MAX_BODY) return sendText(phone, plain);
+  const sent = await tryChoices(phone, form, kind, text, unique);
   if (sent.error) {
-    console.error(`whatsapp: Ozonetel did not take a ${interactive.type} message, sent as text: ${sent.error}`);
+    console.error(`whatsapp: Ozonetel did not take ${kind}, sent as text: ${sent.error}`);
     return sendText(phone, plain);
   }
   if (instead.size >= 500) instead.delete(instead.keys().next().value!);
   instead.set(sent.id!, { phone, plain });
   return sent;
-}
-
-/** Up to three short choices as buttons, more or longer ones as a list that opens with `button`. `plain` goes to people who don't get these. */
-export async function sendChoices(phone: string, { text, choices, button = "See options", plain }: { text: string; choices: Choice[]; button?: string; plain: string }): Promise<Sent> {
-  const seen = new Set<string>();
-  const unique = choices.filter((c) => c.title && !seen.has(c.title) && seen.add(c.title)).slice(0, MAX_ROWS);
-  if (!canTap(phone) || !unique.length || text.length > MAX_BODY) return sendText(phone, plain);
-  const asButtons = unique.length <= MAX_BUTTONS && unique.every((c) => c.title.length <= BUTTON_TITLE);
-  const action = asButtons
-    ? { buttons: unique.map((c) => ({ type: "reply", reply: { id: c.id.slice(0, 200), title: c.title } })) }
-    : {
-        button: cut(button, BUTTON_TITLE),
-        sections: [{ rows: unique.map((c) => ({ id: c.id.slice(0, 200), title: cut(c.title, ROW_TITLE), ...(c.description ? { description: cut(c.description, ROW_DESCRIPTION) } : {}) })) }],
-      };
-  return sendInteractive(phone, { type: asButtons ? "button" : "list", body: { text }, action }, plain);
-}
-
-/** A button that opens a web page. */
-export async function sendLink(phone: string, { text, label, url, plain }: { text: string; label: string; url: string; plain: string }): Promise<Sent> {
-  if (!canTap(phone) || text.length > MAX_BODY) return sendText(phone, plain);
-  return sendInteractive(phone, { type: "cta_url", body: { text }, action: { name: "cta_url", parameters: { display_text: cut(label, BUTTON_TITLE), url } } }, plain);
 }
 
 /** Called with the id of a message that WhatsApp refused: a tappable one is sent again as text, once. */
