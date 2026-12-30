@@ -3,7 +3,7 @@
  * rewritten for WhatsApp. Ozonetel posts the messages to src/app/api/whatsapp/route.ts and sends the answers.
  *
  * Settings (server, read at runtime): WHATSAPP_BOT ("on" to answer), WHATSAPP_BOT_NUMBERS (while trying it out: only these
- * numbers are answered), WHATSAPP_CALLBACK_TOKEN, OZONETEL_API_KEY, OZONETEL_WA_NUMBER, OZONETEL_WA_URL.
+ * numbers are answered), WHATSAPP_PROFILE (src/lib/whatsapp-member.ts), WHATSAPP_CALLBACK_TOKEN, OZONETEL_API_KEY, OZONETEL_WA_NUMBER, OZONETEL_WA_URL.
  */
 import "server-only";
 import { createHash } from "node:crypto";
@@ -12,6 +12,7 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { readReply, videoUrl, type AnswerLanguage } from "@/lib/assistant";
+import { asksProfile, choiceIn, choiceText, isGreeting, membersByPhone, profileOf, profilesFor } from "@/lib/whatsapp-member";
 
 const businessNumber = () => (process.env.OZONETEL_WA_NUMBER || "").replace(/\D/g, "");
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
@@ -222,7 +223,8 @@ function db(): DatabaseSync {
   // Asked for at runtime: the bundler does not know this newer part of Node.
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   const opened = new DatabaseSync(path.join(dir, "whatsapp.sqlite"));
-  // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LIMITED,
+  // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), PROFILE (a member's
+  // profile was sent), LIMITED,
   // EXPIRED or ERROR. The answer, Ozonetel's id for it (waid) and its delivery are on the last of the messages answered together.
   opened.exec(`PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS ask (
@@ -231,7 +233,9 @@ function db(): DatabaseSync {
       delivery TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, answered_at INTEGER
     );
     CREATE INDEX IF NOT EXISTS ask_phone ON ask (phone, at);
-    CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);`);
+    CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);
+    -- When a number last got its member's profile, and the message (ask.id) that was answered with "which member are you?".
+    CREATE TABLE IF NOT EXISTS welcome (phone TEXT PRIMARY KEY, at INTEGER NOT NULL, choice INTEGER NOT NULL DEFAULT 0);`);
   store.waDb = opened;
   // Left half done when the server stopped: answered now if still fresh.
   opened.prepare("UPDATE ask SET status = CASE WHEN at > ? THEN 'NEW' ELSE 'EXPIRED' END WHERE status IN ('NEW', 'ANSWERING')").run(Date.now() - TOO_OLD);
@@ -254,7 +258,7 @@ export function takeIncoming(messages: Incoming[]): void {
       continue;
     }
     // Our own answer coming back must never be answered, or the bot would talk to itself.
-    const mine = m.kind === "text" && db().prepare("SELECT answer FROM ask WHERE phone = ? AND answer <> '' ORDER BY id DESC LIMIT 5").all(m.phone).some((r) => m.body.startsWith(String(r.answer).slice(0, 60)) && String(r.answer).length > 20);
+    const mine = m.kind === "text" && db().prepare("SELECT answer FROM ask WHERE phone = ? AND answer <> '' ORDER BY id DESC LIMIT 5").all(m.phone).some((r) => m.body.includes(String(r.answer).slice(0, 60)) && String(r.answer).length > 20);
     if (mine || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow].some((x) => x && m.body.startsWith(x)))) {
       console.log("whatsapp: our own answer came back, not answered");
       continue;
@@ -322,7 +326,10 @@ async function answerNew(phone: string): Promise<void> {
     if (hour.length > HOUR_LIMIT || recent.length > DAY_LIMIT) return await finish("LIMITED", hour.some((r) => r.status === "LIMITED") ? "" : notice("slow", question));
     if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : notice("onlyText", ""));
 
-    const before = recent.filter((r) => r.status === "ANSWERED" && r.kind === "text").slice(-6);
+    const profile = await sendProfile(phone, question, ids[0], last);
+    if (profile) return await finish("PROFILE", "", profile);
+
+    const before = recent.filter((r) => ["ANSWERED", "PROFILE"].includes(r.status) && r.kind === "text").slice(-6);
     const history = before.flatMap((r): Turn[] => [{ role: "user", content: r.question }, ...(r.answer ? [{ role: "assistant" as const, content: r.answer }] : [])]);
     let raw = "";
     try {
@@ -342,13 +349,65 @@ async function answerNew(phone: string): Promise<void> {
   }
 }
 
+const WELCOME_AGAIN = 30 * DAY;
+
+/**
+ * Sends a member their profile: with their first message, again after 30 days, and whenever they ask for it. Answers what to
+ * keep of it when nothing else is left to answer (they only greeted us or asked for it), else "". Never throws: without the
+ * CRM the question is answered as for anyone, and the welcome comes with a later message.
+ */
+async function sendProfile(phone: string, question: string, firstId: number, lastId: number): Promise<string> {
+  if (!profilesFor(phone)) return "";
+  try {
+    const seen = db().prepare("SELECT at, choice FROM welcome WHERE phone = ?").get(phone) as { at: number; choice: number } | undefined;
+    // A number answers our list only right after it: later, "2" may be the answer to something else.
+    const previous = db().prepare("SELECT MAX(id) AS id FROM ask WHERE phone = ? AND id < ?").get(phone, firstId) as { id: number | null };
+    const chosen = seen?.choice && seen.choice === previous.id ? choiceIn(question) : 0;
+    const asked = asksProfile(question);
+    if (!asked && !chosen && seen && seen.at > Date.now() - WELCOME_AGAIN) return "";
+
+    const members = await membersByPhone(phone);
+    if (!members.length) return "";
+    const only = asked || Boolean(chosen) || isGreeting(question);
+    const lang = languageOf(question) === "hi" ? "hi" : "en";
+    const remember = (choice: number) => db().prepare("INSERT INTO welcome (phone, at, choice) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET at = excluded.at, choice = excluded.choice").run(phone, Date.now(), choice);
+    const member = members.length === 1 ? members[0] : members[chosen - 1];
+    if (!member) {
+      if (!only) return ""; // several members share the number: asked when they greet us, not in the middle of a question
+      const text = choiceText(members, lang);
+      const sent = await sendText(phone, text);
+      if (sent.error) throw new Error(sent.error);
+      remember(lastId);
+      return text;
+    }
+    const profile = await profileOf(member, lang);
+    // The photo goes on its own: if WhatsApp does not take it, the words still arrive.
+    if (profile.photo) {
+      const { error } = await sendPhoto(phone, profile.photo.url, profile.photo.caption);
+      if (error) console.error(`whatsapp: Ozonetel did not take a member's photo: ${error}`);
+    }
+    const sent = await sendText(phone, profile.text);
+    if (sent.error) throw new Error(sent.error);
+    remember(0);
+    return only ? profile.context : "";
+  } catch (e) {
+    console.error("whatsapp: no member profile:", e instanceof Error ? e.message : e);
+    return "";
+  }
+}
+
 /** Sends a text, which WhatsApp delivers only within 24 hours of the person's last message. Never throws. */
-async function sendText(phone: string, body: string): Promise<{ id?: string; error?: string }> {
+const sendText = (phone: string, body: string) => send(phone, { type: "text", message: { text: body } });
+
+/** Sends a picture from a public address, in the form Ozonetel takes for the picture above a template. Never throws. */
+const sendPhoto = (phone: string, link: string, caption: string) => send(phone, { type: "image", image: { link, caption } });
+
+async function send(phone: string, content: Json): Promise<{ id?: string; error?: string }> {
   try {
     const res = await fetch(process.env.OZONETEL_WA_URL || "https://in1-ccaaspro.ozonetel.com/whatsApp_API/v1/WhatsAppSendOzoneV2/reply", {
       method: "POST",
       headers: { apikey: process.env.OZONETEL_API_KEY || "", "Content-Type": "application/json" },
-      body: JSON.stringify({ kookoo_id: `OZNTLWA:${businessNumber()}`, recipient: { id: phone }, type: "text", message: { text: body } }),
+      body: JSON.stringify({ kookoo_id: `OZNTLWA:${businessNumber()}`, recipient: { id: phone }, ...content }),
       signal: AbortSignal.timeout(30_000),
       cache: "no-store",
     });
