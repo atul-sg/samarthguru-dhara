@@ -107,11 +107,14 @@ export async function membersByPhone(phone: string): Promise<CrmMember[]> {
 }
 
 /** As the CRM has it, without office notes such as "(SENIOR CITIZEN)" and WhatsApp's own marks. */
-function nameOf(m: CrmMember): string {
+export function nameOf(m: CrmMember): string {
   const clean = (v: string) => (v || "").split("(")[0].replace(/[*_~`]/g, "").replace(/\s+/g, " ").replace(/[\s/,;:-]+$/, "").trim();
   const name = (clean(m.sanyasName) || clean(m.name)).replace(/\s+ji$/i, "");
   return /[a-z]/.test(name) ? name : name.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 }
+
+/** The line that begins an answer to a member: "🙏 Ram Kumar ji,". */
+export const byName = (name: string, lang: BotLanguage) => `🙏 ${say(lang)("hello", { name })}`;
 
 /* ---- Programs and dates ---- */
 
