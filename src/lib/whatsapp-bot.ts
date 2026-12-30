@@ -1,0 +1,331 @@
+/**
+ * Ask Samarthguru on WhatsApp: a message to the business number gets the same answer as the chat on the site (src/lib/ask.ts),
+ * rewritten for WhatsApp. Ozonetel posts the messages to src/app/api/whatsapp/route.ts and sends the answers.
+ *
+ * Settings (server, read at runtime): WHATSAPP_BOT ("on" to answer), WHATSAPP_BOT_NUMBERS (while trying it out: only these
+ * numbers are answered), WHATSAPP_CALLBACK_TOKEN, OZONETEL_API_KEY, OZONETEL_WA_NUMBER, OZONETEL_WA_URL.
+ */
+import "server-only";
+import { createHash } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import type { DatabaseSync } from "node:sqlite";
+import { cleanTurns, enabled, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
+import { readReply, videoUrl, type AnswerLanguage } from "@/lib/assistant";
+
+const businessNumber = () => (process.env.OZONETEL_WA_NUMBER || "").replace(/\D/g, "");
+const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
+/** A ten-digit number is an Indian one. */
+const onlyNumbers = () =>
+  (process.env.WHATSAPP_BOT_NUMBERS || "").split(",").map((n) => n.replace(/\D/g, "")).filter(Boolean).map((n) => (n.length === 10 ? `91${n}` : n));
+
+const s = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "").trim();
+type Json = Record<string, unknown>;
+const isObject = (v: unknown): v is Json => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+/* ---- Reading what Ozonetel posts ---- */
+
+/** kind "other": a voice message, picture and so on, which cannot be answered. */
+export interface Incoming { id: string; phone: string; kind: "text" | "other"; body: string; at: number }
+
+const STATUSES = ["sent", "delivered", "read", "failed"];
+/** Nothing to answer: a 👍, a sticker, a filled-in form, the answer to a call request, WhatsApp's own notices. */
+const NO_ANSWER = ["reaction", "sticker", "system", "unsupported", "unknown", "nfm_reply", "call_permission_reply", "order"];
+const first = (o: Json, keys: string[]) => keys.map((k) => s(o[k])).find(Boolean) ?? "";
+
+/** null: read, but nothing to answer. undefined: not a message we can read. */
+function readMessage(m: Json, ours: string): Incoming | null | undefined {
+  const inner = isObject(m.message) ? m.message : {};
+  const sender = isObject(m.sender) ? m.sender : isObject(m.from) ? m.from : {};
+  const phone = (first(m, ["from", "sender", "sender_id", "wa_id", "mobile", "phone", "customer_number"]) || first(sender, ["id", "wa_id", "phone"])).replace(/\D/g, "");
+  if (!/^\d{8,15}$/.test(phone)) return undefined;
+  if (phone === ours) return null; // the echo of our own message
+  const interactive = isObject(m.interactive) ? m.interactive : isObject(inner.interactive) ? inner.interactive : {};
+  const reply = [interactive.button_reply, interactive.list_reply].find(isObject);
+  const textOf = (v: unknown): string => (isObject(v) ? first(v, ["body", "text"]) : s(v));
+  const type = (s(m.type) || s(m.message_type) || s(inner.type)).toLowerCase();
+  if (NO_ANSWER.includes(type) || NO_ANSWER.includes(s(interactive.type).toLowerCase())) return null;
+  const isText = !type || ["text", "button", "interactive", "message"].includes(type);
+  const body = isText ? s(reply?.title) || textOf(m.button) || textOf(m.text) || textOf(inner.text) || textOf(inner.button) || s(inner.body) || s(m.message) || s(m.body) : "";
+  if (isText && !body) return undefined;
+  const seconds = Number(first(m, ["timestamp", "time"]));
+  const at = seconds > 1e12 ? seconds : seconds > 1.5e9 ? seconds * 1000 : Date.now();
+  // Without an id, the same words from the same number in the same minute are one message.
+  const id = first(m, ["id", "message_id", "messageId", "wamid", "MetaMessageId"]) || first(inner, ["id"])
+    || createHash("sha256").update(`${phone}|${Math.floor(at / 60_000)}|${body}`).digest("hex");
+  return { id: id.slice(0, 200), phone, kind: isText ? "text" : "other", body: body.slice(0, 1500), at };
+}
+
+/**
+ * Sorts a callback into people's messages and statuses of ours. The send API's guide says incoming messages come to this
+ * address too but not how they look, so both WhatsApp's own envelope (entry, changes, value, messages) and a bare message are read.
+ */
+export function readIncoming(body: unknown): { messages: Incoming[]; statuses: Json[]; ignored: number } {
+  let ignored = 0;
+  const messages: Incoming[] = [];
+  const statuses: Json[] = [];
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 8) return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
+    if (!isObject(v)) return;
+    const wrapped = ["entry", "changes", "value", "messages", "statuses", "data", "payload"].filter((k) => v[k] && typeof v[k] === "object");
+    if (wrapped.length) return wrapped.forEach((k) => walk(v[k], depth + 1));
+    if (STATUSES.includes(s(v.status).toLowerCase()) && (v.queue_id || v.recipient_id || v.MetaMessageId || v.id)) return void statuses.push(v);
+    const m = readMessage(v, businessNumber());
+    if (m) messages.push(m);
+    else if (m === null) ignored++;
+  };
+  walk(body, 0);
+  return { messages, statuses, ignored };
+}
+
+/** The field names of something we could not read, without its contents. */
+export function shape(v: unknown, depth = 0): string {
+  if (Array.isArray(v)) return `[${v.length ? shape(v[0], depth + 1) : ""}]`;
+  if (isObject(v)) return depth > 5 ? "{…}" : `{${Object.keys(v).slice(0, 30).map((k) => `${k.slice(0, 40)}:${shape(v[k], depth + 1)}`).join(",")}}`.slice(0, 1500);
+  return v === null ? "null" : typeof v;
+}
+
+/* ---- Writing for WhatsApp ---- */
+
+const TEXTS: Record<AnswerLanguage, { watch: string; more: string; note: string; onlyText: string; sorry: string; slow: string }> = {
+  en: {
+    watch: "Watch", more: "You can also ask",
+    note: "You are chatting with Ask Samarthguru. AI writes these answers from Samarthguru's discourses and can make mistakes. To talk to the ashram team, call +91 96714 00196.",
+    onlyText: "I can only read text messages. Please type your question.",
+    sorry: "Sorry, I can't answer that right now. Please try again a little later, or call the ashram team on +91 96714 00196.",
+    slow: "You have asked many questions in a short time. Please write again after an hour, or call the ashram team on +91 96714 00196.",
+  },
+  hi: {
+    watch: "वीडियो देखें", more: "आप यह भी पूछ सकते हैं",
+    note: "आप Ask Samarthguru से बात कर रहे हैं। ये उत्तर AI समर्थगुरु के प्रवचनों से लिखता है और इनमें गलतियाँ हो सकती हैं। आश्रम की टीम से बात करने के लिए +91 96714 00196 पर कॉल करें।",
+    onlyText: "मैं केवल लिखे हुए संदेश पढ़ सकता हूँ। कृपया अपना प्रश्न लिखकर भेजें।",
+    sorry: "क्षमा करें, अभी मैं इसका उत्तर नहीं दे पा रहा हूँ। कृपया थोड़ी देर बाद फिर पूछें, या आश्रम की टीम को +91 96714 00196 पर कॉल करें।",
+    slow: "आपने थोड़े समय में बहुत से प्रश्न पूछे हैं। कृपया एक घंटे बाद फिर लिखें, या आश्रम की टीम को +91 96714 00196 पर कॉल करें।",
+  },
+  ta: {
+    watch: "வீடியோ பாருங்கள்", more: "இதையும் கேட்கலாம்",
+    note: "நீங்கள் Ask Samarthguru உடன் பேசுகிறீர்கள். இந்தப் பதில்களை AI எழுதுகிறது; தவறுகள் இருக்கலாம். ஆசிரமக் குழு: +91 96714 00196.",
+    onlyText: "", sorry: "", slow: "",
+  },
+  te: {
+    watch: "వీడియో చూడండి", more: "ఇవి కూడా అడగవచ్చు",
+    note: "మీరు Ask Samarthguru తో మాట్లాడుతున్నారు. ఈ సమాధానాలను AI రాస్తుంది; తప్పులు ఉండవచ్చు. ఆశ్రమ బృందం: +91 96714 00196.",
+    onlyText: "", sorry: "", slow: "",
+  },
+  ja: {
+    watch: "動画を見る", more: "こちらも質問できます",
+    note: "Ask Samarthguru がお答えしています。回答はAIが作成しており、誤りを含む場合があります。アシュラム: +91 96714 00196",
+    onlyText: "", sorry: "", slow: "",
+  },
+};
+const languageOf = (t: string): AnswerLanguage =>
+  /\p{Script=Devanagari}/u.test(t) ? "hi" : /\p{Script=Tamil}/u.test(t) ? "ta" : /\p{Script=Telugu}/u.test(t) ? "te" : /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t) ? "ja" : "en";
+/** Our own notices are in Hindi and English; when we don't know the person's language, both. */
+function notice(which: "onlyText" | "sorry" | "slow", said: string): string {
+  const language = said ? languageOf(said) : null;
+  return language === "hi" || language === "en" ? TEXTS[language][which] : `${TEXTS.hi[which]}\n\n${TEXTS.en[which]}`;
+}
+
+const MAX_VIDEOS = 3;
+const MAX_ANSWER = 2800; // WhatsApp takes 4,096 characters in all
+
+/** What writeAnswer sent, as a WhatsApp message. `answer` is its text alone, kept for the next question. */
+export function forWhatsApp(raw: string, withNote: boolean): { message: string; answer: string } {
+  const reply = readReply(raw);
+  const videos = reply.videos.slice(0, MAX_VIDEOS);
+  let answer = reply.text
+    .replace(/ ?\[(\d+(?:, \d+)*)\]/g, (_, list: string) => {
+      const shown = list.split(", ").filter((n) => Number(n) <= videos.length);
+      return shown.length ? ` [${shown.join(", ")}]` : "";
+    })
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label: string, url: string) => (label === url ? url : `${label}: ${url}`))
+    .replace(/^#{1,6}\s+(.+?)\s*$/gm, "*$1*")
+    .replace(/\*\*(.+?)\*\*/g, "*$1*")
+    .replace(/^(\s*)[*-]\s+/gm, "$1• ")
+    .replace(/( \[[\d, ]+\])\1+/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (answer.length > MAX_ANSWER) {
+    const cut = answer.slice(0, MAX_ANSWER);
+    answer = `${cut.slice(0, Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf(". "), cut.lastIndexOf("। "), MAX_ANSWER / 2) + 1).trim()} …`;
+  }
+  const t = TEXTS[languageOf(answer)];
+  const parts = [answer];
+  if (videos.length) parts.push(`▶️ *${t.watch}*\n${videos.map((v, i) => `${i + 1}. ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}\n${videoUrl(v)}`).join("\n")}`);
+  if (reply.followUps.length) parts.push(`💬 *${t.more}*\n${reply.followUps.slice(0, 2).map((q) => `• ${q}`).join("\n")}`);
+  if (withNote) parts.push(`_${t.note}_`);
+  return { message: parts.join("\n\n"), answer };
+}
+
+/* ---- Keeping and answering ---- */
+
+const HOUR_LIMIT = 20;
+const DAY_LIMIT = 60;
+const MINUTE = 60_000;
+const TOO_OLD = 30 * MINUTE;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const AT_ONCE = 4;
+
+type AskRow = { id: number; phone: string; kind: string; question: string; answer: string; status: string; at: number };
+const store = globalThis as unknown as {
+  waDb?: DatabaseSync;
+  /** Numbers being answered now; true when more came in meanwhile. */
+  waBusy?: Map<string, boolean>;
+  waActive?: number;
+  waWaiting?: (() => void)[];
+};
+
+function db(): DatabaseSync {
+  if (store.waDb) return store.waDb;
+  const dir = process.env.DATA_DIR || path.join(process.cwd(), "data");
+  mkdirSync(dir, { recursive: true });
+  // Asked for at runtime: the bundler does not know this newer part of Node.
+  const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
+  const opened = new DatabaseSync(path.join(dir, "whatsapp.sqlite"));
+  // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LIMITED,
+  // EXPIRED or ERROR. The answer, Ozonetel's id for it (waid) and its delivery are on the last of the messages answered together.
+  opened.exec(`PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS ask (
+      id INTEGER PRIMARY KEY, wamid TEXT NOT NULL UNIQUE, phone TEXT NOT NULL, kind TEXT NOT NULL, question TEXT NOT NULL,
+      answer TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'NEW', waid TEXT NOT NULL DEFAULT '',
+      delivery TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, answered_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS ask_phone ON ask (phone, at);
+    CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);`);
+  store.waDb = opened;
+  // Left half done when the server stopped: answered now if still fresh.
+  opened.prepare("UPDATE ask SET status = CASE WHEN at > ? THEN 'NEW' ELSE 'EXPIRED' END WHERE status IN ('NEW', 'ANSWERING')").run(Date.now() - TOO_OLD);
+  for (const r of opened.prepare("SELECT DISTINCT phone FROM ask WHERE status = 'NEW'").all()) startAnswering(String(r.phone));
+  return opened;
+}
+
+/** Keeps the messages and starts answering them; returns before the answers are written. */
+export function takeIncoming(messages: Incoming[]): void {
+  if (!isOn()) return console.log(`whatsapp: ${messages.length} incoming, not answered: the bot is off`);
+  const only = onlyNumbers();
+  db().prepare("DELETE FROM ask WHERE at < ?").run(Date.now() - 30 * DAY);
+  for (const m of messages) {
+    if (only.length && !only.includes(m.phone)) {
+      console.log("whatsapp: incoming from a number not on the trial list, not answered");
+      continue;
+    }
+    if (Date.now() - m.at > TOO_OLD) {
+      console.log("whatsapp: incoming older than 30 minutes, not answered");
+      continue;
+    }
+    const { changes } = db().prepare("INSERT OR IGNORE INTO ask (wamid, phone, kind, question, at) VALUES (?, ?, ?, ?, ?)").run(m.id, m.phone, m.kind, m.body, Date.now());
+    if (changes) startAnswering(m.phone);
+  }
+}
+
+/** One number at a time gets one answer at a time, so a second message waits for the first answer. */
+function startAnswering(phone: string): void {
+  const busy = (store.waBusy ??= new Map());
+  if (busy.has(phone)) return void busy.set(phone, true);
+  busy.set(phone, false);
+  void (async () => {
+    try {
+      do {
+        busy.set(phone, false);
+        await new Promise((done) => setTimeout(done, 2000)); // people often split one question over several messages
+        await turn(() => answerNew(phone));
+      } while (busy.get(phone));
+    } catch (error) {
+      console.error("whatsapp: answering stopped:", error);
+    } finally {
+      busy.delete(phone);
+    }
+  })();
+}
+
+/** At most AT_ONCE answers are being written at any time. */
+async function turn(work: () => Promise<void>): Promise<void> {
+  const waiting = (store.waWaiting ??= []);
+  if ((store.waActive ?? 0) >= AT_ONCE) await new Promise<void>((go) => waiting.push(go));
+  else store.waActive = (store.waActive ?? 0) + 1;
+  try {
+    await work();
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); // takes over this place
+    else store.waActive = (store.waActive ?? 1) - 1;
+  }
+}
+
+async function answerNew(phone: string): Promise<void> {
+  const rows = db().prepare("SELECT * FROM ask WHERE phone = ? AND status = 'NEW' ORDER BY id").all(phone) as unknown as AskRow[];
+  if (!rows.length) return;
+  const ids = rows.map((r) => r.id);
+  const last = ids[ids.length - 1];
+  const mark = (status: string) => ids.forEach((id) => db().prepare("UPDATE ask SET status = ?, answered_at = ? WHERE id = ?").run(status, Date.now(), id));
+  mark("ANSWERING");
+
+  const finish = async (status: string, message: string, answer = "", problem = "") => {
+    const sent = message ? await sendText(phone, message) : null;
+    if (sent?.error) console.error(`whatsapp: Ozonetel did not take the answer: ${sent.error}`);
+    mark(sent?.error ? "ERROR" : status);
+    db().prepare("UPDATE ask SET answer = ?, waid = ?, delivery = ?, error = ? WHERE id = ?").run(answer, sent?.id ?? "", sent?.id ? "QUEUED" : "", (problem || sent?.error || "").slice(0, 500), last);
+  };
+
+  try {
+    if (!isOn()) return await finish("EXPIRED", "");
+    const recent = db().prepare("SELECT * FROM ask WHERE phone = ? AND at > ? ORDER BY id").all(phone, Date.now() - DAY) as unknown as AskRow[];
+    const hour = recent.filter((r) => r.at > Date.now() - HOUR);
+    const question = rows.filter((r) => r.kind === "text").map((r) => r.question).join("\n").slice(-1500);
+    // Told once an hour, then silent: this also ends a loop with another automatic replier.
+    if (hour.length > HOUR_LIMIT || recent.length > DAY_LIMIT) return await finish("LIMITED", hour.some((r) => r.status === "LIMITED") ? "" : notice("slow", question));
+    if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : notice("onlyText", ""));
+
+    const before = recent.filter((r) => r.status === "ANSWERED" && r.kind === "text").slice(-6);
+    const history = before.flatMap((r): Turn[] => [{ role: "user", content: r.question }, ...(r.answer ? [{ role: "assistant" as const, content: r.answer }] : [])]);
+    let raw = "";
+    try {
+      if (overDailyLimit()) throw new Error("the daily limit of questions is reached");
+      raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]))).text();
+    } catch (e) {
+      console.error("whatsapp: no answer:", e);
+      return await finish("NOTICE", notice("sorry", question), "", e instanceof Error ? e.message : String(e));
+    }
+    const { message, answer } = forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"));
+    await finish("ANSWERED", message, answer);
+  } catch (e) {
+    mark("ERROR");
+    throw e;
+  }
+}
+
+/** Sends a text, which WhatsApp delivers only within 24 hours of the person's last message. Never throws. */
+async function sendText(phone: string, body: string): Promise<{ id?: string; error?: string }> {
+  try {
+    const res = await fetch(process.env.OZONETEL_WA_URL || "https://in1-ccaaspro.ozonetel.com/whatsApp_API/v1/WhatsAppSendOzoneV2/reply", {
+      method: "POST",
+      headers: { apikey: process.env.OZONETEL_API_KEY || "", "Content-Type": "application/json" },
+      body: JSON.stringify({ kookoo_id: `OZNTLWA:${businessNumber()}`, recipient: { id: phone }, type: "text", message: { text: body } }),
+      signal: AbortSignal.timeout(30_000),
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => null);
+    const one = Array.isArray(data) ? data[0] : data;
+    if (res.ok && one?.status === "success" && one.id) return { id: String(one.id) };
+    return { error: `${one?.code ?? res.status} ${one?.message ?? "refused"}` };
+  } catch (e) {
+    return { error: `could not reach Ozonetel: ${e instanceof Error ? e.message : e}` };
+  }
+}
+
+const RANK = ["QUEUED", "SENT", "DELIVERED", "READ"];
+/** The delivery status of an answer. The CRM's own messages bring theirs to the CRM. */
+export function applyStatus(body: Json): void {
+  const waid = s(body.queue_id);
+  const status = s(body.status).toUpperCase();
+  const row = waid && (process.env.WHATSAPP_BOT === "on" || store.waDb) ? db().prepare("SELECT id, delivery FROM ask WHERE waid = ?").get(waid) : undefined;
+  if (!row) return;
+  // Callbacks can come out of order: a later state is never replaced by an earlier one.
+  const now = RANK.indexOf(String(row.delivery));
+  if (status === "FAILED" ? now >= 2 : RANK.indexOf(status) <= now) return;
+  const problem = Array.isArray(body.errors) && isObject(body.errors[0]) ? `${s(body.errors[0].code)} ${s(body.errors[0].title)}`.trim() : "";
+  if (status === "FAILED") console.error(`whatsapp: an answer was not delivered: ${problem}`);
+  db().prepare("UPDATE ask SET delivery = ?, error = ? WHERE id = ?").run(status, problem, Number(row.id));
+}
