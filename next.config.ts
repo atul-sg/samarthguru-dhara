@@ -24,7 +24,7 @@ const toWp = (source: string, fallback: string) => (WP_ELSEWHERE ? WORDPRESS_URL
 const nextConfig: NextConfig = {
   output: "standalone",
   // The video search index is read from disk at runtime (src/lib/video-search.ts).
-  outputFileTracingIncludes: { "/api/assistant": ["./content/videos/**"] },
+  outputFileTracingIncludes: { "/api/assistant": ["./content/videos/**"], "/api/whatsapp": ["./content/videos/**"] },
   images: { unoptimized: true },
   // The old site used trailing slashes (/about-us/); keeping them keeps every URL identical.
   trailingSlash: true,
