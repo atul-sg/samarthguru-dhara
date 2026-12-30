@@ -15,7 +15,7 @@ import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn 
 import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendPicture, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
 import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl } from "@/lib/assistant";
-import { answerIn, BOT_LANGUAGES, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
+import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
@@ -161,19 +161,17 @@ function notice(which: "onlyText" | "sorry" | "slow", said: string, chosen?: Bot
 /** The choices for people who can't tap: they answer with the number (meant). Must be in the order in which they are kept. */
 const numbered = (choices: Choice[]) => choices.map((c, i) => `${i + 1}. ${c === LANGUAGE_CHOICE ? c.title : c.id}`).join("\n");
 
-/** WhatsApp shows ten rows, so the list comes in pages: nine languages and a row for the next page. */
-const PER_PAGE = 9;
-
-function languageMenu(page: number): Reply {
-  const all = LISTED_LANGUAGES.map((code): Choice => ({ id: LANGUAGES[code].label, title: LANGUAGES[code].label, description: LANGUAGES[code].english }));
-  const choices = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  if (!choices.length) return languageMenu(1);
-  const more: Choice[] = all.length > page * PER_PAGE ? [{ id: `Languages ${page + 1}`, title: "और भाषाएँ / More" }] : [];
+function languageMenu(): Reply {
+  const choices: Choice[] = [
+    { id: "Auto", title: "Auto", description: "जिस भाषा में आप लिखें / The language you write in" },
+    ...LISTED_LANGUAGES.map((code) => ({ id: LANGUAGES[code].label, title: LANGUAGES[code].label, description: LANGUAGES[code].english })),
+  ];
   const text = "🌐 अपनी भाषा चुनें / Choose your language";
-  const list = all.map((c, i) => `${i + 1}. ${c.title}${c.title === c.description ? "" : ` (${c.description})`}`).join("\n");
-  // The text has all the languages at once, so its numbers count through all of them.
-  return { messages: [{ text, choices: [...choices, ...more], plain: `${text}\n\n${list}\n\n_भाषा का नंबर या नाम लिखकर भेजें / Reply with its number or name_` }], answer: "", choices: [...all, ...more], language: "hi" };
+  const list = choices.map((c, i) => `${i + 1}. ${c.title}${c.title === c.description ? "" : ` (${c.description})`}`).join("\n");
+  return { messages: [{ text, choices, plain: `${text}\n\n${list}\n\n_भाषा का नंबर या नाम लिखकर भेजें / Reply with its number or name_` }], answer: "", choices, language: "hi" };
 }
+
+const AUTO_CONFIRMED = "🌐 अब मैं उसी भाषा में उत्तर दूँगा जिसमें आप लिखेंगे।\n\nFrom now on I will answer in the language you write in.";
 
 function languageConfirmed(language: BotLanguage): Reply {
   const text = `🌐 ${TEXTS[language].set}`;
@@ -301,10 +299,10 @@ function db(): DatabaseSync {
   return opened;
 }
 
-/** The language this person chose for the answers; undefined if they never did. */
+/** The language this person chose for the answers; undefined if they never did, or chose one that is no longer offered. */
 export function chosenLanguage(phone: string): BotLanguage | undefined {
   const code = db().prepare("SELECT code FROM language WHERE phone = ?").get(phone)?.code;
-  return BOT_LANGUAGES.find((c) => c === code);
+  return LISTED_LANGUAGES.find((c) => c === code);
 }
 
 /** Keeps the messages and starts answering them; returns before the answers are written. */
@@ -418,7 +416,11 @@ async function answerNew(phone: string): Promise<void> {
     if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : notice("onlyText", "", chosen));
 
     const asked = languageAsked(question);
-    if (typeof asked === "number") return await finish("LANGUAGE", languageMenu(asked));
+    if (asked === "list") return await finish("LANGUAGE", languageMenu());
+    if (asked === "auto") {
+      db().prepare("DELETE FROM language WHERE phone = ?").run(phone);
+      return await finish("LANGUAGE", AUTO_CONFIRMED);
+    }
     if (asked) {
       db().prepare("INSERT INTO language (phone, code, at) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET code = excluded.code, at = excluded.at").run(phone, asked, Date.now());
       return await finish("LANGUAGE", languageConfirmed(asked));

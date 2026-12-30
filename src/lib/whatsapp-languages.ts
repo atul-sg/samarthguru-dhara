@@ -1,11 +1,12 @@
 /**
  * The languages of the WhatsApp bot: English and the 22 official languages of India, and Japanese, which the chat on the
- * site also has. Its fixed texts are in src/i18n/whatsapp.json. Those of Hindi, English and most of Tamil, Telugu and
+ * site also has. People can choose only those of the site's chat (LISTED_LANGUAGES); the others are for the fixed texts
+ * around an answer to someone who writes in one of them. These texts are in src/i18n/whatsapp.json. Those of Hindi, English and most of Tamil, Telugu and
  * Japanese were written for the site; the others are machine translations from Hindi (Google; Sarvam for Kashmiri, Bodo
  * and Santali), with button labels written by hand, and no speaker has checked them yet.
  */
 import texts from "@/i18n/whatsapp.json";
-import { ANSWER_LANGUAGES } from "@/lib/assistant";
+import { ANSWER_LANGUAGES, LANGUAGE_CODES } from "@/lib/assistant";
 import type { Choice } from "@/lib/whatsapp-send";
 
 export type BotLanguage = keyof typeof texts;
@@ -49,8 +50,8 @@ export const LANGUAGES: Record<BotLanguage, Language> = {
 };
 export const BOT_LANGUAGES = Object.keys(LANGUAGES) as BotLanguage[];
 
-/** Japanese is understood when someone writes its name, but not in the list. */
-export const LISTED_LANGUAGES = BOT_LANGUAGES.filter((code) => code !== "ja");
+/** What people can choose, as in the chat on the site: these and "Auto", the language of each question (user, 2026-12-30). */
+export const LISTED_LANGUAGES: BotLanguage[] = LANGUAGE_CODES;
 
 export const startQuestions = (code: BotLanguage): string[] => (code in ANSWER_LANGUAGES ? ANSWER_LANGUAGES[code as keyof typeof ANSWER_LANGUAGES].questions : (texts[code] as { questions?: string[] }).questions ?? []);
 
@@ -91,12 +92,12 @@ export const languageOf = (text: string): BotLanguage => SCRIPTS.find(([, script
 const clean = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 const NAMES = new Map(BOT_LANGUAGES.flatMap((code) => [LANGUAGES[code].label, LANGUAGES[code].english, ...(LANGUAGES[code].also ?? [])].map((n) => [clean(n), code] as const)));
 
-/** A language someone names, or the page of the list they ask for. Only for a message that says nothing else. */
-export function languageAsked(said: string): BotLanguage | number | null {
+/** The language someone names, or "list" when they ask for the list or name one that is not in it. Only for a message that says nothing else. */
+export function languageAsked(said: string): BotLanguage | "auto" | "list" | null {
   const text = clean(said);
-  const page = /^languages (\d)$/.exec(text);
-  if (page) return Number(page[1]);
-  if (/^(please )?(change |select |choose )?(the |my )?(भाषा|language|languages|bhasha)( language)?( बदलें| बदलो| बदलिए| change| badlo| badlen)?$/.test(text)) return 1;
+  if (/^(auto|automatic|ऑटो)$/.test(text)) return "auto";
+  if (/^(please )?(change |select |choose )?(the |my )?(भाषा|language|languages|bhasha)( language)?( बदलें| बदलो| बदलिए| change| badlo| badlen)?$/.test(text)) return "list";
   const name = text.replace(/^(change (the )?language to|please|in|speak|reply in|answer in) /, "").replace(/ (language|please|me|mein|में)$/, "");
-  return NAMES.get(name) ?? null;
+  const code = NAMES.get(name);
+  return code ? (LISTED_LANGUAGES.includes(code) ? code : "list") : null;
 }
