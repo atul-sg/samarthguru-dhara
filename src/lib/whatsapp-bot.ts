@@ -4,7 +4,7 @@
  * Ozonetel posts the messages to src/app/api/whatsapp/route.ts and sends the answers.
  *
  * Settings (server, read at runtime): WHATSAPP_BOT ("on" to answer), WHATSAPP_BOT_NUMBERS (while trying it out: only these
- * numbers are answered), WHATSAPP_CALLBACK_TOKEN, and those of src/lib/whatsapp-send.ts, which sends the messages.
+ * numbers are answered), WHATSAPP_PROFILE (src/lib/whatsapp-member.ts), WHATSAPP_CALLBACK_TOKEN, and those of src/lib/whatsapp-send.ts, which sends the messages.
  */
 import "server-only";
 import { createHash } from "node:crypto";
@@ -13,9 +13,10 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
-import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
+import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendPicture, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
 import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl } from "@/lib/assistant";
 import { answerIn, BOT_LANGUAGES, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
+import { asksProfile, choiceIn, familyMessage, isGreeting, membersByPhone, NEXT_HEADINGS, profileOf, profilesFor } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
 const onlyNumbers = () => numberList(process.env.WHATSAPP_BOT_NUMBERS);
@@ -268,7 +269,8 @@ function db(): DatabaseSync {
   // Asked for at runtime: the bundler does not know this newer part of Node.
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   const opened = new DatabaseSync(path.join(dir, "whatsapp.sqlite"));
-  // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LANGUAGE (about the choice of language), LIMITED,
+  // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LANGUAGE (about the choice of language), PROFILE
+  // (a member's profile was sent), LIMITED,
   // EXPIRED or ERROR. The answer, Ozonetel's id for it (waid) and its delivery are on the last of the messages answered together.
   opened.exec(`PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS ask (
@@ -278,7 +280,9 @@ function db(): DatabaseSync {
     );
     CREATE TABLE IF NOT EXISTS language (phone TEXT PRIMARY KEY, code TEXT NOT NULL, at INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS ask_phone ON ask (phone, at);
-    CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);`);
+    CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);
+    -- When a number last got its member's profile, and the message (ask.id) that was answered with "which member are you?".
+    CREATE TABLE IF NOT EXISTS welcome (phone TEXT PRIMARY KEY, at INTEGER NOT NULL, choice INTEGER NOT NULL DEFAULT 0);`);
   // choices: what could be tapped under the answer, as JSON.
   if (!opened.prepare("PRAGMA table_info(ask)").all().some((c) => c.name === "choices")) opened.exec("ALTER TABLE ask ADD COLUMN choices TEXT NOT NULL DEFAULT ''");
   store.waDb = opened;
@@ -309,8 +313,8 @@ export function takeIncoming(messages: Incoming[]): void {
       continue;
     }
     // Our own answer coming back must never be answered, or the bot would talk to itself.
-    const mine = m.kind === "text" && db().prepare("SELECT answer FROM ask WHERE phone = ? AND answer <> '' ORDER BY id DESC LIMIT 5").all(m.phone).some((r) => m.body.startsWith(String(r.answer).slice(0, 60)) && String(r.answer).length > 20);
-    if (mine || (m.body.startsWith("🌐 ") && m.body !== LANGUAGE_CHOICE.title) || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow, `💬 *${t.more}*`, `👇 ${t.book}`].some((x) => x && m.body.startsWith(x)))) {
+    const mine = m.kind === "text" && db().prepare("SELECT answer FROM ask WHERE phone = ? AND answer <> '' ORDER BY id DESC LIMIT 5").all(m.phone).some((r) => m.body.includes(String(r.answer).slice(0, 60)) && String(r.answer).length > 20);
+    if (mine || NEXT_HEADINGS.some((x) => m.body.startsWith(x)) || (m.body.startsWith("🌐 ") && m.body !== LANGUAGE_CHOICE.title) || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow, `💬 *${t.more}*`, `👇 ${t.book}`].some((x) => x && m.body.startsWith(x)))) {
       console.log("whatsapp: our own answer came back, not answered");
       continue;
     }
@@ -403,7 +407,10 @@ async function answerNew(phone: string): Promise<void> {
       return await finish("LANGUAGE", languageConfirmed(asked));
     }
 
-    const before = recent.filter((r) => r.status === "ANSWERED" && r.kind === "text").slice(-6);
+    const profile = await sendProfile(phone, question, ids[0], last);
+    if (profile) return await finish("PROFILE", profile);
+
+    const before = recent.filter((r) => ["ANSWERED", "PROFILE"].includes(r.status) && r.kind === "text").slice(-6);
     const history = before.flatMap((r): Turn[] => [{ role: "user", content: r.question }, ...(r.answer ? [{ role: "assistant" as const, content: r.answer }] : [])]);
     let raw = "";
     try {
@@ -420,6 +427,60 @@ async function answerNew(phone: string): Promise<void> {
   } catch (e) {
     mark("ERROR");
     throw e;
+  }
+}
+
+const WELCOME_AGAIN = 30 * DAY;
+
+/**
+ * Sends a member their profile: with their first message, again after 30 days, and whenever they ask for it. Answers what to
+ * keep of it when nothing else is left to answer (they only greeted us or asked for it), else null. Never throws: without the
+ * CRM the question is answered as for anyone, and the welcome comes with a later message.
+ */
+async function sendProfile(phone: string, question: string, firstId: number, lastId: number): Promise<Reply | null> {
+  if (!profilesFor(phone)) return null;
+  try {
+    const seen = db().prepare("SELECT at, choice FROM welcome WHERE phone = ?").get(phone) as { at: number; choice: number } | undefined;
+    const previous = db().prepare("SELECT MAX(id) AS id FROM ask WHERE phone = ? AND id < ?").get(phone, firstId) as { id: number | null };
+    const chosen = choiceIn(question, Boolean(seen?.choice) && seen?.choice === previous.id);
+    const asked = asksProfile(question);
+    if (!asked && !chosen && seen && seen.at > Date.now() - WELCOME_AGAIN) return null;
+
+    const members = await membersByPhone(phone);
+    if (!members.length) return null;
+    const only = asked || Boolean(chosen) || isGreeting(question);
+    const lang = chosenLanguage(phone) ?? languageOf(question);
+    const remember = (choice: number) => db().prepare("INSERT INTO welcome (phone, at, choice) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET at = excluded.at, choice = excluded.choice").run(phone, Date.now(), choice);
+    const member = members.length === 1 ? members[0] : members[chosen - 1];
+    if (!member) {
+      if (!only) return null; // several members share the number: asked when they greet us, not in the middle of a question
+      const family = familyMessage(members, lang);
+      const sent = await sendMessage(phone, family, lang);
+      if (sent.error) throw new Error(sent.error);
+      remember(lastId);
+      return { messages: [], answer: family.plain, choices: family.choices, language: lang };
+    }
+    const profile = await profileOf(member, lang);
+    // The photo goes on its own: if WhatsApp does not take it, the words still arrive.
+    if (profile.photo) {
+      const { error } = await sendPicture(phone, profile.photo.url, profile.photo.caption);
+      if (error) console.error(`whatsapp: Ozonetel did not take a member's photo: ${error}`);
+    }
+    // With a question to answer as well, the answer brings its own choices.
+    const tap = only && canTap(phone) && profile.next.choices.length > 0;
+    const sent = await sendText(phone, tap ? profile.short : profile.text);
+    if (sent.error) throw new Error(sent.error);
+    remember(0);
+    if (!only) return null;
+    const choices = tap ? [...profile.next.choices, LANGUAGE_CHOICE] : [];
+    if (tap) {
+      const { error } = await sendMessage(phone, { ...profile.next, choices }, lang);
+      if (error) console.error(`whatsapp: Ozonetel did not take a member's next programs: ${error}`);
+    }
+    return { messages: [], answer: profile.context, choices, language: lang };
+  } catch (e) {
+    console.error("whatsapp: no member profile:", e instanceof Error ? e.message : e);
+    return null;
   }
 }
 
