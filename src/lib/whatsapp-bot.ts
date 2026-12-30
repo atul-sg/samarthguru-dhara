@@ -1,6 +1,7 @@
 /**
  * Ask Samarthguru on WhatsApp: a message to the business number gets the same answer as the chat on the site (src/lib/ask.ts),
- * rewritten for WhatsApp. Ozonetel posts the messages to src/app/api/whatsapp/route.ts and sends the answers.
+ * rewritten for WhatsApp. Here it also looks up program dates, rooms and booking links (src/lib/booking-tools.ts).
+ * Ozonetel posts the messages to src/app/api/whatsapp/route.ts and sends the answers.
  *
  * Settings (server, read at runtime): WHATSAPP_BOT ("on" to answer), WHATSAPP_BOT_NUMBERS (while trying it out: only these
  * numbers are answered), WHATSAPP_CALLBACK_TOKEN, OZONETEL_API_KEY, OZONETEL_WA_NUMBER, OZONETEL_WA_URL.
@@ -11,7 +12,8 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
-import { readReply, videoUrl, type AnswerLanguage } from "@/lib/assistant";
+import { checkBookingLinks } from "@/lib/booking-tools";
+import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage } from "@/lib/assistant";
 
 const businessNumber = () => (process.env.OZONETEL_WA_NUMBER || "").replace(/\D/g, "");
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
@@ -327,9 +329,10 @@ async function answerNew(phone: string): Promise<void> {
     let raw = "";
     try {
       if (overDailyLimit()) throw new Error("the daily limit of questions is reached");
-      raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]))).text();
+      raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]), undefined, { bookings: true })).text();
       // Said in the person's language instead, and not kept as an answer.
       if (raw.startsWith(NO_ANSWER)) throw new Error("Claude gave no answer");
+      raw = await checkBookingLinks(raw, languageOfAnswer(raw.split(SOURCES_MARK)[0].replace(/https?:\S+/g, "")) === "hi");
     } catch (e) {
       console.error("whatsapp: no answer:", e);
       return await finish("NOTICE", notice("sorry", question), "", e instanceof Error ? e.message : String(e));
