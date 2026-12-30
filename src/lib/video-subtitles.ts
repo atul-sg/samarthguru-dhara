@@ -41,9 +41,10 @@ export function addSubtitles(video: HTMLVideoElement & { webkitDisplayingFullscr
 
   const report = () => {
     if (gone || !languages.length) return;
-    const line = shown === "off" || !below()
+    // Empty but there in full screen: if the page moved then, the tap that opened it would land beside the video and close it.
+    const line = shown === "off" || !phone.matches
       ? null
-      : [...(current()?.activeCues ?? [])].map((cue) => (cue as VTTCue).getCueAsHTML().textContent ?? "").join("\n");
+      : full ? "" : [...(current()?.activeCues ?? [])].map((cue) => (cue as VTTCue).getCueAsHTML().textContent ?? "").join("\n");
     tell({ languages, shown, line });
   };
   // "hidden": the browser reads the subtitles and says when a line begins, but does not draw them.
