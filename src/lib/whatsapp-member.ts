@@ -113,8 +113,13 @@ export function nameOf(m: CrmMember): string {
   return /[a-z]/.test(name) ? name : name.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 }
 
-/** The line that begins an answer to a member: "🙏 Ram Kumar ji,". */
-export const byName = (name: string, lang: BotLanguage) => `🙏 ${say(lang)("hello", { name })}`;
+/** The diary number as the CRM has it, without brackets and WhatsApp's own marks. */
+export const diaryOf = (m: CrmMember) => String(m.diaryNo ?? "").replace(/[()*_~`]/g, "").replace(/\s+/g, " ").trim();
+/** "Ram Kumar ji (1234)": the diary number goes after the polite word that follows the name in this language. */
+const addressed = (key: "hello" | "welcome", lang: BotLanguage, name: string, diary: string) =>
+  welcome[lang][key].replace(/\{name\}[^,،、!！]*/, (named) => `${named.replace("{name}", () => name)}${diary ? ` (${diary})` : ""}`);
+/** The line that begins an answer to a member: "🙏 Ram Kumar ji (1234),". */
+export const byName = (name: string, diary: string, lang: BotLanguage) => `🙏 ${addressed("hello", lang, name, diary)}`;
 
 /* ---- Programs and dates ---- */
 
@@ -229,8 +234,7 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
   const suggestions = steps.length ? `${heading}\n${steps.map((x) => x.full).join("\n")}` : "";
   const numbered = [heading, ...steps.map((x) => x.numbered), `${guideAt}. ${w("guide")}`, `${guideAt + 1}. ${LANGUAGE_CHOICE.title}`, "", numberHint(lang)].join("\n");
   const gaps = missed.length ? `◻️ ${w("missed")}: ${missed.map((n) => `${n} ${levelName(n)}`).join(", ")}` : "";
-  const diary = String(m.diaryNo ?? "").trim();
-  const hello = `🙏 *${w("welcome", { name })}*${diary ? `\n📔 ${w("diary")}: ${diary}` : ""}`;
+  const hello = `🙏 *${addressed("welcome", lang, name, diaryOf(m))}*`;
   const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
   return {
     photo: m.photoUrl?.startsWith("https://") ? { url: m.photoUrl, caption: current ? `${name}\n${levelAt(current)}` : name } : null,

@@ -16,7 +16,7 @@ import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendPicture, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
 import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl } from "@/lib/assistant";
 import { answerIn, BOT_LANGUAGES, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
-import { asksProfile, byName, choiceIn, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor } from "@/lib/whatsapp-member";
+import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
 const onlyNumbers = () => numberList(process.env.WHATSAPP_BOT_NUMBERS);
@@ -290,8 +290,10 @@ function db(): DatabaseSync {
     CREATE TABLE IF NOT EXISTS welcome (phone TEXT PRIMARY KEY, at INTEGER NOT NULL, choice INTEGER NOT NULL DEFAULT 0);`);
   // choices: what could be tapped or chosen by its number under the answer, in that order, as JSON.
   if (!opened.prepare("PRAGMA table_info(ask)").all().some((c) => c.name === "choices")) opened.exec("ALTER TABLE ask ADD COLUMN choices TEXT NOT NULL DEFAULT ''");
-  // name: of the member who writes; empty for a shared number until one is chosen, null when not looked up yet.
-  if (!opened.prepare("PRAGMA table_info(welcome)").all().some((c) => c.name === "name")) opened.exec("ALTER TABLE welcome ADD COLUMN name TEXT");
+  // name, diary: of the member who writes; empty for a shared number until one is chosen, null when not looked up yet.
+  for (const column of ["name", "diary"]) {
+    if (!opened.prepare("PRAGMA table_info(welcome)").all().some((c) => c.name === column)) opened.exec(`ALTER TABLE welcome ADD COLUMN ${column} TEXT`);
+  }
   store.waDb = opened;
   // Left half done when the server stopped: answered now if still fresh.
   opened.prepare("UPDATE ask SET status = CASE WHEN at > ? THEN 'NEW' ELSE 'EXPIRED' END WHERE status IN ('NEW', 'ANSWERING')").run(Date.now() - TOO_OLD);
@@ -442,9 +444,10 @@ async function answerNew(phone: string): Promise<void> {
     const reply = forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone), chosen);
     // By name when they greet us or come back after an hour, not in every answer. Added only now: Claude is not told the name.
     if (isGreeting(question) || hour.every((r) => ids.includes(r.id))) {
-      const name = await memberName(phone, started);
+      const { name, diary } = await writer(phone, started);
       const [first] = reply.messages;
-      if (name) reply.messages[0] = { ...first, text: `${byName(name, reply.language)}\n\n${first.text}`, ...(first.plain ? { plain: `${byName(name, reply.language)}\n\n${first.plain}` } : {}) };
+      const hello = byName(name, diary, reply.language);
+      if (name) reply.messages[0] = { ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) };
     }
     await finish("ANSWERED", reply);
   } catch (e) {
@@ -453,20 +456,23 @@ async function answerNew(phone: string): Promise<void> {
   }
 }
 
-/** The name of the member who writes; empty for others, for a shared number until one is chosen, and when the welcome has just said it. */
-async function memberName(phone: string, started: number): Promise<string> {
-  if (!profilesFor(phone)) return "";
-  const seen = db().prepare("SELECT at, name FROM welcome WHERE phone = ?").get(phone) as { at: number; name: string | null } | undefined;
-  if (!seen || seen.at >= started) return "";
-  if (seen.name !== null) return seen.name;
+const NOBODY = { name: "", diary: "" };
+/** The member who writes, by name and diary number; empty for others, for a shared number until one is chosen, and when the welcome has just said it. */
+async function writer(phone: string, started: number): Promise<{ name: string; diary: string }> {
+  if (!profilesFor(phone)) return NOBODY;
+  const seen = db().prepare("SELECT at, name, diary FROM welcome WHERE phone = ?").get(phone) as { at: number; name: string | null; diary: string | null } | undefined;
+  if (!seen || seen.at >= started) return NOBODY;
+  if (seen.name !== null && seen.diary !== null) return { name: seen.name, diary: seen.diary };
   try {
-    const members = await membersByPhone(phone); // welcomed before names were kept
-    const name = members.length === 1 ? nameOf(members[0]) : "";
-    db().prepare("UPDATE welcome SET name = ? WHERE phone = ?").run(name, phone);
-    return name;
+    // Welcomed before these were kept. Of a shared number the one chosen may be known by name only.
+    const members = await membersByPhone(phone);
+    const member = members.length === 1 ? members[0] : members.find((m) => nameOf(m) === seen.name);
+    const found = member ? { name: nameOf(member), diary: diaryOf(member) } : NOBODY;
+    db().prepare("UPDATE welcome SET name = ?, diary = ? WHERE phone = ?").run(found.name, found.diary, phone);
+    return found;
   } catch (e) {
     console.error("whatsapp: no member name:", e instanceof Error ? e.message : e);
-    return "";
+    return NOBODY;
   }
 }
 
@@ -490,14 +496,14 @@ async function sendProfile(phone: string, question: string, firstId: number, las
     if (!members.length) return null;
     const only = asked || Boolean(chosen) || isGreeting(question);
     const lang = chosenLanguage(phone) ?? languageOf(question);
-    const remember = (choice: number, name: string) => db().prepare("INSERT INTO welcome (phone, at, choice, name) VALUES (?, ?, ?, ?) ON CONFLICT (phone) DO UPDATE SET at = excluded.at, choice = excluded.choice, name = excluded.name").run(phone, Date.now(), choice, name);
+    const remember = (choice: number, name: string, diary: string) => db().prepare("INSERT INTO welcome (phone, at, choice, name, diary) VALUES (?, ?, ?, ?, ?) ON CONFLICT (phone) DO UPDATE SET at = excluded.at, choice = excluded.choice, name = excluded.name, diary = excluded.diary").run(phone, Date.now(), choice, name, diary);
     const member = members.length === 1 ? members[0] : members[chosen - 1];
     if (!member) {
       if (!only) return null; // several members share the number: asked when they greet us, not in the middle of a question
       const family = familyMessage(members, lang);
       const sent = await sendMessage(phone, family, lang);
       if (sent.error) throw new Error(sent.error);
-      remember(lastId, "");
+      remember(lastId, "", "");
       // Kept without the names, because what is kept goes to Claude with the next question.
       return { messages: [], answer: family.text, choices: family.choices, language: lang };
     }
@@ -511,7 +517,7 @@ async function sendProfile(phone: string, question: string, firstId: number, las
     const tap = only && canTap(phone);
     const sent = await sendText(phone, tap ? profile.short : only ? profile.numbered : profile.text);
     if (sent.error) throw new Error(sent.error);
-    remember(0, nameOf(member));
+    remember(0, nameOf(member), diaryOf(member));
     if (!only) return null;
     if (tap) {
       const { error } = await sendMessage(phone, profile.next, lang);
