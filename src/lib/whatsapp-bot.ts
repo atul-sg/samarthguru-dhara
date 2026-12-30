@@ -449,8 +449,7 @@ async function sendProfile(phone: string, question: string, firstId: number, las
     const members = await membersByPhone(phone);
     if (!members.length) return null;
     const only = asked || Boolean(chosen) || isGreeting(question);
-    // Written in Hindi and English only: Hindi for the languages in its letters.
-    const lang = LANGUAGES[chosenLanguage(phone) ?? languageOf(question)].script === "Devanagari" ? "hi" : "en";
+    const lang = chosenLanguage(phone) ?? languageOf(question);
     const remember = (choice: number) => db().prepare("INSERT INTO welcome (phone, at, choice) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET at = excluded.at, choice = excluded.choice").run(phone, Date.now(), choice);
     const member = members.length === 1 ? members[0] : members[chosen - 1];
     if (!member) {

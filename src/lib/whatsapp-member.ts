@@ -9,6 +9,7 @@
 import "server-only";
 import content from "@/i18n/hi/content.json";
 import ui from "@/i18n/hi/ui.json";
+import welcome from "@/i18n/whatsapp-welcome.json";
 import { makeTranslate } from "@/i18n/translate";
 import { getUpcoming, type Program } from "@/lib/cal";
 import { PATH_LEVELS } from "@/lib/content";
@@ -16,9 +17,9 @@ import { dateRange } from "@/lib/format";
 import { crm } from "@/lib/guides";
 import { STAGES } from "@/lib/sadhna";
 import { MEMBER_LOGIN_URL } from "@/lib/site";
+import { LANGUAGES, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { numberList, type Choice } from "@/lib/whatsapp-send";
 
-type Lang = "en" | "hi";
 type CrmProgram = { type?: string; title: string; level: string };
 type CrmMember = {
   id: number; diaryNo: string; name: string; sanyasName: string; phone: string; country: string; status: string;
@@ -35,8 +36,20 @@ type Tappable = { text: string; plain: string; choices: Choice[] };
  * for the questions that follow.
  */
 export type Profile = { photo: { url: string; caption: string } | null; text: string; short: string; next: Tappable; context: string };
-/** The first words of `next`, by which it is known if it comes back to us. */
-export const NEXT_HEADINGS = ["👇 Tap a program", "👇 कार्यक्रम चुनें"];
+
+/* ---- Its texts ---- */
+
+type Text = keyof (typeof welcome)["en"];
+/**
+ * The welcome's own words in the languages of the bot (src/i18n/whatsapp-welcome.json). Those of English and Hindi were
+ * written by hand; the others are machine translations from English (Google; Sarvam for Kashmiri, Bodo and Santali) that no
+ * speaker has checked yet.
+ */
+const say = (lang: BotLanguage) => (key: Text, values: Record<string, string | number> = {}) =>
+  welcome[lang][key].replace(/\{(\w+)\}/g, (all, name: string) => String(values[name] ?? all));
+const usesDevanagari = (lang: BotLanguage) => LANGUAGES[lang].script === "Devanagari";
+/** What `next` starts with, by which it is known if it comes back to us. */
+export const NEXT_HEADINGS = Object.values(welcome).map((w) => `👇 ${w.tap}`);
 
 export function profilesFor(phone: string): boolean {
   const set = (process.env.WHATSAPP_PROFILE || "").trim().toLowerCase();
@@ -47,7 +60,7 @@ export function profilesFor(phone: string): boolean {
 /* ---- What was written ---- */
 
 const bare = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
-const GREETING = /^(?:(?:hi+|hello+|hey+|helo|namaste|namaskar|namaskaram|pranam|jai (?:guru ?dev|osho|gurudev)|good (?:morning|afternoon|evening)|start|नमस्ते|नमस्कार|प्रणाम|हेलो|हैलो|हाय|जय गुरुदेव|जय ओशो)(?: |$))+(?:ji|जी|sir|samarthguru|समर्थगुरु)?$/u;
+const GREETING = /^(?:(?:hi+|hello+|hey+|helo|namaste|namaskar|namaskaram|pranam|jai (?:guru ?dev|osho|gurudev)|good (?:morning|afternoon|evening)|start|नमस्ते|नमस्कार|प्रणाम|हेलो|हैलो|हाय|जय गुरुदेव|जय ओशो|নমস্কার|নমস্তে|నమస్తే|నమస్కారం|வணக்கம்|નમસ્તે|નમસ્કાર|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ|നമസ്കാരം|നമസ്തേ|ਨਮਸਤੇ|ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ|ନମସ୍କାର|नमस्कारम्|سلام|السلام علیکم|نمستے|こんにちは)(?: |$))+(?:ji|जी|sir|samarthguru|समर्थगुरु)?$/u;
 const ASKS_PROFILE = /^(?:(?:show|send|see|open|what is|मेरी|मेरा|meri|mera) )*(?:my |me )*(?:profile|journey|sadhna path|sadhana path|progress|प्रोफ़ाइल|प्रोफाइल|साधना पथ|साधना यात्रा|प्रगति)(?: (?:please|dikhao|dikhaye|bhejo|दिखाओ|दिखाएँ|दिखाएं|भेजो|भेजें))?$/u;
 
 export const isGreeting = (text: string) => GREETING.test(bare(text));
@@ -110,7 +123,8 @@ const SAME_AS: Record<string, string> = {
 const programKey = (title: string) =>
   title.toLowerCase().replace(/\((e|eng|english|hindi|h|t)\)|[-\s](e|eng)\s*$/g, " ").split(/[^a-z0-9]+/).filter(Boolean).map((w) => SAME_AS[w] ?? w).join("");
 
-const MILESTONES: Record<number, string> = { 9: "First Enlightenment", 12: "Second Enlightenment", 13: "Third Enlightenment", 14: "Fourth Enlightenment", 26: "Fifth Enlightenment" };
+/** The levels that lead to an Enlightenment. */
+const MILESTONES = [9, 12, 13, 14, 26];
 const TOP = PATH_LEVELS.length;
 const hindi = makeTranslate(ui, content);
 const titleCase = (t: string) => (/[a-z]/.test(t) ? t : t.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase()));
@@ -129,57 +143,59 @@ const starts = (d: Dated) => [d.online?.start_date, d.ashram?.start_date].filter
 /* ---- Writing it ---- */
 
 /** The member's welcome. Throws when the CRM can't be read. */
-export async function profileOf(m: CrmMember, lang: Lang): Promise<Profile> {
+export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profile> {
   const [reply, { programs, today }] = await Promise.all([crm(`/api/v1/programs/next?id=${m.id}`, { timeout: 10_000 }), getUpcoming(365)]);
   if (!reply.ok) throw new Error(`the CRM answered ${reply.status}`);
   const next = reply.json as unknown as CrmNext;
-  const t = lang === "hi" ? hindi : (x: string) => x;
-  const L = (en: string, hi: string) => (lang === "hi" ? hi : en);
+  const w = say(lang);
+  // Names of programs and places, and dates: in Hindi for the languages in its letters, as the calendar has them for the others.
+  const t = usesDevanagari(lang) ? hindi : (x: string) => x;
   const levelName = (n: number) => t(PATH_LEVELS[n - 1].name);
+  const levelAt = (n: number) => `${w("levelOf", { n, top: TOP })} · ${levelName(n)}`;
 
   const current = Math.min(next.highestLevel?.level ?? 0, TOP);
   const notDone = new Set(m.programsNotDone.map((p) => Number(p.level)));
   const missed = PATH_LEVELS.filter((l) => l.n < current && notDone.has(l.n)).map((l) => l.n);
-  const milestone = Object.keys(MILESTONES).map(Number).find((n) => n > current);
+  const milestone = MILESTONES.find((n) => n > current);
   const name = nameOf(m);
 
   const journey: string[] = [];
   if (current) {
-    const stage = STAGES.find((s) => current >= s.from && current <= s.to)!;
+    const stage = STAGES.findIndex((s) => current >= s.from && current <= s.to) + 1;
     const filled = Math.max(1, Math.round((current / TOP) * 10));
     journey.push(
       `${"🟠".repeat(filled)}${"⚪".repeat(10 - filled)}`,
-      L(`You are at *level ${current} of ${TOP}: ${levelName(current)}*.`, `आप ${TOP} में से *स्तर ${current}: ${levelName(current)}* पर हैं।`),
-      `_${t(stage.name)}_: ${t(stage.grow)}`,
+      `📍 ${w("here")}: *${levelAt(current)}*`,
+      `_${w(`stage${stage}` as Text)}_: ${w(`grow${stage}` as Text)}`,
     );
   } else {
-    journey.push(L(`Your path of ${TOP} levels starts with *level 1: ${levelName(1)}*.`, `${TOP} स्तरों का आपका पथ *स्तर 1: ${levelName(1)}* से शुरू होता है।`));
+    journey.push(`📍 ${w("start")}: *${levelAt(1)}*`);
   }
-  if (m.completedCount) journey.push(L(`✅ Programs done: ${m.completedCount}`, `✅ पूरे किए कार्यक्रम: ${m.completedCount}`));
+  if (m.completedCount) journey.push(`✅ ${w("done")}: ${m.completedCount}`);
   if (m.lastProgram?.title) {
     const when = m.lastProgram.endDate ? ` (${t(dateRange(m.lastProgram.endDate))})` : "";
-    journey.push(`🕉️ ${L("Your last program", "आपका पिछला कार्यक्रम")}: ${t(titleCase(m.lastProgram.title))}${when}`);
+    journey.push(`🕉️ ${w("last")}: ${t(titleCase(m.lastProgram.title))}${when}`);
   }
-  if (missed.length) journey.push(`◻️ ${L("Earlier levels not on your record", "पहले के स्तर जो आपके रिकॉर्ड में नहीं हैं")}: ${missed.map((n) => `${n} ${levelName(n)}`).join(", ")}`);
-  if (milestone) journey.push(`⭐ ${L("Next milestone", "अगला पड़ाव")}: ${t(MILESTONES[milestone])}, ${L(`at level ${milestone}, ${levelName(milestone)}`, `स्तर ${milestone}, ${levelName(milestone)} पर`)}`);
+  if (missed.length) journey.push(`◻️ ${w("missed")}: ${missed.map((n) => `${n} ${levelName(n)}`).join(", ")}`);
+  if (milestone) journey.push(`⭐ ${w("milestone")}: ${w(`milestone${milestone}` as Text)} (${levelAt(milestone)})`);
 
-  const place = (p: Program) => (p.mode === "Online" ? L("Online", "ऑनलाइन") : t(p.venue));
-  const row = (p: Program | undefined) => (p ? [`   • ${place(p)}: ${t(dateRange(p.start_date, p.end_date))}${p.booking_url ? `\n     ${L("Book", "बुक करें")}: ${p.booking_url}` : ""}`] : []);
+  const row = (p: Program | undefined) =>
+    p ? [`   • ${p.mode === "Online" ? w("online") : t(p.venue)}: ${t(dateRange(p.start_date, p.end_date))}${p.booking_url ? `\n     ${TEXTS[lang].book}: ${p.booking_url}` : ""}`] : [];
   const choices: Choice[] = [];
-  /** A row to tap: the program, its first dates, and the question that a tap asks. */
+  /** A row to tap: the program, its first dates, and the question that a tap asks (of Claude, which answers in the person's language). */
   const offer = (title: string, d: Dated) => {
-    const dates = [d.online, d.ashram].flatMap((p) => (p ? [`${p.mode === "Online" ? L("Online", "ऑनलाइन") : L("Residential", "आवासीय")} ${t(dateRange(p.start_date, p.end_date)).replace(/ \d{4}$/, "")}`] : []));
-    choices.push({ id: L(`Tell me the dates, rooms and booking for ${title}`, `${t(title)} की तिथियाँ, कमरे और बुकिंग बताएँ`), title: t(title), description: dates.join(" · ") });
+    const dates = [d.online, d.ashram].flatMap((p) => (p ? [`${w(p.mode === "Online" ? "online" : "residential")} ${t(dateRange(p.start_date, p.end_date)).replace(/ \d{4}$/, "")}`] : []));
+    choices.push({ id: lang === "hi" ? `${t(title)} की तिथियाँ, कमरे और बुकिंग बताएँ` : `Tell me the dates, rooms and booking for ${title}`, title: t(title), description: dates.join(" · ") });
   };
   const item = (label: string, title: string, d: Dated | null, note = "") =>
-    [`${label}: *${t(title)}*${note}`, ...(d ? [...row(d.online), ...row(d.ashram)] : [`   • ${L("Dates will be announced", "तिथियाँ बाद में घोषित होंगी")}`])].join("\n");
+    [`${label}: *${t(title)}*${note}`, ...(d ? [...row(d.online), ...row(d.ashram)] : [`   • ${w("noDates")}`])].join("\n");
 
   // The same three as in the app: the next level, the program needed soonest for a higher level, one more that suits anyone.
   const steps: string[] = [];
   if (next.nextLevel && next.nextProgram) {
     const d = dated(next.nextProgram.title, programs, today);
     if (d) offer(d.title, d);
-    steps.push(item(`⬆️ ${L(`Your next level (${next.nextLevel})`, `आपका अगला स्तर (${next.nextLevel})`)}`, next.nextLevel <= TOP ? PATH_LEVELS[next.nextLevel - 1].name : titleCase(next.nextProgram.title), d));
+    steps.push(item(`⬆️ ${w("nextLevel")} (${next.nextLevel})`, next.nextLevel <= TOP ? PATH_LEVELS[next.nextLevel - 1].name : titleCase(next.nextProgram.title), d));
   }
   const zero = next.levelZeroNotDone.flatMap((p) => {
     const d = dated(p.title, programs, today);
@@ -191,56 +207,53 @@ export async function profileOf(m: CrmMember, lang: Lang): Promise<Profile> {
     const n = needed.p.mandatoryBefore!.level;
     const higher = n >= 1 && n <= TOP ? levelName(n) : t(titleCase(needed.p.mandatoryBefore!.title));
     offer(needed.d.title, needed.d);
-    steps.push(item(`★ ${L("Needed for a higher level", "ऊँचे स्तर के लिए ज़रूरी")}`, needed.d.title, needed.d, L(` (before level ${n}, ${higher})`, ` (स्तर ${n}, ${higher} से पहले)`)));
+    steps.push(item(`★ ${w("needed")}`, needed.d.title, needed.d, ` (${w("before", { level: higher })})`));
   }
   const plainKey = (title: string) => programKey(title).replace(/^spl/, ""); // "Spl Mangal Pragya" is no second suggestion
   const other = zero.filter((x) => !needed || plainKey(x.p.title) !== plainKey(needed.p.title)).sort((a, b) => starts(a.d).localeCompare(starts(b.d)))[0];
   if (other) {
     offer(other.d.title, other.d);
-    steps.push(item(`✨ ${L("A program for you", "आपके लिए एक कार्यक्रम")}`, other.d.title, other.d));
+    steps.push(item(`✨ ${w("other")}`, other.d.title, other.d));
   }
   choices.push({
-    id: L("Tell me about a one-to-one hour with a Spiritual Guide", "आध्यात्मिक मार्गदर्शक के साथ व्यक्तिगत परामर्श के बारे में बताएँ"),
-    title: L("Spiritual Guide", "आध्यात्मिक मार्गदर्शक"),
-    description: L("An hour alone with a senior Acharya on Zoom", "वरिष्ठ आचार्य के साथ Zoom पर एक घंटा"),
+    id: lang === "hi" ? "आध्यात्मिक मार्गदर्शक के साथ व्यक्तिगत परामर्श के बारे में बताएँ" : "Tell me about a one-to-one hour with a Spiritual Guide",
+    title: w("guide"),
+    description: w("guideText"),
   });
 
   const context = [
-    `*${L("Your sadhna path", "आपका साधना पथ")}*\n${journey.join("\n")}`,
-    ...(steps.length ? [`*${L("What to do next", "आगे क्या करें")}*\n${steps.join("\n\n")}\n\n_${L("Please ignore this if you have already booked.", "यदि आप पहले ही बुक कर चुके हैं तो इसे छोड़ दें।")}_`] : []),
+    `*${w("path")}*\n${journey.join("\n")}`,
+    ...(steps.length ? [`*${w("next")}*\n${steps.join("\n\n")}\n\n_${w("ignore")}_`] : []),
   ].join("\n\n");
   const text = [
-    L(`🙏 *Welcome, ${name} ji!*\nIt is a joy to have you with us at Samarthguru Dhara.`, `🙏 *${name} जी, आपका स्वागत है!*\nसमर्थगुरु धारा में आपका साथ हमारे लिए आनंद की बात है।`),
+    `🙏 *${w("welcome", { name })}*\n${w("joy")}`,
     context,
-    L(
-      `Your whole path and your bookings are in the members' app: ${MEMBER_LOGIN_URL}\nYou can also ask me anything here about meditation or the programs. Write *my profile* to see this again.`,
-      `आपका पूरा पथ और बुकिंग सदस्यों के ऐप में हैं: ${MEMBER_LOGIN_URL}\nध्यान या कार्यक्रमों के बारे में यहाँ मुझसे कुछ भी पूछ सकते हैं। इसे फिर देखने के लिए *मेरी प्रोफ़ाइल* लिखें।`,
-    ),
+    `${w("app")}: ${MEMBER_LOGIN_URL}\n${w("ask")} ${w("again", { words: `*${myProfile(lang)}*` })}`,
   ].join("\n\n");
-  const caption = current ? `${name}\n${L(`Level ${current} of ${TOP}`, `${TOP} में से स्तर ${current}`)} · ${levelName(current)}` : name;
-  const heading = `${L(NEXT_HEADINGS[0], NEXT_HEADINGS[1])}${L(" to see its dates, rooms and booking.", ", उसकी तिथियाँ, कमरे और बुकिंग देखने के लिए।")}`;
   return {
-    photo: m.photoUrl?.startsWith("https://") ? { url: m.photoUrl, caption } : null,
+    photo: m.photoUrl?.startsWith("https://") ? { url: m.photoUrl, caption: current ? `${name}\n${levelAt(current)}` : name } : null,
     text,
     short: text.replace(/\n {5}\S[^\n]*: https:\/\/\S+/g, ""),
-    next: { text: heading, plain: `${L("Write the name of a program to see its dates, rooms and booking:", "तिथियाँ, कमरे और बुकिंग देखने के लिए कार्यक्रम का नाम लिखें:")}\n${choices.map((c) => `• ${c.title}${c.description ? ` (${c.description})` : ""}`).join("\n")}`, choices },
+    next: {
+      text: `👇 ${w("tap")}`,
+      plain: `👇 ${w("write")}:\n${choices.map((c) => `• ${c.title}${c.description ? ` (${c.description})` : ""}`).join("\n")}`,
+      choices,
+    },
     context,
   };
 }
 
+/** The words that bring the profile again (asksProfile). */
+const myProfile = (lang: BotLanguage) => (usesDevanagari(lang) ? "मेरी प्रोफ़ाइल" : "my profile");
+
 /** For a number that several members share: whose profile is it to be? */
-export function familyMessage(members: CrmMember[], lang: Lang): Tappable {
+export function familyMessage(members: CrmMember[], lang: BotLanguage): Tappable {
+  const w = say(lang);
   const names = members.map((m, i) => `${i + 1}. ${nameOf(m)}`);
-  const choices = names.map((title, i) => ({ id: lang === "hi" ? `मेरी प्रोफ़ाइल ${i + 1}` : `my profile ${i + 1}`, title }));
-  return lang === "hi"
-    ? {
-        text: "🙏 *समर्थगुरु धारा में आपका स्वागत है!*\n\nयह नंबर एक से अधिक सदस्यों का है। अपनी प्रोफ़ाइल और साधना पथ देखने के लिए अपना नाम चुनें।",
-        plain: `🙏 *समर्थगुरु धारा में आपका स्वागत है!*\n\nयह नंबर एक से अधिक सदस्यों का है:\n${names.join("\n")}\n\nअपनी प्रोफ़ाइल और साधना पथ देखने के लिए अपना क्रमांक भेजें, जैसे 1।`,
-        choices,
-      }
-    : {
-        text: "🙏 *Welcome to Samarthguru Dhara!*\n\nThis number belongs to more than one member. Tap your name to see your profile and your sadhna path.",
-        plain: `🙏 *Welcome to Samarthguru Dhara!*\n\nThis number belongs to more than one member:\n${names.join("\n")}\n\nSend your number in the list, such as 1, to see your profile and your sadhna path.`,
-        choices,
-      };
+  const start = `🙏 *${w("dhara")}*\n\n${w("family")}`;
+  return {
+    text: `${start} ${w("familyTap")}`,
+    plain: `${start}\n${names.join("\n")}\n\n${w("familySend")}`,
+    choices: names.map((title, i) => ({ id: `${myProfile(lang)} ${i + 1}`, title })),
+  };
 }
