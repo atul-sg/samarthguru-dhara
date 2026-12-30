@@ -4,7 +4,7 @@
  * Ozonetel posts the messages to src/app/api/whatsapp/route.ts and sends the answers.
  *
  * Settings (server, read at runtime): WHATSAPP_BOT ("on" to answer), WHATSAPP_BOT_NUMBERS (while trying it out: only these
- * numbers are answered), WHATSAPP_CALLBACK_TOKEN, OZONETEL_API_KEY, OZONETEL_WA_NUMBER, OZONETEL_WA_URL.
+ * numbers are answered), WHATSAPP_CALLBACK_TOKEN, and those of src/lib/whatsapp-send.ts, which sends the messages.
  */
 import "server-only";
 import { createHash } from "node:crypto";
@@ -13,13 +13,11 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
+import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
 import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage } from "@/lib/assistant";
 
-const businessNumber = () => (process.env.OZONETEL_WA_NUMBER || "").replace(/\D/g, "");
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
-/** A ten-digit number is an Indian one. */
-const onlyNumbers = () =>
-  (process.env.WHATSAPP_BOT_NUMBERS || "").split(",").map((n) => n.replace(/\D/g, "")).filter(Boolean).map((n) => (n.length === 10 ? `91${n}` : n));
+const onlyNumbers = () => numberList(process.env.WHATSAPP_BOT_NUMBERS);
 
 const s = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "").trim();
 type Json = Record<string, unknown>;
@@ -27,8 +25,8 @@ const isObject = (v: unknown): v is Json => Boolean(v) && typeof v === "object" 
 
 /* ---- Reading what Ozonetel posts ---- */
 
-/** kind "other": a voice message, picture and so on, which cannot be answered. */
-export interface Incoming { id: string; phone: string; kind: "text" | "other"; body: string; at: number }
+/** kind "other": a voice message, picture and so on, which cannot be answered. tap: the id of the button or list row that was tapped, if it came along; body is then its title. */
+export interface Incoming { id: string; phone: string; kind: "text" | "other"; body: string; at: number; tap?: string }
 
 const STATUSES = ["sent", "delivered", "read", "failed"];
 /** Nothing to answer: a 👍, a sticker, a filled-in form, the answer to a call request, WhatsApp's own notices. */
@@ -38,10 +36,31 @@ const first = (o: Json, keys: string[]) => keys.map((k) => s(o[k])).find(Boolean
 const MEDIA = ["image", "audio", "voice", "ptt", "video", "document", "file", "location", "contact", "contacts", "media"];
 /** Events of the same form that are not a message someone wrote to us. Our own answers are also known by their words (takeIncoming). */
 const NOT_FROM_THEM = /outgoing|outbound|agent|status|deliver/i;
-/** With the country code: a number written without it is taken for an Indian one. */
-const fullNumber = (n: string) => n.replace(/\D/g, "").replace(/^0?([6-9]\d{9})$/, "91$1");
 /** A field that says what a callback is, for the log; "?" if it looks like anything but a plain word. */
 const word = (v: unknown) => (/^[\w.-]{0,30}$/.test(s(v)) ? s(v) || "-" : "?");
+
+/**
+ * The button or list row that was tapped. How Ozonetel posts one is not known yet, so it is looked for by the names WhatsApp
+ * uses (button_reply, list_reply with id and title; button with payload and text), at any depth, also in JSON inside a text.
+ */
+function tapped(v: unknown, depth = 0): { id: string; title: string } | null {
+  if (typeof v === "string" && /^\s*\{/.test(v)) {
+    try {
+      return tapped(JSON.parse(v), depth + 1);
+    } catch {
+      return null;
+    }
+  }
+  if (!isObject(v) || depth > 5) return null;
+  const id = first(v, ["id", "payload", "postbackText"]);
+  const title = first(v, ["title", "text"]);
+  if (id && title) return { id, title };
+  for (const k of ["button_reply", "list_reply", "interactive", "button", "reply", "body", "data", "message"]) {
+    const found = tapped(v[k], depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
 
 /**
  * How Ozonetel really posts a message (seen 2026-12-30): { event, campaign_number, caller: { phone_number }, data: { type,
@@ -54,16 +73,17 @@ function readOzonetel(m: Json, ours: string): Incoming | null {
   const stamp = s(content.timestamp);
   const about = `event ${word(m.event)}, type ${word(data.type)}/${word(content.type)}, time ${stamp.slice(0, 40).replace(/\d/g, "9").replace(/[^9\s:.,TZ+/-]/g, "x")}`;
   const phone = fullNumber(s(caller.phone_number)) || fullNumber(s(caller.id));
-  const text = s(content.body) || s(content.Body);
+  const tap = type === "text" ? null : tapped(content);
+  const text = tap?.title || s(content.body) || s(content.Body) || (type === "text" ? "" : first(content, ["title", "text", "id"]) || s(data.body));
   const kind = MEDIA.includes(type) || MEDIA.includes(s(data.type).toLowerCase()) ? "other" : "text";
   const skip = [m.event, data.type, content.type].some((v) => NOT_FROM_THEM.test(s(v))) || UNANSWERED.includes(type) || phone === ours;
   const readable = /^\d{8,15}$/.test(phone) && (kind === "other" || Boolean(text));
-  console.log(`whatsapp: from Ozonetel: ${about}${skip ? ", nothing to answer" : readable ? "" : ", no number or text"}`);
+  console.log(`whatsapp: from Ozonetel: ${about}${skip ? ", nothing to answer" : readable ? "" : ", no number or text"}${type === "text" && readable ? "" : `, fields ${shape(data)}`}`);
   if (skip || !readable) return null;
   const seconds = Number(stamp);
   const at = seconds > 1e12 ? seconds : seconds > 1.5e9 ? seconds * 1000 : Date.now();
   const id = s(content.msgId) || createHash("sha256").update(`${phone}|${Math.floor(at / 60_000)}|${text}`).digest("hex");
-  return { id: id.slice(0, 200), phone, kind, body: kind === "text" ? text.slice(0, 1500) : "", at };
+  return { id: id.slice(0, 200), phone, kind, body: kind === "text" ? text.slice(0, 1500) : "", at, ...(tap ? { tap: tap.id } : {}) };
 }
 
 /** null: read, but nothing to answer. undefined: not a message we can read. */
@@ -86,7 +106,7 @@ function readMessage(m: Json, ours: string): Incoming | null | undefined {
   // Without an id, the same words from the same number in the same minute are one message.
   const id = first(m, ["id", "message_id", "messageId", "wamid", "MetaMessageId"]) || first(inner, ["id"])
     || createHash("sha256").update(`${phone}|${Math.floor(at / 60_000)}|${body}`).digest("hex");
-  return { id: id.slice(0, 200), phone, kind: isText ? "text" : "other", body: body.slice(0, 1500), at };
+  return { id: id.slice(0, 200), phone, kind: isText ? "text" : "other", body: body.slice(0, 1500), at, ...(s(reply?.id) ? { tap: s(reply?.id) } : {}) };
 }
 
 /**
@@ -128,8 +148,9 @@ export function shape(v: unknown, depth = 0): string {
 
 /* ---- Writing for WhatsApp ---- */
 
-const TEXTS: Record<AnswerLanguage, { watch: string; more: string; note: string; onlyText: string; sorry: string; slow: string }> = {
+const TEXTS: Record<AnswerLanguage, { watch: string; more: string; note: string; onlyText: string; sorry: string; slow: string; options: string; book: string }> = {
   en: {
+    options: "See options", book: "Book and pay",
     watch: "Watch", more: "You can also ask",
     note: "You are chatting with Ask Samarthguru. AI writes these answers from Samarthguru's discourses and can make mistakes. To talk to the ashram team, call +91 96714 00196.",
     onlyText: "I can only read text messages. Please type your question.",
@@ -137,6 +158,7 @@ const TEXTS: Record<AnswerLanguage, { watch: string; more: string; note: string;
     slow: "You have asked many questions in a short time. Please write again after an hour, or call the ashram team on +91 96714 00196.",
   },
   hi: {
+    options: "विकल्प देखें", book: "बुक करें",
     watch: "वीडियो देखें", more: "आप यह भी पूछ सकते हैं",
     note: "आप Ask Samarthguru से बात कर रहे हैं। ये उत्तर AI समर्थगुरु के प्रवचनों से लिखता है और इनमें गलतियाँ हो सकती हैं। आश्रम की टीम से बात करने के लिए +91 96714 00196 पर कॉल करें।",
     onlyText: "मैं केवल लिखे हुए संदेश पढ़ सकता हूँ। कृपया अपना प्रश्न लिखकर भेजें।",
@@ -144,16 +166,19 @@ const TEXTS: Record<AnswerLanguage, { watch: string; more: string; note: string;
     slow: "आपने थोड़े समय में बहुत से प्रश्न पूछे हैं। कृपया एक घंटे बाद फिर लिखें, या आश्रम की टीम को +91 96714 00196 पर कॉल करें।",
   },
   ta: {
+    options: "தேர்வுகள்", book: "பதிவு செய்ய",
     watch: "வீடியோ பாருங்கள்", more: "இதையும் கேட்கலாம்",
     note: "நீங்கள் Ask Samarthguru உடன் பேசுகிறீர்கள். இந்தப் பதில்களை AI எழுதுகிறது; தவறுகள் இருக்கலாம். ஆசிரமக் குழு: +91 96714 00196.",
     onlyText: "", sorry: "", slow: "",
   },
   te: {
+    options: "ఎంపికలు", book: "బుక్ చేయండి",
     watch: "వీడియో చూడండి", more: "ఇవి కూడా అడగవచ్చు",
     note: "మీరు Ask Samarthguru తో మాట్లాడుతున్నారు. ఈ సమాధానాలను AI రాస్తుంది; తప్పులు ఉండవచ్చు. ఆశ్రమ బృందం: +91 96714 00196.",
     onlyText: "", sorry: "", slow: "",
   },
   ja: {
+    options: "選択肢を見る", book: "予約する",
     watch: "動画を見る", more: "こちらも質問できます",
     note: "Ask Samarthguru がお答えしています。回答はAIが作成しており、誤りを含む場合があります。アシュラム: +91 96714 00196",
     onlyText: "", sorry: "", slow: "",
@@ -170,8 +195,24 @@ function notice(which: "onlyText" | "sorry" | "slow", said: string): string {
 const MAX_VIDEOS = 3;
 const MAX_ANSWER = 2800; // WhatsApp takes 4,096 characters in all
 
-/** What writeAnswer sent, as a WhatsApp message. `answer` is its text alone, kept for the next question. */
-export function forWhatsApp(raw: string, withNote: boolean): { message: string; answer: string } {
+/** What the person can tap: "short label | the message it sends" after the ### of an answer (src/lib/ask.ts). */
+function readChoices(raw: string): Choice[] {
+  const after = raw.split(SOURCES_MARK)[0].split(/^\s*###\s*$/m)[1] ?? "";
+  return after
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d{1,2}[.)])\s+/, "").split("|").map((x) => x.replace(/[*_`]/g, "").trim()))
+    .map(([title, ...rest]) => ({ title, message: rest.join(" ").trim() || title }))
+    .filter((c) => c.title && c.message.length <= 200)
+    .slice(0, 10)
+    .map(({ title, message }) => ({ id: message, title, ...(message === title ? {} : { description: message }) }));
+}
+
+/** One WhatsApp message. `plain` is the same as text, for people who don't get buttons. */
+type Message = { text: string; plain?: string; choices?: Choice[]; link?: string };
+const BOOKING_LINK = /https:\/\/\S+\/(?:residential-)?booking\?[\w=&;%-]*/g;
+
+/** What writeAnswer sent, as WhatsApp messages. `answer` is its text alone, kept for the next question. */
+export function forWhatsApp(raw: string, withNote: boolean, tap: boolean): { messages: Message[]; answer: string; choices: Choice[]; language: AnswerLanguage } {
   const reply = readReply(raw);
   const videos = reply.videos.slice(0, MAX_VIDEOS);
   let answer = reply.text
@@ -190,25 +231,39 @@ export function forWhatsApp(raw: string, withNote: boolean): { message: string; 
     const cut = answer.slice(0, MAX_ANSWER);
     answer = `${cut.slice(0, Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf(". "), cut.lastIndexOf("। "), MAX_ANSWER / 2) + 1).trim()} …`;
   }
-  const t = TEXTS[languageOf(answer)];
-  const parts = [answer];
-  if (videos.length) parts.push(`▶️ *${t.watch}*\n${videos.map((v, i) => `${i + 1}. ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}\n${videoUrl(v)}`).join("\n")}`);
-  if (reply.followUps.length) parts.push(`💬 *${t.more}*\n${reply.followUps.slice(0, 2).map((q) => `• ${q}`).join("\n")}`);
-  if (withNote) parts.push(`_${t.note}_`);
-  return { message: parts.join("\n\n"), answer };
+  const language = languageOf(answer);
+  const t = TEXTS[language];
+  const choices = readChoices(raw);
+  const watch = videos.length ? `▶️ *${t.watch}*\n${videos.map((v, i) => `${i + 1}. ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}\n${videoUrl(v)}`).join("\n")}` : "";
+  const more = choices.length ? `💬 *${t.more}*\n${choices.slice(0, 3).map((c) => `• ${c.id}`).join("\n")}` : "";
+  const note = withNote ? `_${t.note}_` : "";
+  const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+  const plain = join(answer, watch, more, note);
+  const done = (...messages: Message[]) => ({ messages, answer, choices, language });
+  if (!tap) return done({ text: plain });
+
+  const links = [...new Set(answer.match(BOOKING_LINK) ?? [])];
+  if (links.length === 1) {
+    const text = join(answer.replaceAll(links[0], "").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim() || t.book, watch, note);
+    return text.length <= MAX_BODY ? done({ text, link: links[0], plain: join(answer, watch, note) }) : done({ text }, { text: `👇 ${t.book}`, link: links[0], plain: links[0] });
+  }
+  const text = join(answer, watch, note);
+  if (!choices.length) return done({ text });
+  // A video shows its picture only under a plain text, so the choices then come in a message of their own.
+  return !videos.length && text.length <= MAX_BODY ? done({ text, choices, plain }) : done({ text }, { text: `💬 *${t.more}*`, choices, plain: more });
 }
 
 /* ---- Keeping and answering ---- */
 
-const HOUR_LIMIT = 20;
-const DAY_LIMIT = 60;
+const HOUR_LIMIT = 30; // choosing by tapping takes several short messages
+const DAY_LIMIT = 80;
 const MINUTE = 60_000;
 const TOO_OLD = 30 * MINUTE;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const AT_ONCE = 4;
 
-type AskRow = { id: number; phone: string; kind: string; question: string; answer: string; status: string; at: number };
+type AskRow = { id: number; phone: string; kind: string; question: string; answer: string; status: string; at: number; choices: string };
 const store = globalThis as unknown as {
   waDb?: DatabaseSync;
   /** Numbers being answered now; true when more came in meanwhile. */
@@ -234,6 +289,8 @@ function db(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS ask_phone ON ask (phone, at);
     CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);`);
+  // choices: what could be tapped under the answer, as JSON.
+  if (!opened.prepare("PRAGMA table_info(ask)").all().some((c) => c.name === "choices")) opened.exec("ALTER TABLE ask ADD COLUMN choices TEXT NOT NULL DEFAULT ''");
   store.waDb = opened;
   // Left half done when the server stopped: answered now if still fresh.
   opened.prepare("UPDATE ask SET status = CASE WHEN at > ? THEN 'NEW' ELSE 'EXPIRED' END WHERE status IN ('NEW', 'ANSWERING')").run(Date.now() - TOO_OLD);
@@ -257,13 +314,23 @@ export function takeIncoming(messages: Incoming[]): void {
     }
     // Our own answer coming back must never be answered, or the bot would talk to itself.
     const mine = m.kind === "text" && db().prepare("SELECT answer FROM ask WHERE phone = ? AND answer <> '' ORDER BY id DESC LIMIT 5").all(m.phone).some((r) => m.body.startsWith(String(r.answer).slice(0, 60)) && String(r.answer).length > 20);
-    if (mine || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow].some((x) => x && m.body.startsWith(x)))) {
+    if (mine || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow, `💬 *${t.more}*`, `👇 ${t.book}`].some((x) => x && m.body.startsWith(x)))) {
       console.log("whatsapp: our own answer came back, not answered");
       continue;
     }
-    const { changes } = db().prepare("INSERT OR IGNORE INTO ask (wamid, phone, kind, question, at) VALUES (?, ?, ?, ?, ?)").run(m.id, m.phone, m.kind, m.body, Date.now());
+    const { changes } = db().prepare("INSERT OR IGNORE INTO ask (wamid, phone, kind, question, at) VALUES (?, ?, ?, ?, ?)").run(m.id, m.phone, m.kind, meant(m), Date.now());
     if (changes) startAnswering(m.phone);
   }
+}
+
+/** The whole message behind a tapped choice, of which only the title or the id came back. Other messages stay as they are. */
+function meant(m: Incoming): string {
+  if (m.kind !== "text") return m.body;
+  const rows = db().prepare("SELECT choices FROM ask WHERE phone = ? AND choices <> '' ORDER BY id DESC LIMIT 5").all(m.phone);
+  const choices = rows.flatMap((r) => JSON.parse(String(r.choices)) as Choice[]);
+  // WhatsApp's list shows at most 24 characters of a title.
+  const found = choices.find((c) => c.id === m.tap) ?? choices.find((c) => c.title === m.body || (m.body.endsWith("…") && c.title.startsWith(m.body.slice(0, -1))));
+  return found?.id ?? m.body;
 }
 
 /** One number at a time gets one answer at a time, so a second message waits for the first answer. */
@@ -308,11 +375,19 @@ async function answerNew(phone: string): Promise<void> {
   const mark = (status: string) => ids.forEach((id) => db().prepare("UPDATE ask SET status = ?, answered_at = ? WHERE id = ?").run(status, Date.now(), id));
   mark("ANSWERING");
 
-  const finish = async (status: string, message: string, answer = "", problem = "") => {
-    const sent = message ? await sendText(phone, message) : null;
+  const finish = async (status: string, message: string | ReturnType<typeof forWhatsApp>, problem = "") => {
+    const { messages, answer, choices, language } = typeof message === "string" ? { messages: message ? [{ text: message }] : [], answer: "", choices: [], language: "en" as const } : message;
+    let sent: Sent | null = null;
+    for (const one of messages) {
+      const now = await sendMessage(phone, one, language);
+      // The first one holds the answer; the rest only make tapping possible.
+      if (!sent) sent = now;
+      else if (now.error) console.error(`whatsapp: Ozonetel did not take the choices: ${now.error}`);
+      if (sent.error) break;
+    }
     if (sent?.error) console.error(`whatsapp: Ozonetel did not take the answer: ${sent.error}`);
     mark(sent?.error ? "ERROR" : status);
-    db().prepare("UPDATE ask SET answer = ?, waid = ?, delivery = ?, error = ? WHERE id = ?").run(answer, sent?.id ?? "", sent?.id ? "QUEUED" : "", (problem || sent?.error || "").slice(0, 500), last);
+    db().prepare("UPDATE ask SET answer = ?, choices = ?, waid = ?, delivery = ?, error = ? WHERE id = ?").run(answer, choices.length ? JSON.stringify(choices) : "", sent?.id ?? "", sent?.id ? "QUEUED" : "", (problem || sent?.error || "").slice(0, 500), last);
   };
 
   try {
@@ -335,33 +410,19 @@ async function answerNew(phone: string): Promise<void> {
       raw = await checkBookingLinks(raw, languageOfAnswer(raw.split(SOURCES_MARK)[0].replace(/https?:\S+/g, "")) === "hi");
     } catch (e) {
       console.error("whatsapp: no answer:", e);
-      return await finish("NOTICE", notice("sorry", question), "", e instanceof Error ? e.message : String(e));
+      return await finish("NOTICE", notice("sorry", question), e instanceof Error ? e.message : String(e));
     }
-    const { message, answer } = forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"));
-    await finish("ANSWERED", message, answer);
+    await finish("ANSWERED", forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone)));
   } catch (e) {
     mark("ERROR");
     throw e;
   }
 }
 
-/** Sends a text, which WhatsApp delivers only within 24 hours of the person's last message. Never throws. */
-async function sendText(phone: string, body: string): Promise<{ id?: string; error?: string }> {
-  try {
-    const res = await fetch(process.env.OZONETEL_WA_URL || "https://in1-ccaaspro.ozonetel.com/whatsApp_API/v1/WhatsAppSendOzoneV2/reply", {
-      method: "POST",
-      headers: { apikey: process.env.OZONETEL_API_KEY || "", "Content-Type": "application/json" },
-      body: JSON.stringify({ kookoo_id: `OZNTLWA:${businessNumber()}`, recipient: { id: phone }, type: "text", message: { text: body } }),
-      signal: AbortSignal.timeout(30_000),
-      cache: "no-store",
-    });
-    const data = await res.json().catch(() => null);
-    const one = Array.isArray(data) ? data[0] : data;
-    if (res.ok && one?.status === "success" && one.id) return { id: String(one.id) };
-    return { error: `${one?.code ?? res.status} ${one?.message ?? "refused"}` };
-  } catch (e) {
-    return { error: `could not reach Ozonetel: ${e instanceof Error ? e.message : e}` };
-  }
+function sendMessage(phone: string, { text, plain = text, choices, link }: Message, language: AnswerLanguage): Promise<Sent> {
+  if (link) return sendLink(phone, { text, label: TEXTS[language].book, url: link, plain });
+  if (choices) return sendChoices(phone, { text, choices, button: TEXTS[language].options, plain });
+  return sendText(phone, text);
 }
 
 const RANK = ["QUEUED", "SENT", "DELIVERED", "READ"];
@@ -369,6 +430,7 @@ const RANK = ["QUEUED", "SENT", "DELIVERED", "READ"];
 export function applyStatus(body: Json): void {
   const waid = s(body.queue_id);
   const status = s(body.status).toUpperCase();
+  if (status === "FAILED") refused(waid);
   const row = waid && (process.env.WHATSAPP_BOT === "on" || store.waDb) ? db().prepare("SELECT id, delivery FROM ask WHERE waid = ?").get(waid) : undefined;
   if (!row) return;
   // Callbacks can come out of order: a later state is never replaced by an earlier one.
