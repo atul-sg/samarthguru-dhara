@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { useLocalize } from "@/i18n/client";
 import { playFrom } from "@/lib/assistant";
-import { addSubtitles } from "@/lib/video-subtitles";
+import { addSubtitles, type Subtitles, type SubtitleState } from "@/lib/video-subtitles";
 
 /**
  * The seekers' stories, and Zee News's film about Sahaj Yoga (with their permission: owner, 2026-12-26), that we keep in our own storage (Cloudflare R2, folder seeker_stories), so that they play without YouTube's ads.
@@ -44,11 +44,21 @@ export default function YouTube({
   const [play, setPlay] = useState(autoPlay);
   const [own, setOwn] = useState(copy || OWN_COPIES.has(id));
   const player = useRef<HTMLVideoElement>(null);
-  useEffect(() => (play && own && player.current ? addSubtitles(player.current, id) : undefined), [play, own, id]);
+  const [subtitles, setSubtitles] = useState<SubtitleState | null>(null);
+  const control = useRef<Subtitles | null>(null);
+  useEffect(() => {
+    if (!play || !own || !player.current) return;
+    const mine = (control.current = addSubtitles(player.current, id, setSubtitles));
+    return () => {
+      mine.stop();
+      control.current = null;
+      setSubtitles(null);
+    };
+  }, [play, own, id]);
   const from = playFrom(start);
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-  return L(
-    <div className={`relative overflow-hidden bg-ink ${className}`}>
+  const picture = (
+    <div className={`relative overflow-hidden bg-ink ${className} ${subtitles ? "!rounded-b-none" : ""}`}>
       {play && own ? (
         <video
           ref={player}
@@ -90,5 +100,45 @@ export default function YouTube({
         </button>
       )}
     </div>
+  );
+  // Always in the same box: a video that moves to another place in the page starts again.
+  return L(
+    <div className={subtitles ? "text-white" : "contents"}>
+      {picture}
+      {subtitles && (
+        <div className="rounded-b-lg bg-ink pb-3">
+          {/* On a phone: room for three lines, so the buttons do not move while the video plays. */}
+          {subtitles.line !== null && (
+            <p
+              data-no-localize
+              lang={subtitles.shown}
+              className="grid min-h-[calc(4.2em+1rem)] content-center whitespace-pre-line bg-black px-3.5 py-2 text-center text-[21px] font-semibold leading-[1.4] text-white [overflow-wrap:anywhere]"
+            >
+              {subtitles.line}
+            </p>
+          )}
+          <div role="group" aria-label="Subtitles" className="flex flex-wrap items-center gap-2 px-4 pt-3">
+            <span aria-hidden className="w-full text-sm font-semibold">
+              Subtitles
+            </span>
+            {[...subtitles.languages, { lang: "off", name: "Off" }].map(({ lang, name }) => (
+              <button
+                key={lang}
+                type="button"
+                lang={lang === "off" ? undefined : lang}
+                data-no-localize={lang === "off" ? undefined : true}
+                aria-pressed={lang === subtitles.shown}
+                onClick={() => control.current?.pick(lang)}
+                className={`min-h-11 min-w-[60px] cursor-pointer rounded-full border-[1.5px] px-4 py-1.5 font-semibold transition ${
+                  lang === subtitles.shown ? "border-sun bg-sun text-ink" : "border-white/55 text-white hover:border-white"
+                }`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>,
   );
 }
