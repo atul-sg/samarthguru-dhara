@@ -5,6 +5,9 @@
  *
  * On a phone the browser draws subtitles about 10 px high, as it goes by the height of the video. There the page writes
  * them itself, large, below the picture (`line`), except in full screen, where only the browser can draw them.
+ *
+ * In the Ask Samarthguru chat (`chat`) the picture is as small on every screen, so the lines are always below it, and
+ * subtitles start in the chat's language (user, 2026-12-30): the chat picks it, and nothing picked there is remembered.
  */
 
 const NAMES: Record<string, string> = { hi: "हिन्दी", en: "English", ta: "தமிழ்", te: "తెలుగు", ja: "日本語" };
@@ -24,25 +27,31 @@ export interface SubtitleState {
   /** What is said now, for the page to write below the video; null where the browser draws the subtitles. */
   line: string | null;
 }
-export interface Subtitles { pick(lang: string): void; stop(): void }
+export interface Subtitles {
+  /** Before the video's languages are known: the language to start with. One the video does not have changes nothing. */
+  pick(lang: string): void;
+  stop(): void;
+}
 
 const chosen = () => { try { return localStorage.getItem(CHOICE); } catch { return null; } };
 const choose = (value: string) => { try { localStorage.setItem(CHOICE, value); } catch { /* not remembered in private mode */ } };
 
 /** Adds the video's subtitles once their languages are known; the video plays without waiting. `tell` hears of every change. */
-export function addSubtitles(video: HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }, id: string, tell: (state: SubtitleState) => void): Subtitles {
+export function addSubtitles(video: HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }, id: string, tell: (state: SubtitleState) => void, chat = false): Subtitles {
   let gone = false;
   let shown = "off";
   let languages: SubtitleState["languages"] = [];
   const phone = window.matchMedia(PHONE);
   let full = false;
-  const below = () => phone.matches && !full;
+  let first = chat ? null : chosen();
+  const small = () => chat || phone.matches;
+  const below = () => small() && !full;
   const current = () => [...video.textTracks].find((track) => track.language === shown);
 
   const report = () => {
     if (gone || !languages.length) return;
     // Empty but there in full screen: if the page moved then, the tap that opened it would land beside the video and close it.
-    const line = shown === "off" || !phone.matches
+    const line = shown === "off" || !small()
       ? null
       : full ? "" : [...(current()?.activeCues ?? [])].map((cue) => (cue as VTTCue).getCueAsHTML().textContent ?? "").join("\n");
     tell({ languages, shown, line });
@@ -62,10 +71,12 @@ export function addSubtitles(video: HTMLVideoElement & { webkitDisplayingFullscr
   let picked = false;
   const started = () => { browserUntil = performance.now() + START_MS; };
   const pick = (lang: string) => {
+    if (!languages.length) { first = lang; return; }
+    if (lang !== "off" && !languages.some((l) => l.lang === lang)) return;
     picked = true;
     if (browserUntil !== Infinity) browserUntil = performance.now() + PICK_MS;
     shown = lang;
-    choose(lang);
+    if (!chat) choose(lang);
     show();
   };
   const changed = () => {
@@ -91,8 +102,7 @@ export function addSubtitles(video: HTMLVideoElement & { webkitDisplayingFullscr
     const have = found?.languages ?? [];
     if (gone || !have.length) return;
     languages = have.map((lang) => ({ lang, name: NAMES[lang] ?? lang }));
-    const choice = chosen();
-    if (choice !== "off") shown = [choice, "en"].find((lang) => lang && have.includes(lang)) ?? "off";
+    if (first !== "off") shown = [first, "en"].find((lang) => lang && have.includes(lang)) ?? "off";
     for (const { lang, name } of languages) {
       const track = document.createElement("track");
       track.kind = "subtitles";

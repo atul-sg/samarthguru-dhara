@@ -73,6 +73,13 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
 };
 export const LANGUAGE_CODES = Object.keys(ANSWER_LANGUAGES) as AnswerLanguage[];
 
+/** The language an answer is written in, by its letters: for the subtitles of its videos when no language is chosen. */
+export function languageOfAnswer(text: string): AnswerLanguage {
+  const letters: [AnswerLanguage, RegExp][] = [["en", /\p{Script=Latin}/gu], ["hi", /\p{Script=Devanagari}/gu], ["ta", /\p{Script=Tamil}/gu], ["te", /\p{Script=Telugu}/gu], ["ja", /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu]];
+  const counts = letters.map(([code, script]) => [text.match(script)?.length ?? 0, code] as const);
+  return counts.reduce((most, next) => (next[0] > most[0] ? next : most))[1];
+}
+
 export type Reply = { text: string; videos: VideoSource[]; followUps: string[] };
 
 /** Splits what the API sent so far; numbers the videos the answer refers to 1, 2, 3 in the order they come up. */
