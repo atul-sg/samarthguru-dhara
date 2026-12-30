@@ -78,11 +78,14 @@ const count = (text: string, letters: RegExp) => text.match(letters)?.length ?? 
 /** The language of a script that only one of our languages uses. Hindi and English are left to Claude. */
 const languageOf = (text: string) => (["ta", "te", "ja"] as const).find((code) => count(text, LETTERS[code]) > 0);
 
+/** The language of an answer: its name for Claude, Samarthguru's name in it if we have it, and its letters. */
+type Wanted = { name: string; guru?: string; letters: RegExp };
+
 /** With Hindi passages before it, Claude sometimes slides into Hindi. True if the start of an answer is mostly in other letters. */
-function wrongLanguage(answer: string, language: AnswerLanguage) {
+function wrongLanguage(answer: string, { letters }: Wanted) {
   const text = answer.replace(/\]\([^)]*\)?/g, "]");
   const all = count(text, /\p{L}|\p{M}/gu);
-  return all > 20 && count(text, LETTERS[language]) < all / 2;
+  return all > 20 && count(text, letters) < all / 2;
 }
 /** How much of an answer is checked before the visitor sees it, and how often it may be written again. */
 const CHECKED_CHARS = 160;
@@ -124,17 +127,19 @@ export function cleanTurns(value: unknown): Turn[] {
 /**
  * The answer as it is written: the text, with [n] after what a video supports, then a line "###" and follow-up questions,
  * then SOURCES_MARK and the videos as JSON (readReply in src/lib/assistant.ts reads it).
- * With `bookings`, Claude can also look up programs, rooms and booking links.
+ * `language` is one the site does not offer itself. With `bookings`, Claude can also look up programs, rooms and booking links.
  */
-export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings = false } = {}): Promise<ReadableStream<Uint8Array>> {
-  const chosen = Object.hasOwn(ANSWER_LANGUAGES, String(wanted)) ? (wanted as AnswerLanguage) : undefined;
-  const language = chosen ?? languageOf(messages[messages.length - 1].content);
+export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings = false, language: given }: { bookings?: boolean; language?: Wanted } = {}): Promise<ReadableStream<Uint8Array>> {
+  const code = Object.hasOwn(ANSWER_LANGUAGES, String(wanted)) ? (wanted as AnswerLanguage) : undefined;
+  const chosen = Boolean(given ?? code);
+  const written = code ?? languageOf(messages[messages.length - 1].content);
+  const language: Wanted | undefined = given ?? (written && { ...ANSWER_LANGUAGES[written], letters: LETTERS[written] });
   const inLanguage = language
-    ? `Write the whole answer and the follow-up questions in ${ANSWER_LANGUAGES[language].name}, although the passages are in Hindi or English. Write his name as ${ANSWER_LANGUAGES[language].guru}, and other names and terms in the same script.`
+    ? `Write the whole answer and the follow-up questions in ${language.name}, although the passages are in Hindi or English. Write his name as ${language.guru ?? "Samarthguru Siddharth Aulia in the letters of that language"}, and other names and terms in the same script.`
     : "Reply in the language and script of the visitor's last message.";
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: await systemPrompt(bookings), cache_control: { type: "ephemeral" } },
-    { type: "text", text: language ? `The visitor ${chosen ? "chose" : "writes in"} ${ANSWER_LANGUAGES[language].name}. ${inLanguage}` : inLanguage },
+    { type: "text", text: language ? `The visitor ${chosen ? "chose" : "writes in"} ${language.name}. ${inLanguage}` : inLanguage },
     ...(bookings ? [{ type: "text" as const, text: bookingInstructions() }] : []),
   ];
   const claude = (client ??= new Anthropic());
