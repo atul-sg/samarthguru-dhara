@@ -442,12 +442,12 @@ async function answerNew(phone: string): Promise<void> {
       return await finish("NOTICE", notice("sorry", question, chosen), e instanceof Error ? e.message : String(e));
     }
     const reply = forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone), chosen);
-    // By name when they greet us or come back after an hour, not in every answer. Added only now: Claude is not told the name.
-    if (isGreeting(question) || hour.every((r) => ids.includes(r.id))) {
-      const { name, diary } = await writer(phone, started);
-      const [first] = reply.messages;
+    // By name in every answer: people looked for it. Added only now: Claude is not told the name.
+    const { name, diary } = await writer(phone, started);
+    if (name) {
       const hello = byName(name, diary, reply.language);
-      if (name) reply.messages[0] = { ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) };
+      const [first] = reply.messages;
+      reply.messages[0] = { ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) };
     }
     await finish("ANSWERED", reply);
   } catch (e) {
