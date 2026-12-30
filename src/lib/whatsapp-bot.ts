@@ -15,7 +15,7 @@ import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn 
 import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendPicture, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
 import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl } from "@/lib/assistant";
-import { answerIn, BOT_LANGUAGES, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
+import { answerIn, BOT_LANGUAGES, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { asksProfile, choiceIn, familyMessage, isGreeting, membersByPhone, NEXT_HEADINGS, profileOf, profilesFor } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
@@ -158,31 +158,33 @@ function notice(which: "onlyText" | "sorry" | "slow", said: string, chosen?: Bot
 
 /* ---- Choosing the language ---- */
 
-/** Offered under every answer; tapping it or writing "language" brings the list of languages. */
-const LANGUAGE_CHOICE: Choice = { id: "Language", title: "🌐 भाषा / Language" };
+/** The choices for people who can't tap: they answer with the number (meant). Must be in the order in which they are kept. */
+const numbered = (choices: Choice[]) => choices.map((c, i) => `${i + 1}. ${c === LANGUAGE_CHOICE ? c.title : c.id}`).join("\n");
+
 /** WhatsApp shows ten rows, so the list comes in pages: nine languages and a row for the next page. */
 const PER_PAGE = 9;
 
 function languageMenu(page: number): Reply {
-  const codes = LISTED_LANGUAGES.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  if (!codes.length) return languageMenu(1);
-  const choices = codes.map((code): Choice => ({ id: LANGUAGES[code].label, title: LANGUAGES[code].label, description: LANGUAGES[code].english }));
-  if (LISTED_LANGUAGES.length > page * PER_PAGE) choices.push({ id: `Languages ${page + 1}`, title: "और भाषाएँ / More" });
+  const all = LISTED_LANGUAGES.map((code): Choice => ({ id: LANGUAGES[code].label, title: LANGUAGES[code].label, description: LANGUAGES[code].english }));
+  const choices = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  if (!choices.length) return languageMenu(1);
+  const more: Choice[] = all.length > page * PER_PAGE ? [{ id: `Languages ${page + 1}`, title: "और भाषाएँ / More" }] : [];
   const text = "🌐 अपनी भाषा चुनें / Choose your language";
-  const all = LISTED_LANGUAGES.map((code) => (code === "en" ? "• English" : `• ${LANGUAGES[code].label} (${LANGUAGES[code].english})`)).join("\n");
-  return { messages: [{ text, choices, plain: `${text}\n\n${all}\n\nभाषा का नाम लिखकर भेजें / Reply with its name` }], answer: "", choices, language: "hi" };
+  const list = all.map((c, i) => `${i + 1}. ${c.title}${c.title === c.description ? "" : ` (${c.description})`}`).join("\n");
+  // The text has all the languages at once, so its numbers count through all of them.
+  return { messages: [{ text, choices: [...choices, ...more], plain: `${text}\n\n${list}\n\n_भाषा का नंबर या नाम लिखकर भेजें / Reply with its number or name_` }], answer: "", choices: [...all, ...more], language: "hi" };
 }
 
 function languageConfirmed(language: BotLanguage): Reply {
   const text = `🌐 ${TEXTS[language].set}`;
   const choices = [...startQuestions(language).map((q): Choice => ({ id: q, title: q, ...(q.length > 24 ? { description: q } : {}) })), LANGUAGE_CHOICE];
-  return { messages: [{ text, choices, plain: `${text}\n\n${startQuestions(language).map((q) => `• ${q}`).join("\n")}` }], answer: "", choices, language };
+  return { messages: [{ text, choices, plain: `${text}\n\n${numbered(choices)}\n\n${numberHint(language)}` }], answer: "", choices, language };
 }
 
 const MAX_VIDEOS = 3;
 const MAX_ANSWER = 2800; // WhatsApp takes 4,096 characters in all
 
-/** What the person can tap: "short label | the message it sends" after the ### of an answer (src/lib/ask.ts). */
+/** What the person can choose: "short label | the message it sends" after the ### of an answer (src/lib/ask.ts). */
 function readChoices(raw: string): Choice[] {
   const after = raw.split(SOURCES_MARK)[0].split(/^\s*###\s*$/m)[1] ?? "";
   return after
@@ -223,11 +225,13 @@ export function forWhatsApp(raw: string, withNote: boolean, tap: boolean, chosen
   const language = chosen ?? languageOf(answer);
   const t = TEXTS[language];
   const next = readChoices(raw);
-  // Buttons are three at most: two questions and the language.
-  const choices = [...(next.length <= 3 ? next.slice(0, 2) : next.slice(0, 9)), LANGUAGE_CHOICE];
-  const watch = videos.length ? `▶️ *${t.watch}*\n${videos.map((v, i) => `${i + 1}. ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}\n${videoUrl(v)}`).join("\n")}` : "";
-  const more = next.length ? `💬 *${t.more}*\n${next.slice(0, 3).map((c) => `• ${c.id}`).join("\n")}` : "";
-  const note = withNote ? `_${t.note}_\n\n🌐 भाषा बदलने के लिए "भाषा" लिखें / To change the language, write "language"` : "";
+  // Buttons are three at most: two questions and the language. A list has ten rows.
+  const choices = next.length ? [...next.slice(0, tap && next.length <= 3 ? 2 : 9), LANGUAGE_CHOICE] : [];
+  // Only the choices are numbered, or a "2" could mean two things.
+  if (choices.length) answer = answer.replace(/^(\s*)\d{1,2}[.)]\s+/gm, "$1• ");
+  const watch = videos.length ? `▶️ *${t.watch}*\n${videos.map((v, i) => `[${i + 1}] ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}\n${videoUrl(v)}`).join("\n")}` : "";
+  const more = choices.length ? `💬 *${t.more}*\n${numbered(choices)}\n\n${numberHint(language)}` : "";
+  const note = withNote ? `_${t.note}_${choices.length ? "" : `\n\n🌐 भाषा बदलने के लिए "भाषा" लिखें / To change the language, write "language"`}` : "";
   const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
   const plain = join(answer, watch, more, note);
   const done = (...messages: Message[]) => ({ messages, answer, choices, language });
@@ -235,12 +239,13 @@ export function forWhatsApp(raw: string, withNote: boolean, tap: boolean, chosen
 
   const links = [...new Set(answer.match(BOOKING_LINK) ?? [])];
   if (links.length === 1) {
-    const text = join(answer.replaceAll(links[0], "").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim() || t.book, watch, note);
-    return text.length <= MAX_BODY ? done({ text, link: links[0], plain: join(answer, watch, note) }) : done({ text }, { text: `👇 ${t.book}`, link: links[0], plain: links[0] });
+    const text = join(answer.replaceAll(links[0], "").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim() || t.book, watch, more, note);
+    return text.length <= MAX_BODY ? done({ text, link: links[0], plain }) : done({ text }, { text: `👇 ${t.book}`, link: links[0], plain: links[0] });
   }
   const text = join(answer, watch, note);
+  if (!choices.length) return done({ text });
   // A video shows its picture only under a plain text, so the choices then come in a message of their own.
-  return !videos.length && text.length <= MAX_BODY ? done({ text, choices, plain }) : done({ text }, { text: `💬 *${t.more}*`, choices, plain: more || LANGUAGE_CHOICE.title });
+  return !videos.length && text.length <= MAX_BODY ? done({ text, choices, plain }) : done({ text }, { text: `💬 *${t.more}*`, choices, plain: more });
 }
 
 /* ---- Keeping and answering ---- */
@@ -283,7 +288,7 @@ function db(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);
     -- When a number last got its member's profile, and the message (ask.id) that was answered with "which member are you?".
     CREATE TABLE IF NOT EXISTS welcome (phone TEXT PRIMARY KEY, at INTEGER NOT NULL, choice INTEGER NOT NULL DEFAULT 0);`);
-  // choices: what could be tapped under the answer, as JSON.
+  // choices: what could be tapped or chosen by its number under the answer, in that order, as JSON.
   if (!opened.prepare("PRAGMA table_info(ask)").all().some((c) => c.name === "choices")) opened.exec("ALTER TABLE ask ADD COLUMN choices TEXT NOT NULL DEFAULT ''");
   store.waDb = opened;
   // Left half done when the server stopped: answered now if still fresh.
@@ -323,9 +328,17 @@ export function takeIncoming(messages: Incoming[]): void {
   }
 }
 
-/** The whole message behind a tapped choice, of which only the title or the id came back. Other messages stay as they are. */
+/**
+ * The whole message behind a choice: a tapped one, of which only the title or the id came back, or a number, which counts in
+ * the latest list this person was sent. When a later answer had no list, a number is left to Claude, as other messages are.
+ */
 function meant(m: Incoming): string {
   if (m.kind !== "text") return m.body;
+  const number = m.tap ? 0 : numberIn(m.body);
+  if (number) {
+    const latest = db().prepare("SELECT choices FROM ask WHERE phone = ? AND (choices <> '' OR answer <> '') ORDER BY id DESC LIMIT 1").get(m.phone)?.choices;
+    return (latest ? (JSON.parse(String(latest)) as Choice[])[number - 1]?.id : undefined) ?? m.body;
+  }
   const rows = db().prepare("SELECT choices FROM ask WHERE phone = ? AND choices <> '' ORDER BY id DESC LIMIT 5").all(m.phone);
   const choices = rows.flatMap((r) => JSON.parse(String(r.choices)) as Choice[]);
   // WhatsApp's list shows at most 24 characters of a title.
@@ -467,17 +480,16 @@ async function sendProfile(phone: string, question: string, firstId: number, las
       if (error) console.error(`whatsapp: Ozonetel did not take a member's photo: ${error}`);
     }
     // With a question to answer as well, the answer brings its own choices.
-    const tap = only && canTap(phone) && profile.next.choices.length > 0;
-    const sent = await sendText(phone, tap ? profile.short : profile.text);
+    const tap = only && canTap(phone);
+    const sent = await sendText(phone, tap ? profile.short : only ? profile.numbered : profile.text);
     if (sent.error) throw new Error(sent.error);
     remember(0);
     if (!only) return null;
-    const choices = tap ? [...profile.next.choices, LANGUAGE_CHOICE] : [];
     if (tap) {
-      const { error } = await sendMessage(phone, { ...profile.next, choices }, lang);
+      const { error } = await sendMessage(phone, profile.next, lang);
       if (error) console.error(`whatsapp: Ozonetel did not take a member's next programs: ${error}`);
     }
-    return { messages: [], answer: profile.context, choices, language: lang };
+    return { messages: [], answer: profile.context, choices: profile.next.choices, language: lang };
   } catch (e) {
     console.error("whatsapp: no member profile:", e instanceof Error ? e.message : e);
     return null;

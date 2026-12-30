@@ -6,9 +6,10 @@
  */
 import texts from "@/i18n/whatsapp.json";
 import { ANSWER_LANGUAGES } from "@/lib/assistant";
+import type { Choice } from "@/lib/whatsapp-send";
 
 export type BotLanguage = keyof typeof texts;
-export const TEXTS: Record<BotLanguage, { watch: string; options: string; book: string; more: string; note: string; onlyText: string; sorry: string; slow: string; set: string }> = texts;
+export const TEXTS: Record<BotLanguage, { watch: string; options: string; book: string; more: string; note: string; onlyText: string; sorry: string; slow: string; set: string; number: string }> = texts;
 
 type Language = {
   /** Its own name, in the list people choose from. */
@@ -52,6 +53,28 @@ export const BOT_LANGUAGES = Object.keys(LANGUAGES) as BotLanguage[];
 export const LISTED_LANGUAGES = BOT_LANGUAGES.filter((code) => code !== "ja");
 
 export const startQuestions = (code: BotLanguage): string[] => (code in ANSWER_LANGUAGES ? ANSWER_LANGUAGES[code as keyof typeof ANSWER_LANGUAGES].questions : (texts[code] as { questions?: string[] }).questions ?? []);
+
+/** Offered under every answer; choosing it or writing "language" brings the list of languages. */
+export const LANGUAGE_CHOICE: Choice = { id: "Language", title: "🌐 भाषा / Language" };
+
+/** The hint under numbered choices. */
+export const numberHint = (code: BotLanguage) => `_${texts[code].number}_`;
+
+/**
+ * The choice whose number was written: "2", "2.", "(2)", "no 2", "नंबर 2", "2️⃣", in the digits of any language. Only for a
+ * message that says nothing else. 0 when it is something else.
+ */
+export function numberIn(said: string): number {
+  const text = said.normalize("NFKC").toLowerCase().replace(/[\u{FE0F}\u{20E3}\u{200B}-\u{200F}]/gu, "").replace(/\p{Nd}/gu, digit);
+  return Number(/^[\s(#]*(?:(?:no|number|option|नंबर|नम्बर|विकल्प)[\s.:#]*)?(\d{1,2})[\s.):।]*$/u.exec(text)?.[1] ?? 0);
+}
+/** Unicode keeps the ten digits of a script together, from zero to nine. */
+const digit = (d: string) => {
+  const code = d.codePointAt(0)!;
+  let value = 0;
+  while (value < 9 && /\p{Nd}/u.test(String.fromCodePoint(code - value - 1))) value++;
+  return String(value);
+};
 
 const letters = (code: BotLanguage) => (code === "ja" ? /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu : new RegExp(`\\p{Script=${LANGUAGES[code].script}}`, "gu"));
 

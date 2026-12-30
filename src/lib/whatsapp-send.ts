@@ -7,7 +7,7 @@
  * Ozonetel has not confirmed how it takes them, and WhatsApp's own form is used, so try them on a trial number first.
  * Everyone else gets the same as text.
  * WHATSAPP_CALLBACK_BASE: this site's public address. With it Ozonetel is asked to report each message's delivery to
- * /api/whatsapp/, and a tappable message that WhatsApp refuses is sent again as text.
+ * /api/whatsapp/, and a tappable message that WhatsApp refuses is sent again as text (none had come by 2026-12-30).
  */
 import "server-only";
 
@@ -70,7 +70,22 @@ export const sendText = (phone: string, text: string) => send(phone, { type: "te
 export const sendPicture = (phone: string, address: string, caption = "") =>
   send(phone, { type: "image", image: { link: address, ...(caption ? { caption: cut(caption, MAX_BODY) } : {}) } });
 
+/**
+ * Whether tappable messages are known to arrive. On 2026-12-30 they were queued by Ozonetel but not seen on the phone, and no
+ * delivery reports came. While false, the text goes out first and the tappable message after it, so nothing is lost with it.
+ * Set to true once Ozonetel's format is known and seen working.
+ */
+const TAPPABLE_ARRIVES: boolean = false;
+
 async function sendInteractive(phone: string, interactive: Record<string, unknown>, plain: string): Promise<Sent> {
+  if (!TAPPABLE_ARRIVES) {
+    const text = await sendText(phone, plain);
+    if (!text.error) {
+      const extra = await send(phone, { type: "interactive", interactive });
+      console.log(`whatsapp: a ${interactive.type} message ${extra.error ? `was not taken: ${extra.error}` : "was queued after its text"}`);
+    }
+    return text;
+  }
   const sent = await send(phone, { type: "interactive", interactive });
   if (sent.error) {
     console.error(`whatsapp: Ozonetel did not take a ${interactive.type} message, sent as text: ${sent.error}`);
