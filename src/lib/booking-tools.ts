@@ -1,12 +1,14 @@
 /**
  * What Ask Samarthguru can look up to help someone book (on WhatsApp): the coming dates of the programs with their
- * booking links, and the rooms of a residential program. Both are read live from the calendar. Booking and paying
+ * booking links, the rooms of a residential program, the meditation centres and the Spiritual Guides. All are read live from
+ * the calendar and the CRM. Booking and paying
  * happen on the calendar's own page behind the link: nothing is booked, held or charged from here.
  */
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
-import { CAL_BASE, getProgramInfo, getRooms, getUpcoming, type Program } from "@/lib/cal";
+import { CAL_BASE, getKendras, getProgramInfo, getRooms, getUpcoming, type Program } from "@/lib/cal";
 import { dateRange, daysBetween, feeHasAmount, rupees, todayIso } from "@/lib/format";
+import { FEES, getGuides } from "@/lib/guides";
 import { programKey, sameProgram } from "@/lib/program-guide";
 import { SITE_URL } from "@/lib/seo";
 import { CONTACT } from "@/lib/site";
@@ -15,9 +17,12 @@ const RECEPTION = CONTACT.tel2;
 const PROGRAMS_PAGE = `${SITE_URL}/upcoming-program/`;
 
 export const bookingInstructions = () => `Today is ${todayIso()} in India. You also help people find a program, choose a room, and book and pay.
-- For dates, fees, rooms, availability, booking or a payment link, use find_programs and program_rooms. Do not search the discourses for this, and never state a date, price or room that the tools did not give in this conversation. Rooms fill up: look them up again whenever someone asks, and do not say how many beds are left.
+- This is only for questions about programs, places and booking. Any question about meditation, the spiritual path or life is answered from the discourses: search them first, give the passage numbers in square brackets, and do not turn the answer into an offer of programs.
+- For dates, fees, rooms, availability, booking or a payment link, use find_programs and program_rooms; for a meditation centre (Dhyan Kendra) near someone, find_centres; for a one-to-one hour with a Spiritual Guide, spiritual_guides. Look it up before you answer, also when an earlier answer or the summary mentions it. Do not search the discourses for this, and never state a date, price or room that the tools did not give in this conversation. Rooms fill up: look them up again whenever someone asks, and do not say how many beds are left.
 - If it is not clear which program they mean, list a few or ask one short question. People new to the path begin with Siddharth Dhyan Yoga.
-- List at most five programs or dates, each with its name, dates, place and contribution. Give all the rooms that can be booked, one per line, with the price for the whole program.
+- A question about a month or period: give its first and last day as from and to. A month without a year is the next one to come. Unless they name a place, look everywhere, online too.
+- When they ask for the dates of a program, or for all dates in a period, list every date the tool gave, in order of date, one short line each: dates, place or online, contribution, and "Special" if it is a Special program. Say how many are not shown if the tool says so. If the tool found the program only by a similar spelling, use its right name.
+- When they ask in general what there is, list at most five programs, each with its name, dates, place and contribution. Give all the rooms that can be booked, one per line, with the price for the whole program.
 - The payment link is the booking link of the exact program and date they chose. Copy it from the tool, unchanged, on its own line, not as a Markdown link. There they fill in their details, choose the room if it is residential, and pay online. Give it when they want to book or pay, or have settled on one date; do not attach links to a long list.
 - You cannot book, hold a bed, take a payment, give a discount of your own, or see anyone's booking or payment. Never say that something is booked or paid. For an existing booking, a payment that failed, a refund or a cancellation, give the reception's number, ${RECEPTION}.
 - Never ask for card, bank or UPI details, an OTP, or a password.
@@ -29,15 +34,16 @@ export const BOOKING_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "find_programs",
     description:
-      "The coming programs from the live calendar: code, dates, place, times, contribution and booking link. With a program name it gives the coming dates of that program; without one, the next date of each program.",
+      "The coming programs from the live calendar: code, dates, place, times, contribution and booking link. With a program name it gives every date of that program in the period, Special ones too; without one, each program with its dates in the period.",
     strict: true,
     input_schema: {
       type: "object",
       additionalProperties: false,
-      required: ["program", "place", "from", "to"],
+      required: ["program", "place", "city", "from", "to"],
       properties: {
         program: { type: "string", description: "The program's name in English letters, e.g. Siddharth Dhyan Yoga. Empty for all programs." },
         place: { type: "string", enum: ["any", "online", "murthal", "other_ashrams"], description: "murthal is the head ashram, near Delhi" },
+        city: { type: "string", description: "A city, state or ashram other than Murthal, in English letters, e.g. Bhavnagar. Empty for all." },
         from: { type: "string", description: "Starting on or after this date, YYYY-MM-DD. Empty for today." },
         to: { type: "string", description: "Starting on or before this date, YYYY-MM-DD. Empty for no limit." },
       },
@@ -51,13 +57,33 @@ export const BOOKING_TOOLS: Anthropic.Beta.BetaTool[] = [
       type: "object",
       additionalProperties: false,
       required: ["code"],
-      properties: { code: { type: "string", description: "The code from find_programs, e.g. RS-399. The number is also the scheduleid in a residential-booking link." } },
+      properties: { code: { type: "string", description: "The code from find_programs, e.g. RS-399. The number is also the scheduleid in a residential-link." } },
     },
+  },
+  {
+    name: "find_centres",
+    description: "The meditation centres (Dhyan Kendras) from the live list: name, address, coordinator and phone.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["place"],
+      properties: { place: { type: "string", description: "A city, state or country in English letters, e.g. Pune or Gujarat. Empty for the number of centres in each state." } },
+    },
+  },
+  {
+    name: "spiritual_guides",
+    description: "The Spiritual Guides who give a one-to-one hour on Zoom, with languages, contribution and the page to book.",
+    strict: true,
+    input_schema: { type: "object", additionalProperties: false, required: [], properties: {} },
   },
 ];
 
-const MAX_DATES = 10;
-const MAX_PROGRAMS = 30;
+const MAX_DATES = 40;
+const MAX_PROGRAMS = 45;
+const MAX_CENTRES = 15;
+/** So many days a program may have run into the period asked for: 31 December - 2 January is also a date in January. */
+const SHORT = 7;
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /** The words of a program's name, with the calendar's short forms written out and without what only marks a kind of date. */
@@ -78,6 +104,20 @@ function named(p: Program, asked: string) {
   const has = words(p.title);
   return (wanted.length > 0 && wanted.every((w) => has.includes(w))) || sameProgram(p.title, asked);
 }
+
+/** How a word sounds, by its consonants: Surti, Suratee and Surati are the same; so are Shabad and Shabda. */
+const sound = (word: string) =>
+  word
+    .replace(/sh/g, "s").replace(/ph/g, "f").replace(/([bcdgjkpt])h/g, "$1").replace(/w/g, "v").replace(/z/g, "j").replace(/gn|gy|jn/g, "g")
+    .replace(/(?!^)[aeiouy]/g, "")
+    .replace(/(.)\1+/g, "$1");
+/** For a name spelt in a way that `named` does not find. */
+function soundsLike(p: Program, asked: string) {
+  const wanted = words(asked).map(sound);
+  const has = words(p.title).map(sound);
+  return wanted.length > 0 && wanted.every((w) => has.includes(w));
+}
+const inText = (text: string, asked: string) => text.toLowerCase().includes(asked.trim().toLowerCase());
 
 /** The calendar takes 30% off a Special program for everyone. */
 const isSpecial = (p: Program) => /^\s*(spl|special)\b/i.test(p.title);
@@ -106,15 +146,17 @@ async function coming(): Promise<Program[]> {
 }
 
 async function findPrograms(input: Record<string, string>): Promise<string> {
-  const { program = "", place = "any", from = "", to = "" } = input;
+  const { program = "", place = "any", city = "", from = "", to = "" } = input;
   const inPlace = (await coming()).filter(
     (p) =>
       (place === "any" || (place === "online" ? p.mode === "Online" : p.mode === "Residential" && atMurthal(p) === (place === "murthal"))) &&
-      (!isDay(from) || p.start_date >= from) &&
+      (!city.trim() || inText(`${p.venue} ${p.venue_address}`, city)) &&
+      (!isDay(from) || p.start_date >= from || (p.end_date >= from && daysBetween(p.start_date, p.end_date) <= SHORT)) &&
       (!isDay(to) || p.start_date <= to),
   );
   if (program.trim()) {
-    const found = inPlace.filter((p) => named(p, program));
+    const exact = inPlace.filter((p) => named(p, program));
+    const found = exact.length ? exact : inPlace.filter((p) => soundsLike(p, program));
     if (!found.length) {
       const names = [...new Map(inPlace.map((p) => [programKey(p.title), p.title])).values()].slice(0, 80);
       return `No coming date matches "${program.slice(0, 80)}" with this place and period. Programs that do have dates there: ${names.join("; ") || "none"}.`;
@@ -126,13 +168,58 @@ async function findPrograms(input: Record<string, string>): Promise<string> {
       return info && needed.length ? [`To be done before ${info.name}: ${needed.join(", ")}.`] : [];
     });
     const more = found.length - MAX_DATES;
-    return [...found.slice(0, MAX_DATES).map(line), ...(more > 0 ? [`Later dates not shown: ${more}.`] : []), ...before].join("\n");
+    return [
+      `${found.length} ${found.length === 1 ? "date" : "dates"}${exact.length ? "" : `, found by a spelling similar to "${program.slice(0, 80)}"`}:`,
+      ...found.slice(0, MAX_DATES).map(line),
+      ...(more > 0 ? [`Later dates not shown: ${more}.`] : []),
+      ...before,
+    ].join("\n");
   }
-  const next = new Map<string, Program>();
-  for (const p of inPlace) if (!next.has(`${p.mode} ${programKey(p.title)}`)) next.set(`${p.mode} ${programKey(p.title)}`, p);
-  if (!next.size) return "No programs with this place and period.";
-  const more = next.size - MAX_PROGRAMS;
-  return [...[...next.values()].slice(0, MAX_PROGRAMS).map(line), ...(more > 0 ? [`${more} more programs are not shown; all are on ${PROGRAMS_PAGE}`] : [])].join("\n");
+  const groups = new Map<string, Program[]>();
+  for (const p of inPlace) {
+    const key = `${p.mode === "Online" ? "Online" : p.venue} ${programKey(p.title)}`;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  if (!groups.size) return "No programs with this place and period.";
+  const more = groups.size - MAX_PROGRAMS;
+  const others = (later: Program[]) =>
+    later.length ? ` | also ${later.slice(0, 6).map((p) => `${dateRange(p.start_date, p.end_date)} (${p.code}${isSpecial(p) ? ", Special" : ""})`).join("; ")}${later.length > 6 ? ` and ${later.length - 6} more` : ""}` : "";
+  return [
+    ...[...groups.values()].slice(0, MAX_PROGRAMS).map(([first, ...later]) => line(first) + others(later)),
+    ...(more > 0 ? [`${more} more programs are not shown; all are on ${PROGRAMS_PAGE}`] : []),
+  ].join("\n");
+}
+
+async function findCentres(input: Record<string, string>): Promise<string> {
+  const place = (input.place ?? "").trim();
+  const { ok, kendras } = await getKendras();
+  const page = `All centres: ${SITE_URL}/centres/`;
+  if (!ok || !kendras.length) return `The list of centres can't be read right now. ${page}`;
+  const states = new Map<string, number>();
+  for (const k of kendras) {
+    const where = k.state?.name || k.country?.name || "Other";
+    states.set(where, (states.get(where) ?? 0) + 1);
+  }
+  const byState = `${kendras.length} centres: ${[...states].sort((a, b) => b[1] - a[1]).map(([name, n]) => `${name} ${n}`).join(", ")}.`;
+  if (!place) return `${byState}\n${page}`;
+  const found = kendras.filter((k) => inText([k.name, k.city, k.state?.name, k.country?.name, k.address?.full, k.address?.line1, k.address?.line2, k.address?.line3].filter(Boolean).join(" "), place));
+  if (!found.length) return `No centre in "${place.slice(0, 80)}". Try the state, or offer the online programs. ${byState}\n${page}`;
+  const row = (k: (typeof kendras)[number]) => {
+    const address = k.address?.full || [k.address?.line1, k.address?.line2, k.address?.line3, k.city, k.state?.name, k.address?.zipcode].filter(Boolean).join(", ");
+    const phones = [...new Set([...(k.phones ?? []), k.coordinator?.phone].filter(Boolean))];
+    return [k.name, address, k.coordinator?.name && `coordinator ${k.coordinator.name}`, phones.length && `phone ${phones.join(", ")}`].filter(Boolean).join(" | ");
+  };
+  const more = found.length - MAX_CENTRES;
+  return [...found.slice(0, MAX_CENTRES).map(row), ...(more > 0 ? [`${more} more are not shown; ask for the city.`] : []), page].join("\n");
+}
+
+async function spiritualGuides(): Promise<string> {
+  const guides = await getGuides();
+  return [
+    ...guides.map((g) => `${g.name}, ${g.title} | speaks ${g.languages.join(", ")}${g.bookable ? "" : " | can't be booked online at the moment"}`),
+    `One hour on Zoom. Contribution: first consultation ${rupees(FEES.new.INR)} or $${FEES.new.USD}, each later one ${rupees(FEES.followup.INR)} or $${FEES.followup.USD}.`,
+    `Free times and booking: ${SITE_URL}/spiritual-guide/`,
+  ].join("\n");
 }
 
 async function programRooms(input: Record<string, string>): Promise<string> {
@@ -160,6 +247,8 @@ export async function runBookingTool(name: string, input: unknown): Promise<stri
   const values = (input ?? {}) as Record<string, string>;
   if (name === "find_programs") return findPrograms(values);
   if (name === "program_rooms") return programRooms(values);
+  if (name === "find_centres") return findCentres(values);
+  if (name === "spiritual_guides") return spiritualGuides();
   return undefined;
 }
 

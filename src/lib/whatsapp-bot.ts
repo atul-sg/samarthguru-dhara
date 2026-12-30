@@ -14,7 +14,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendPicture, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
-import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl } from "@/lib/assistant";
+import { clock, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type VideoSource } from "@/lib/assistant";
+import { SITE_URL } from "@/lib/seo";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor } from "@/lib/whatsapp-member";
 
@@ -179,7 +180,15 @@ function languageConfirmed(language: BotLanguage): Reply {
   return { messages: [{ text, choices, plain: `${text}\n\n${numbered(choices)}\n\n${numberHint(language)}` }], answer: "", choices, language };
 }
 
-const MAX_VIDEOS = 3;
+const MAX_VIDEOS = 8;
+
+/** This site's own address. SITE_URL is the main domain, where the old site still answers and the newer pages are missing (seen 2026-12-30). */
+const here = () => (process.env.WHATSAPP_CALLBACK_BASE || "").trim().replace(/\/+$/, "");
+/** Links to pages of the site lead to this site. */
+const toHere = (text: string) => (here() ? text.replaceAll(`${SITE_URL}/`, `${here()}/`) : text);
+/** Our own copy at the right second, as in the chat on the site (src/app/watch); YouTube when we don't know our address. */
+const watchLink = (v: VideoSource, language: BotLanguage) =>
+  here() ? `${here()}/watch/${encodeURIComponent(v.id)}/?${v.start > 5 ? `t=${v.start}&` : ""}lang=${language}` : videoUrl(v);
 const MAX_ANSWER = 2800; // WhatsApp takes 4,096 characters in all
 
 /** What the person can choose: "short label | the message it sends" after the ### of an answer (src/lib/ask.ts). */
@@ -204,7 +213,7 @@ const BOOKING_LINK = /https:\/\/\S+\/(?:residential-)?booking\?[\w=&;%-]*/g;
 export function forWhatsApp(raw: string, withNote: boolean, tap: boolean, chosen?: BotLanguage): Reply {
   const reply = readReply(raw);
   const videos = reply.videos.slice(0, MAX_VIDEOS);
-  let answer = reply.text
+  let answer = toHere(reply.text)
     .replace(/ ?\[(\d+(?:, \d+)*)\]/g, (_, list: string) => {
       const shown = list.split(", ").filter((n) => Number(n) <= videos.length);
       return shown.length ? ` [${shown.join(", ")}]` : "";
@@ -227,7 +236,7 @@ export function forWhatsApp(raw: string, withNote: boolean, tap: boolean, chosen
   const choices = next.length ? [...next.slice(0, tap && next.length <= 3 ? 2 : 9), LANGUAGE_CHOICE] : [];
   // Only the choices are numbered, or a "2" could mean two things.
   if (choices.length) answer = answer.replace(/^(\s*)\d{1,2}[.)]\s+/gm, "$1• ");
-  const watch = videos.length ? `▶️ *${t.watch}*\n${videos.map((v, i) => `[${i + 1}] ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}\n${videoUrl(v)}`).join("\n")}` : "";
+  const watch = videos.length ? `▶️ *${t.watch}*\n${videos.map((v, i) => `[${i + 1}] ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}${v.start > 5 ? ` (${clock(v.start)})` : ""}\n${watchLink(v, language)}`).join("\n")}` : "";
   const more = choices.length ? `💬 *${t.more}*\n${numbered(choices)}\n\n${numberHint(language)}` : "";
   const note = withNote ? `_${t.note}_${choices.length ? "" : `\n\n🌐 भाषा बदलने के लिए "भाषा" लिखें / To change the language, write "language"`}` : "";
   const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");

@@ -52,6 +52,11 @@ const getIndex = () =>
       throw e;
     }));
 
+/** The title of a video in the index; undefined for any other. */
+export async function videoTitle(id: string): Promise<string | undefined> {
+  return (await getIndex()).videos.find((v) => v[0] === id)?.[1].replace(/^[\s|]+|[\s|]+$/g, "");
+}
+
 /** `queries`: search words with their weight. At most two passages of a video, besides its description. */
 export async function searchVideos(queries: [text: string, weight: number][], limit = 8): Promise<Passage[]> {
   const meta = await getIndex();
