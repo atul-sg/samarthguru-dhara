@@ -24,6 +24,7 @@ export default function YouTube({
   copy = false,
   autoPlay = false,
   start = 0,
+  chatLanguage,
   className = "aspect-video rounded-lg shadow-soft",
 }: {
   id: string;
@@ -38,6 +39,8 @@ export default function YouTube({
   autoPlay?: boolean;
   /** Plays from about this second. */
   start?: number;
+  /** In the Ask Samarthguru chat: the language its subtitles start in. They follow it when it changes. */
+  chatLanguage?: string;
   className?: string;
 }) {
   const L = useLocalize();
@@ -46,15 +49,19 @@ export default function YouTube({
   const player = useRef<HTMLVideoElement>(null);
   const [subtitles, setSubtitles] = useState<SubtitleState | null>(null);
   const control = useRef<Subtitles | null>(null);
+  const chat = chatLanguage !== undefined;
   useEffect(() => {
     if (!play || !own || !player.current) return;
-    const mine = (control.current = addSubtitles(player.current, id, setSubtitles));
+    const mine = (control.current = addSubtitles(player.current, id, setSubtitles, chat));
     return () => {
       mine.stop();
       control.current = null;
       setSubtitles(null);
     };
-  }, [play, own, id]);
+  }, [play, own, id, chat]);
+  useEffect(() => {
+    if (chatLanguage) control.current?.pick(chatLanguage);
+  }, [play, own, id, chatLanguage]);
   const from = playFrom(start);
   const img = thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   const picture = (
@@ -76,7 +83,7 @@ export default function YouTube({
       ) : play ? (
         <iframe
           className="absolute inset-0 h-full w-full"
-          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1${from ? `&start=${from}` : ""}`}
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1${from ? `&start=${from}` : ""}${chatLanguage ? `&cc_load_policy=1&cc_lang_pref=${chatLanguage}` : ""}`}
           title={title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -107,12 +114,14 @@ export default function YouTube({
       {picture}
       {subtitles && (
         <div className="rounded-b-lg bg-ink pb-3">
-          {/* On a phone: room for three lines, so the buttons do not move while the video plays. */}
+          {/* On a phone: room for three lines, so the buttons do not move while the video plays. In the chat: smaller, and room for four. */}
           {subtitles.line !== null && (
             <p
               data-no-localize
               lang={subtitles.shown}
-              className="grid min-h-[calc(4.2em+1rem)] content-center whitespace-pre-line bg-black px-3.5 py-2 text-center text-[21px] font-semibold leading-[1.4] text-white [overflow-wrap:anywhere]"
+              className={`grid content-center whitespace-pre-line bg-black px-3.5 py-2 text-center font-semibold leading-[1.4] text-white [overflow-wrap:anywhere] ${
+                chat ? "min-h-[calc(5.6em+1rem)] text-[17px]" : "min-h-[calc(4.2em+1rem)] text-[21px]"
+              }`}
             >
               {subtitles.line}
             </p>

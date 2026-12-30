@@ -8,8 +8,8 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Play, RotateCcw, Send, X } from "lucide-react";
 import { useLang, useLocalize } from "@/i18n/client";
-import VideoDialog from "@/components/VideoDialog";
-import { ANSWER_LANGUAGES, LANGUAGE_CODES, clock, readReply, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
+import YouTube from "@/components/YouTube";
+import { ANSWER_LANGUAGES, LANGUAGE_CODES, clock, languageOfAnswer, readReply, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 
 /** `content` of an answer is what the API sent; readReply takes it apart. */
 type Msg = { role: "user" | "assistant"; content: string };
@@ -106,7 +106,39 @@ function QuickReplies({ questions, ask }: { questions: string[]; ask: (q: string
   );
 }
 
-function Answer({ content, watch }: { content: string; watch: (v: VideoSource) => void }) {
+/** A video of an answer, playing in its place in the chat: our own copy (R2), or YouTube's player for the few without one. */
+function Playing({ video: v, language, close }: { video: VideoSource; language: AnswerLanguage; close: () => void }) {
+  const L = useLocalize();
+  const box = useRef<HTMLDivElement>(null);
+  // To the top of the list, so the subtitles below the picture are in sight too.
+  useEffect(() => {
+    const at = box.current;
+    at?.closest("[data-list]")?.scrollTo({ top: at.offsetTop - 12 });
+  }, []);
+  return (
+    // Not read out: the subtitles change all the time.
+    <div ref={box} aria-live="off" className="-ml-9 overflow-hidden rounded-xl bg-ink text-white">
+      <YouTube id={v.id} title={v.title} copy autoPlay start={v.start} chatLanguage={language} className="aspect-video" />
+      <div className="flex items-center gap-3 py-1.5 pl-4 pr-1.5">
+        <p className="line-clamp-2 min-w-0 flex-1 text-[0.9rem] font-medium leading-snug">{v.title}</p>
+        <button type="button" onClick={close} aria-label={L("Close")} title={L("Close")} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/15">
+          <X size={20} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type AnswerProps = {
+  content: string;
+  /** The language chosen for the chat; null: that of the question. */
+  choice: AnswerLanguage | null;
+  /** The video of this answer that is playing. */
+  playing: string | null;
+  watch: (id: string | null) => void;
+};
+
+function Answer({ content, choice, playing, watch }: AnswerProps) {
   const { text, videos } = readReply(content);
   if (!text)
     return (
@@ -127,19 +159,23 @@ function Answer({ content, watch }: { content: string; watch: (v: VideoSource) =
         <ul className="space-y-2 pl-9">
           {videos.map((v, i) => (
             <li key={v.id}>
-              <button
-                type="button"
-                onClick={() => watch(v)}
-                className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-sun-soft p-2.5 pr-3 text-left text-ink transition hover:bg-sun"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-forest text-white">
-                  <Play size={18} fill="currentColor" />
-                </span>
-                <span className="min-w-0 text-[0.9rem] font-medium leading-snug">
-                  {i + 1}. {v.title}
-                  <span className="block text-[0.8rem] font-normal text-muted">{v.start > 5 && clock(v.start)}</span>
-                </span>
-              </button>
+              {playing === v.id ? (
+                <Playing video={v} language={choice ?? languageOfAnswer(text)} close={() => watch(null)} />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => watch(v.id)}
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-sun-soft p-2.5 pr-3 text-left text-ink transition hover:bg-sun"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-forest text-white">
+                    <Play size={18} fill="currentColor" />
+                  </span>
+                  <span className="min-w-0 text-[0.9rem] font-medium leading-snug">
+                    {i + 1}. {v.title}
+                    <span className="block text-[0.8rem] font-normal text-muted">{v.start > 5 && clock(v.start)}</span>
+                  </span>
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -159,8 +195,8 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   /** Null: answers come in the language of the question. */
   const [choice, setChoice] = useState<AnswerLanguage | null>(null);
-  /** The video of an answer that is open over the page. */
-  const [watching, setWatching] = useState<VideoSource | null>(null);
+  /** The one video that plays: the place of its answer in `msgs`, and its id. */
+  const [watching, setWatching] = useState<{ answer: number; id: string } | null>(null);
   const [height, setHeight] = useState<number>();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -197,18 +233,22 @@ export default function Assistant() {
       document.documentElement.style.overflow = phone.matches ? "hidden" : "";
       fit();
     };
-    // With a video open, Escape closes only the video.
-    const close = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open]") && setOpen(false);
+    // In full screen, Escape only leaves the full screen.
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.fullscreenElement) return;
+      setWatching(null);
+      setOpen(false);
+    };
     lock();
     if (!phone.matches) inputRef.current?.focus();
     phone.addEventListener("change", lock);
     view?.addEventListener("resize", fit);
-    window.addEventListener("keydown", close);
+    window.addEventListener("keydown", escape);
     return () => {
       document.documentElement.style.overflow = "";
       phone.removeEventListener("change", lock);
       view?.removeEventListener("resize", fit);
-      window.removeEventListener("keydown", close);
+      window.removeEventListener("keydown", escape);
     };
   }, [open]);
 
@@ -222,8 +262,15 @@ export default function Assistant() {
     }
   }
 
+  /** The video stops with the chat, and is not playing when the chat is opened again. */
+  function close() {
+    setWatching(null);
+    setOpen(false);
+  }
+
   function startAgain() {
     request.current?.abort();
+    setWatching(null);
     setMsgs([]);
     setBusy(false);
   }
@@ -238,6 +285,7 @@ export default function Assistant() {
       if (!mine.signal.aborted) setMsgs([...history, { role: "assistant", content }]);
     };
     show("");
+    setWatching(null);
     setInput("");
     setBusy(true);
     try {
@@ -287,6 +335,15 @@ export default function Assistant() {
 
   const last = msgs.at(-1);
   const followUps = last && !busy ? readReply(last.content).followUps : [];
+  const answer = (i: number) => (
+    <Answer
+      key={i}
+      content={msgs[i].content}
+      choice={choice}
+      playing={watching?.answer === i ? watching.id : null}
+      watch={(id) => setWatching(id ? { answer: i, id } : null)}
+    />
+  );
   const iconButton = "grid h-11 w-10 place-items-center rounded-full hover:bg-white/15";
 
   return (
@@ -312,21 +369,21 @@ export default function Assistant() {
               <RotateCcw size={18} />
             </button>
           )}
-          <button type="button" onClick={() => setOpen(false)} className={iconButton} aria-label={L("Close")} title={L("Close")}>
+          <button type="button" onClick={close} className={iconButton} aria-label={L("Close")} title={L("Close")}>
             <X size={22} />
           </button>
         </div>
       </div>
 
-      <div ref={listRef} className="relative flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 text-[0.95rem] leading-relaxed" aria-live="polite">
+      <div ref={listRef} data-list className="relative flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 text-[0.95rem] leading-relaxed" aria-live="polite">
         <BotSays>{t.greeting}</BotSays>
         {msgs.length === 0 && <QuickReplies questions={t.questions} ask={ask} />}
-        {msgs.slice(0, -2).map((m, i) => (m.role === "user" ? <Question key={i}>{m.content}</Question> : <Answer key={i} content={m.content} watch={setWatching} />))}
+        {msgs.slice(0, -2).map((m, i) => (m.role === "user" ? <Question key={i}>{m.content}</Question> : answer(i)))}
         {last && (
           // As tall as the list, so the newest question can always scroll to the top.
           <div data-latest className="min-h-full space-y-3">
             <Question>{msgs[msgs.length - 2].content}</Question>
-            <Answer content={last.content} watch={setWatching} />
+            {answer(msgs.length - 1)}
             {followUps.length > 0 && <QuickReplies questions={followUps} ask={ask} />}
           </div>
         )}
@@ -380,8 +437,6 @@ export default function Assistant() {
         </form>
         <p className="pt-1.5 text-center text-[0.75rem] leading-snug text-muted">{t.note}</p>
       </div>
-      {/* Videos without a copy in our own storage play from YouTube. */}
-      {watching && <VideoDialog video={{ ...watching, copy: true }} onClose={() => setWatching(null)} />}
     </div>
   );
 }
