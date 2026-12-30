@@ -17,7 +17,7 @@ import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, s
 import { clock, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type VideoSource } from "@/lib/assistant";
 import { SITE_URL } from "@/lib/seo";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
-import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor } from "@/lib/whatsapp-member";
+import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor, recordOf } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
 const onlyNumbers = () => numberList(process.env.WHATSAPP_BOT_NUMBERS);
@@ -444,7 +444,7 @@ async function answerNew(phone: string): Promise<void> {
     let raw = "";
     try {
       if (overDailyLimit()) throw new Error("the daily limit of questions is reached");
-      raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]), undefined, { bookings: true, language: chosen && answerIn(chosen) })).text();
+      raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]), undefined, { bookings: true, language: chosen && answerIn(chosen), member: profilesFor(phone) ? () => ownRecord(phone) : undefined })).text();
       // Said in the person's language instead, and not kept as an answer.
       if (raw.startsWith(NO_ANSWER)) throw new Error("Claude gave no answer");
       raw = await checkBookingLinks(raw, languageOfAnswer(raw.split(SOURCES_MARK)[0].replace(/https?:\S+/g, "")) === "hi");
@@ -453,12 +453,12 @@ async function answerNew(phone: string): Promise<void> {
       return await finish("NOTICE", notice("sorry", question, chosen), e instanceof Error ? e.message : String(e));
     }
     const reply = forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone), chosen);
-    // By name when they greet us or come back after an hour, not in every answer. Added only now: Claude is not told the name.
-    if (isGreeting(question) || hour.every((r) => ids.includes(r.id))) {
-      const { name, diary } = await writer(phone, started);
-      const [first] = reply.messages;
+    // By name in every answer: people looked for it. Added only now: Claude is not told the name.
+    const { name, diary } = await writer(phone, started);
+    if (name) {
       const hello = byName(name, diary, reply.language);
-      if (name) reply.messages[0] = { ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) };
+      const [first] = reply.messages;
+      reply.messages[0] = { ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) };
     }
     await finish("ANSWERED", reply);
   } catch (e) {
@@ -485,6 +485,16 @@ async function writer(phone: string, started: number): Promise<{ name: string; d
     console.error("whatsapp: no member name:", e instanceof Error ? e.message : e);
     return NOBODY;
   }
+}
+
+/** For Claude: the record of the member who writes, found by their number alone. */
+async function ownRecord(phone: string): Promise<string> {
+  const members = await membersByPhone(phone);
+  if (!members.length) return "The number they write from is not on an active member's record. If they are a member, the ashram team can add this number. For someone new, the path begins with Siddharth Dhyan Yoga.";
+  const name = members.length > 1 ? db().prepare("SELECT name FROM welcome WHERE phone = ?").get(phone)?.name : undefined;
+  const same = members.length > 1 ? members.filter((m) => name && nameOf(m) === name) : members;
+  if (same.length !== 1) return "Several members share the number they write from, and it is not known which of them is asking. Say so, and ask them to write \"my profile\" and choose their name first. Tell them nothing about a record.";
+  return recordOf(same[0]);
 }
 
 const WELCOME_AGAIN = 30 * DAY;

@@ -35,7 +35,7 @@ type Tappable = { text: string; plain: string; choices: Choice[] };
  * suggested programs to tap, each asking for its dates and rooms. `context` is the text without the person's name and diary number, and with
  * the levels they missed, kept for the questions that follow. The welcome is kept short on purpose.
  */
-export type Profile = { photo: { url: string; caption: string } | null; text: string; numbered: string; short: string; next: Tappable; context: string };
+export type Profile = { photo: { url: string; caption: string } | null; text: string; numbered: string; short: string; next: Tappable; context: string; levelsDone: number[] };
 
 /* ---- Its texts ---- */
 
@@ -247,7 +247,14 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
       choices,
     },
     context: join(path, gaps, suggestions),
+    levelsDone: PATH_LEVELS.filter((l) => l.n <= current && !notDone.has(l.n)).map((l) => l.n),
   };
+}
+
+/** A member's own record for Claude (src/lib/member-tools.ts), in English: no name, no number. Throws when the CRM can't be read. */
+export async function recordOf(m: CrmMember): Promise<string> {
+  const { context, levelsDone } = await profileOf(m, "en");
+  return `${context}\n\nLevels done: ${levelsDone.map((n) => `${n} ${PATH_LEVELS[n - 1].name}`).join(", ") || "none"}\nMembers' app (all programs done, bookings): ${MEMBER_LOGIN_URL}`;
 }
 
 /** The words that bring the profile again (asksProfile). */
