@@ -14,7 +14,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendLink, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
-import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage } from "@/lib/assistant";
+import { languageOfAnswer, readReply, SOURCES_MARK, videoUrl } from "@/lib/assistant";
+import { answerIn, BOT_LANGUAGES, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
 const onlyNumbers = () => numberList(process.env.WHATSAPP_BOT_NUMBERS);
@@ -148,48 +149,33 @@ export function shape(v: unknown, depth = 0): string {
 
 /* ---- Writing for WhatsApp ---- */
 
-const TEXTS: Record<AnswerLanguage, { watch: string; more: string; note: string; onlyText: string; sorry: string; slow: string; options: string; book: string }> = {
-  en: {
-    options: "See options", book: "Book and pay",
-    watch: "Watch", more: "You can also ask",
-    note: "You are chatting with Ask Samarthguru. AI writes these answers from Samarthguru's discourses and can make mistakes. To talk to the ashram team, call +91 96714 00196.",
-    onlyText: "I can only read text messages. Please type your question.",
-    sorry: "Sorry, I can't answer that right now. Please try again a little later, or call the ashram team on +91 96714 00196.",
-    slow: "You have asked many questions in a short time. Please write again after an hour, or call the ashram team on +91 96714 00196.",
-  },
-  hi: {
-    options: "विकल्प देखें", book: "बुक करें",
-    watch: "वीडियो देखें", more: "आप यह भी पूछ सकते हैं",
-    note: "आप Ask Samarthguru से बात कर रहे हैं। ये उत्तर AI समर्थगुरु के प्रवचनों से लिखता है और इनमें गलतियाँ हो सकती हैं। आश्रम की टीम से बात करने के लिए +91 96714 00196 पर कॉल करें।",
-    onlyText: "मैं केवल लिखे हुए संदेश पढ़ सकता हूँ। कृपया अपना प्रश्न लिखकर भेजें।",
-    sorry: "क्षमा करें, अभी मैं इसका उत्तर नहीं दे पा रहा हूँ। कृपया थोड़ी देर बाद फिर पूछें, या आश्रम की टीम को +91 96714 00196 पर कॉल करें।",
-    slow: "आपने थोड़े समय में बहुत से प्रश्न पूछे हैं। कृपया एक घंटे बाद फिर लिखें, या आश्रम की टीम को +91 96714 00196 पर कॉल करें।",
-  },
-  ta: {
-    options: "தேர்வுகள்", book: "பதிவு செய்ய",
-    watch: "வீடியோ பாருங்கள்", more: "இதையும் கேட்கலாம்",
-    note: "நீங்கள் Ask Samarthguru உடன் பேசுகிறீர்கள். இந்தப் பதில்களை AI எழுதுகிறது; தவறுகள் இருக்கலாம். ஆசிரமக் குழு: +91 96714 00196.",
-    onlyText: "", sorry: "", slow: "",
-  },
-  te: {
-    options: "ఎంపికలు", book: "బుక్ చేయండి",
-    watch: "వీడియో చూడండి", more: "ఇవి కూడా అడగవచ్చు",
-    note: "మీరు Ask Samarthguru తో మాట్లాడుతున్నారు. ఈ సమాధానాలను AI రాస్తుంది; తప్పులు ఉండవచ్చు. ఆశ్రమ బృందం: +91 96714 00196.",
-    onlyText: "", sorry: "", slow: "",
-  },
-  ja: {
-    options: "選択肢を見る", book: "予約する",
-    watch: "動画を見る", more: "こちらも質問できます",
-    note: "Ask Samarthguru がお答えしています。回答はAIが作成しており、誤りを含む場合があります。アシュラム: +91 96714 00196",
-    onlyText: "", sorry: "", slow: "",
-  },
-};
-const languageOf = (t: string): AnswerLanguage =>
-  /\p{Script=Devanagari}/u.test(t) ? "hi" : /\p{Script=Tamil}/u.test(t) ? "ta" : /\p{Script=Telugu}/u.test(t) ? "te" : /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t) ? "ja" : "en";
-/** Our own notices are in Hindi and English; when we don't know the person's language, both. */
-function notice(which: "onlyText" | "sorry" | "slow", said: string): string {
-  const language = said ? languageOf(said) : null;
-  return language === "hi" || language === "en" ? TEXTS[language][which] : `${TEXTS.hi[which]}\n\n${TEXTS.en[which]}`;
+/** One of our own notices, in the person's language; when we don't know it, in Hindi and English. */
+function notice(which: "onlyText" | "sorry" | "slow", said: string, chosen?: BotLanguage): string {
+  const language = chosen ?? (said ? languageOf(said) : null);
+  return language ? TEXTS[language][which] : `${TEXTS.hi[which]}\n\n${TEXTS.en[which]}`;
+}
+
+/* ---- Choosing the language ---- */
+
+/** Offered under every answer; tapping it or writing "language" brings the list of languages. */
+const LANGUAGE_CHOICE: Choice = { id: "Language", title: "🌐 भाषा / Language" };
+/** WhatsApp shows ten rows, so the list comes in pages: nine languages and a row for the next page. */
+const PER_PAGE = 9;
+
+function languageMenu(page: number): Reply {
+  const codes = LISTED_LANGUAGES.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  if (!codes.length) return languageMenu(1);
+  const choices = codes.map((code): Choice => ({ id: LANGUAGES[code].label, title: LANGUAGES[code].label, description: LANGUAGES[code].english }));
+  if (LISTED_LANGUAGES.length > page * PER_PAGE) choices.push({ id: `Languages ${page + 1}`, title: "और भाषाएँ / More" });
+  const text = "🌐 अपनी भाषा चुनें / Choose your language";
+  const all = LISTED_LANGUAGES.map((code) => (code === "en" ? "• English" : `• ${LANGUAGES[code].label} (${LANGUAGES[code].english})`)).join("\n");
+  return { messages: [{ text, choices, plain: `${text}\n\n${all}\n\nभाषा का नाम लिखकर भेजें / Reply with its name` }], answer: "", choices, language: "hi" };
+}
+
+function languageConfirmed(language: BotLanguage): Reply {
+  const text = `🌐 ${TEXTS[language].set}`;
+  const choices = [...startQuestions(language).map((q): Choice => ({ id: q, title: q, ...(q.length > 24 ? { description: q } : {}) })), LANGUAGE_CHOICE];
+  return { messages: [{ text, choices, plain: `${text}\n\n${startQuestions(language).map((q) => `• ${q}`).join("\n")}` }], answer: "", choices, language };
 }
 
 const MAX_VIDEOS = 3;
@@ -209,10 +195,12 @@ function readChoices(raw: string): Choice[] {
 
 /** One WhatsApp message. `plain` is the same as text, for people who don't get buttons. */
 type Message = { text: string; plain?: string; choices?: Choice[]; link?: string };
+/** What is sent for one question. `answer` is its text alone, kept for the next question; `choices` all that can be tapped. */
+type Reply = { messages: Message[]; answer: string; choices: Choice[]; language: BotLanguage };
 const BOOKING_LINK = /https:\/\/\S+\/(?:residential-)?booking\?[\w=&;%-]*/g;
 
-/** What writeAnswer sent, as WhatsApp messages. `answer` is its text alone, kept for the next question. */
-export function forWhatsApp(raw: string, withNote: boolean, tap: boolean): { messages: Message[]; answer: string; choices: Choice[]; language: AnswerLanguage } {
+/** What writeAnswer sent, as WhatsApp messages. */
+export function forWhatsApp(raw: string, withNote: boolean, tap: boolean, chosen?: BotLanguage): Reply {
   const reply = readReply(raw);
   const videos = reply.videos.slice(0, MAX_VIDEOS);
   let answer = reply.text
@@ -231,12 +219,14 @@ export function forWhatsApp(raw: string, withNote: boolean, tap: boolean): { mes
     const cut = answer.slice(0, MAX_ANSWER);
     answer = `${cut.slice(0, Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf(". "), cut.lastIndexOf("। "), MAX_ANSWER / 2) + 1).trim()} …`;
   }
-  const language = languageOf(answer);
+  const language = chosen ?? languageOf(answer);
   const t = TEXTS[language];
-  const choices = readChoices(raw);
+  const next = readChoices(raw);
+  // Buttons are three at most: two questions and the language.
+  const choices = [...(next.length <= 3 ? next.slice(0, 2) : next.slice(0, 9)), LANGUAGE_CHOICE];
   const watch = videos.length ? `▶️ *${t.watch}*\n${videos.map((v, i) => `${i + 1}. ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}\n${videoUrl(v)}`).join("\n")}` : "";
-  const more = choices.length ? `💬 *${t.more}*\n${choices.slice(0, 3).map((c) => `• ${c.id}`).join("\n")}` : "";
-  const note = withNote ? `_${t.note}_` : "";
+  const more = next.length ? `💬 *${t.more}*\n${next.slice(0, 3).map((c) => `• ${c.id}`).join("\n")}` : "";
+  const note = withNote ? `_${t.note}_\n\n🌐 भाषा बदलने के लिए "भाषा" लिखें / To change the language, write "language"` : "";
   const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
   const plain = join(answer, watch, more, note);
   const done = (...messages: Message[]) => ({ messages, answer, choices, language });
@@ -248,9 +238,8 @@ export function forWhatsApp(raw: string, withNote: boolean, tap: boolean): { mes
     return text.length <= MAX_BODY ? done({ text, link: links[0], plain: join(answer, watch, note) }) : done({ text }, { text: `👇 ${t.book}`, link: links[0], plain: links[0] });
   }
   const text = join(answer, watch, note);
-  if (!choices.length) return done({ text });
   // A video shows its picture only under a plain text, so the choices then come in a message of their own.
-  return !videos.length && text.length <= MAX_BODY ? done({ text, choices, plain }) : done({ text }, { text: `💬 *${t.more}*`, choices, plain: more });
+  return !videos.length && text.length <= MAX_BODY ? done({ text, choices, plain }) : done({ text }, { text: `💬 *${t.more}*`, choices, plain: more || LANGUAGE_CHOICE.title });
 }
 
 /* ---- Keeping and answering ---- */
@@ -279,7 +268,7 @@ function db(): DatabaseSync {
   // Asked for at runtime: the bundler does not know this newer part of Node.
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   const opened = new DatabaseSync(path.join(dir, "whatsapp.sqlite"));
-  // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LIMITED,
+  // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LANGUAGE (about the choice of language), LIMITED,
   // EXPIRED or ERROR. The answer, Ozonetel's id for it (waid) and its delivery are on the last of the messages answered together.
   opened.exec(`PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS ask (
@@ -287,6 +276,7 @@ function db(): DatabaseSync {
       answer TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'NEW', waid TEXT NOT NULL DEFAULT '',
       delivery TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, answered_at INTEGER
     );
+    CREATE TABLE IF NOT EXISTS language (phone TEXT PRIMARY KEY, code TEXT NOT NULL, at INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS ask_phone ON ask (phone, at);
     CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);`);
   // choices: what could be tapped under the answer, as JSON.
@@ -296,6 +286,12 @@ function db(): DatabaseSync {
   opened.prepare("UPDATE ask SET status = CASE WHEN at > ? THEN 'NEW' ELSE 'EXPIRED' END WHERE status IN ('NEW', 'ANSWERING')").run(Date.now() - TOO_OLD);
   for (const r of opened.prepare("SELECT DISTINCT phone FROM ask WHERE status = 'NEW'").all()) startAnswering(String(r.phone));
   return opened;
+}
+
+/** The language this person chose for the answers; undefined if they never did. */
+export function chosenLanguage(phone: string): BotLanguage | undefined {
+  const code = db().prepare("SELECT code FROM language WHERE phone = ?").get(phone)?.code;
+  return BOT_LANGUAGES.find((c) => c === code);
 }
 
 /** Keeps the messages and starts answering them; returns before the answers are written. */
@@ -314,7 +310,7 @@ export function takeIncoming(messages: Incoming[]): void {
     }
     // Our own answer coming back must never be answered, or the bot would talk to itself.
     const mine = m.kind === "text" && db().prepare("SELECT answer FROM ask WHERE phone = ? AND answer <> '' ORDER BY id DESC LIMIT 5").all(m.phone).some((r) => m.body.startsWith(String(r.answer).slice(0, 60)) && String(r.answer).length > 20);
-    if (mine || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow, `💬 *${t.more}*`, `👇 ${t.book}`].some((x) => x && m.body.startsWith(x)))) {
+    if (mine || (m.body.startsWith("🌐 ") && m.body !== LANGUAGE_CHOICE.title) || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow, `💬 *${t.more}*`, `👇 ${t.book}`].some((x) => x && m.body.startsWith(x)))) {
       console.log("whatsapp: our own answer came back, not answered");
       continue;
     }
@@ -375,7 +371,7 @@ async function answerNew(phone: string): Promise<void> {
   const mark = (status: string) => ids.forEach((id) => db().prepare("UPDATE ask SET status = ?, answered_at = ? WHERE id = ?").run(status, Date.now(), id));
   mark("ANSWERING");
 
-  const finish = async (status: string, message: string | ReturnType<typeof forWhatsApp>, problem = "") => {
+  const finish = async (status: string, message: string | Reply, problem = "") => {
     const { messages, answer, choices, language } = typeof message === "string" ? { messages: message ? [{ text: message }] : [], answer: "", choices: [], language: "en" as const } : message;
     let sent: Sent | null = null;
     for (const one of messages) {
@@ -395,31 +391,39 @@ async function answerNew(phone: string): Promise<void> {
     const recent = db().prepare("SELECT * FROM ask WHERE phone = ? AND at > ? ORDER BY id").all(phone, Date.now() - DAY) as unknown as AskRow[];
     const hour = recent.filter((r) => r.at > Date.now() - HOUR);
     const question = rows.filter((r) => r.kind === "text").map((r) => r.question).join("\n").slice(-1500);
+    const chosen = chosenLanguage(phone);
     // Told once an hour, then silent: this also ends a loop with another automatic replier.
-    if (hour.length > HOUR_LIMIT || recent.length > DAY_LIMIT) return await finish("LIMITED", hour.some((r) => r.status === "LIMITED") ? "" : notice("slow", question));
-    if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : notice("onlyText", ""));
+    if (hour.length > HOUR_LIMIT || recent.length > DAY_LIMIT) return await finish("LIMITED", hour.some((r) => r.status === "LIMITED") ? "" : notice("slow", question, chosen));
+    if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : notice("onlyText", "", chosen));
+
+    const asked = languageAsked(question);
+    if (typeof asked === "number") return await finish("LANGUAGE", languageMenu(asked));
+    if (asked) {
+      db().prepare("INSERT INTO language (phone, code, at) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET code = excluded.code, at = excluded.at").run(phone, asked, Date.now());
+      return await finish("LANGUAGE", languageConfirmed(asked));
+    }
 
     const before = recent.filter((r) => r.status === "ANSWERED" && r.kind === "text").slice(-6);
     const history = before.flatMap((r): Turn[] => [{ role: "user", content: r.question }, ...(r.answer ? [{ role: "assistant" as const, content: r.answer }] : [])]);
     let raw = "";
     try {
       if (overDailyLimit()) throw new Error("the daily limit of questions is reached");
-      raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]), undefined, { bookings: true })).text();
+      raw = await new Response(await writeAnswer(cleanTurns([...history, { role: "user", content: question }]), undefined, { bookings: true, language: chosen && answerIn(chosen) })).text();
       // Said in the person's language instead, and not kept as an answer.
       if (raw.startsWith(NO_ANSWER)) throw new Error("Claude gave no answer");
       raw = await checkBookingLinks(raw, languageOfAnswer(raw.split(SOURCES_MARK)[0].replace(/https?:\S+/g, "")) === "hi");
     } catch (e) {
       console.error("whatsapp: no answer:", e);
-      return await finish("NOTICE", notice("sorry", question), e instanceof Error ? e.message : String(e));
+      return await finish("NOTICE", notice("sorry", question, chosen), e instanceof Error ? e.message : String(e));
     }
-    await finish("ANSWERED", forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone)));
+    await finish("ANSWERED", forWhatsApp(raw, !recent.some((r) => r.status === "ANSWERED"), canTap(phone), chosen));
   } catch (e) {
     mark("ERROR");
     throw e;
   }
 }
 
-function sendMessage(phone: string, { text, plain = text, choices, link }: Message, language: AnswerLanguage): Promise<Sent> {
+function sendMessage(phone: string, { text, plain = text, choices, link }: Message, language: BotLanguage): Promise<Sent> {
   if (link) return sendLink(phone, { text, label: TEXTS[language].book, url: link, plain });
   if (choices) return sendChoices(phone, { text, choices, button: TEXTS[language].options, plain });
   return sendText(phone, text);
