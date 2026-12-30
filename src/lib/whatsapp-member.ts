@@ -16,7 +16,7 @@ import { PATH_LEVELS } from "@/lib/content";
 import { dateRange } from "@/lib/format";
 import { crm } from "@/lib/guides";
 import { MEMBER_LOGIN_URL } from "@/lib/site";
-import { LANGUAGES, type BotLanguage } from "@/lib/whatsapp-languages";
+import { LANGUAGE_CHOICE, LANGUAGES, numberHint, type BotLanguage } from "@/lib/whatsapp-languages";
 import { numberList, type Choice } from "@/lib/whatsapp-send";
 
 type CrmProgram = { type?: string; title: string; level: string };
@@ -30,11 +30,12 @@ type CrmNext = { highestLevel: { level: number } | null; nextLevel: number | nul
 /** Something to tap, and the same as text for people who don't get buttons. */
 type Tappable = { text: string; plain: string; choices: Choice[] };
 /**
- * `text` is the whole welcome. People who get buttons are sent `short`, without the suggestions, and then `next`: the
+ * `text` is the whole welcome, for when an answer with its own choices follows; `numbered` the same with its choices numbered,
+ * in the order of next.choices. People who get buttons are sent `short`, without the suggestions, and then `next`: the
  * suggested programs to tap, each asking for its dates and rooms. `context` is the text without the person's name and diary number, and with
  * the levels they missed, kept for the questions that follow. The welcome is kept short on purpose.
  */
-export type Profile = { photo: { url: string; caption: string } | null; text: string; short: string; next: Tappable; context: string };
+export type Profile = { photo: { url: string; caption: string } | null; text: string; numbered: string; short: string; next: Tappable; context: string };
 
 /* ---- Its texts ---- */
 
@@ -186,11 +187,12 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
   /** A suggestion on a line of its own, and the same with its dates and booking addresses for people who can't tap. */
   const item = (label: string, title: string, d: Dated | null) => {
     const line = `${label}: *${t(title)}*`;
-    return { line, full: [line, ...(d ? [...row(d.online), ...row(d.ashram)] : [`   • ${w("noDates")}`])].join("\n") };
+    const full = [line, ...(d ? [...row(d.online), ...row(d.ashram)] : [`   • ${w("noDates")}`])].join("\n");
+    return { line, full, numbered: d ? `${choices.length}. ${full}` : full }; // called right after offer(d)
   };
 
   // The same three as in the app: the next level, the program needed soonest for a higher level, one more that suits anyone.
-  const steps: { line: string; full: string }[] = [];
+  const steps: { line: string; full: string; numbered: string }[] = [];
   if (next.nextLevel && next.nextProgram) {
     const d = dated(next.nextProgram.title, programs, today);
     if (d) offer(d.title, d);
@@ -217,10 +219,12 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
     title: w("guide"),
     description: w("guideText"),
   });
+  const guideAt = choices.push(LANGUAGE_CHOICE) - 1;
 
   const path = journey.join("\n");
   const heading = `*${w("next")}*`;
   const suggestions = steps.length ? `${heading}\n${steps.map((x) => x.full).join("\n")}` : "";
+  const numbered = [heading, ...steps.map((x) => x.numbered), `${guideAt}. ${w("guide")}`, `${guideAt + 1}. ${LANGUAGE_CHOICE.title}`, "", numberHint(lang)].join("\n");
   const gaps = missed.length ? `◻️ ${w("missed")}: ${missed.map((n) => `${n} ${levelName(n)}`).join(", ")}` : "";
   const diary = String(m.diaryNo ?? "").trim();
   const hello = `🙏 *${w("welcome", { name })}*${diary ? `\n📔 ${w("diary")}: ${diary}` : ""}`;
@@ -228,10 +232,11 @@ export async function profileOf(m: CrmMember, lang: BotLanguage): Promise<Profil
   return {
     photo: m.photoUrl?.startsWith("https://") ? { url: m.photoUrl, caption: current ? `${name}\n${levelAt(current)}` : name } : null,
     text: join(hello, path, suggestions, `📱 ${MEMBER_LOGIN_URL}`),
+    numbered: join(hello, path, numbered, `📱 ${MEMBER_LOGIN_URL}`),
     short: join(hello, path, `📱 ${MEMBER_LOGIN_URL}`),
     next: {
       text: join([heading, ...steps.map((x) => x.line)].join("\n"), `👇 ${w("tap")}`),
-      plain: suggestions || `${heading}\n${choices.map((c) => `• ${c.title}`).join("\n")}`,
+      plain: numbered,
       choices,
     },
     context: join(path, gaps, suggestions),

@@ -25,7 +25,7 @@ const FINISH = `- Finish with a line holding only ###, then up to three short fo
 const FINISH_TAP = `- Finish with a line holding only ###, then what the person can tap next, one per line, written as: label | message. The label has at most 20 characters. The message is what the person would write to you, in the language of your answer, complete in itself (which program, which dates, where) and at most 70 characters. For example: 4-6 Jan, Murthal | Rooms for Siddharth Dhyan Yoga, 4-6 January, Murthal
   - After listing programs, dates or rooms, give one line for each of them, up to ten. The label of a room holds its name in short, and its message says to book that room for that program and date.
   - Otherwise give two or three follow-up questions that grow out of this one and that your sources can answer. For a greeting, offer to find a program and to ask about meditation.
-  - The answer must be clear without these lines, and must not mention them, buttons or tapping. Leave out ### and the lines when someone may be in danger.`;
+  - The answer must be clear without these lines, and must not mention them, buttons or tapping. People may choose one by its number, so never number anything in the answer: use - for lists. Leave out ### and the lines when someone may be in danger.`;
 
 /** `lookup`: it can also look up dates, rooms and booking links (src/lib/booking-tools.ts). */
 const instructions = (lookup: boolean) => `You are "Ask Samarthguru", the assistant on the website of Samarthguru Dhara. Visitors ask about the spiritual path and life, and about the organisation.
