@@ -27,7 +27,8 @@
     "milestone13": "तीसरा संबोधि",
     "milestone14": "चौथा संबोधि",
     "milestone26": "पाँचवाँ संबोधि",
-    "diary": "डायरी नंबर"
+    "diary": "डायरी नंबर",
+    "hello": "{name} जी,"
   },
   "en": {
     "welcome": "Welcome, {name} ji!",
@@ -57,7 +58,8 @@
     "milestone13": "Third Enlightenment",
     "milestone14": "Fourth Enlightenment",
     "milestone26": "Fifth Enlightenment",
-    "diary": "Diary number"
+    "diary": "Diary number",
+    "hello": "{name} ji,"
   },
   "bn": {
     "welcome": "স্বাগতম, {name} জি!",
@@ -87,7 +89,8 @@
     "milestone13": "তৃতীয় জ্ঞানদীপ্তি",
     "milestone14": "চতুর্থ জ্ঞানদীপ্তি",
     "milestone26": "পঞ্চম জ্ঞানদীপ্তি",
-    "diary": "ডায়েরি নম্বর"
+    "diary": "ডায়েরি নম্বর",
+    "hello": "{name} জি,"
   },
   "te": {
     "welcome": "స్వాగతం, {name} గారు!",
@@ -117,7 +120,8 @@
     "milestone13": "మూడవ జ్ఞానోదయం",
     "milestone14": "నాల్గవ జ్ఞానోదయం",
     "milestone26": "ఐదవ జ్ఞానోదయం",
-    "diary": "డైరీ నంబర్"
+    "diary": "డైరీ నంబర్",
+    "hello": "{name} గారు,"
   },
   "mr": {
     "welcome": "स्वागत आहे, {name} जी!",
@@ -147,7 +151,8 @@
     "milestone13": "तिसरी संबोधी",
     "milestone14": "चौथी संबोधी",
     "milestone26": "पाचवी संबोधी",
-    "diary": "डायरी क्रमांक"
+    "diary": "डायरी क्रमांक",
+    "hello": "{name} जी,"
   },
   "ta": {
     "welcome": "வரவேற்கிறோம், {name} ஜி!",
@@ -177,7 +182,8 @@
     "milestone13": "மூன்றாம் ஞானோதயம்",
     "milestone14": "நான்காம் ஞானோதயம்",
     "milestone26": "ஐந்தாம் ஞானோதயம்",
-    "diary": "டைரி எண்"
+    "diary": "டைரி எண்",
+    "hello": "{name} ஜி,"
   },
   "gu": {
     "welcome": "સ્વાગત છે, {name} જી!",
@@ -207,7 +213,8 @@
     "milestone13": "ત્રીજી સંબોધિ",
     "milestone14": "ચોથી સંબોધિ",
     "milestone26": "પાંચમી સંબોધિ",
-    "diary": "ડાયરી નંબર"
+    "diary": "ડાયરી નંબર",
+    "hello": "{name} જી,"
   },
   "kn": {
     "welcome": "ಸ್ವಾಗತ, {name} ಜಿ!",
@@ -237,7 +244,8 @@
     "milestone13": "ಮೂರನೇ ಜ್ಞಾನೋದಯ",
     "milestone14": "ನಾಲ್ಕನೇ ಜ್ಞಾನೋದಯ",
     "milestone26": "ಐದನೇ ಜ್ಞಾನೋದಯ",
-    "diary": "ಡೈರಿ ಸಂಖ್ಯೆ"
+    "diary": "ಡೈರಿ ಸಂಖ್ಯೆ",
+    "hello": "{name} ಜಿ,"
   },
   "ml": {
     "welcome": "സ്വാഗതം, {name} ജി!",
@@ -267,7 +275,8 @@
     "milestone13": "മൂന്നാം ജ്ഞാനോദയം",
     "milestone14": "നാലാമത്തെ ജ്ഞാനോദയം",
     "milestone26": "അഞ്ചാമത്തെ ജ്ഞാനോദയം",
-    "diary": "ഡയറി നമ്പർ"
+    "diary": "ഡയറി നമ്പർ",
+    "hello": "{name} ജി,"
   },
   "pa": {
     "welcome": "ਜੀ ਆਇਆਂ ਨੂੰ, {name} ਜੀ!",
@@ -297,7 +306,8 @@
     "milestone13": "ਤੀਜੀ ਸੰਬੋਧੀ",
     "milestone14": "ਚੌਥੀ ਸੰਬੋਧੀ",
     "milestone26": "ਪੰਜਵੀਂ ਸੰਬੋਧੀ",
-    "diary": "ਡਾਇਰੀ ਨੰਬਰ"
+    "diary": "ਡਾਇਰੀ ਨੰਬਰ",
+    "hello": "{name} ਜੀ,"
   },
   "or": {
     "welcome": "ସ୍ୱାଗତ, {name} ଜୀ!",
@@ -327,7 +337,8 @@
     "milestone13": "ତୃତୀୟ ସମ୍ବୋଧି",
     "milestone14": "ଚତୁର୍ଥ ସମ୍ବୋଧି",
     "milestone26": "ପଞ୍ଚମ ସମ୍ବୋଧି",
-    "diary": "ଡାଏରୀ ନମ୍ବର"
+    "diary": "ଡାଏରୀ ନମ୍ବର",
+    "hello": "{name} ଜୀ,"
   },
   "ur": {
     "welcome": "خوش آمدید، {name} جی!",
@@ -357,7 +368,8 @@
     "milestone13": "تیسری سمبودھی",
     "milestone14": "چوتھی سمبودھی",
     "milestone26": "پانچویں سمبودھی",
-    "diary": "ڈائری نمبر"
+    "diary": "ڈائری نمبر",
+    "hello": "{name} جی،"
   },
   "as": {
     "welcome": "স্বাগতম, {name} জী!",
@@ -387,7 +399,8 @@
     "milestone13": "তৃতীয় সম্বোধি",
     "milestone14": "চতুৰ্থ সম্বোধি",
     "milestone26": "পঞ্চম সম্বোধি",
-    "diary": "ডায়েৰী নম্বৰ"
+    "diary": "ডায়েৰী নম্বৰ",
+    "hello": "{name} জী,"
   },
   "ne": {
     "welcome": "स्वागत छ, {name} जी!",
@@ -417,7 +430,8 @@
     "milestone13": "तेस्रो सम्बोधि",
     "milestone14": "चौथो सम्बोधि",
     "milestone26": "पाँचौँ सम्बोधि",
-    "diary": "डायरी नम्बर"
+    "diary": "डायरी नम्बर",
+    "hello": "{name} जी,"
   },
   "sa": {
     "welcome": "स्वागतम्, {name} जी!",
@@ -447,7 +461,8 @@
     "milestone13": "तृतीया सम्बोधिः",
     "milestone14": "चतुर्थी सम्बोधिः",
     "milestone26": "पञ्चमी सम्बोधिः",
-    "diary": "डायरी-सङ्ख्या"
+    "diary": "डायरी-सङ्ख्या",
+    "hello": "{name} जी,"
   },
   "mai": {
     "welcome": "स्वागत अछि, {name} जी!",
@@ -477,7 +492,8 @@
     "milestone13": "तेसर संबोधि",
     "milestone14": "चारिम संबोधि",
     "milestone26": "पाँचम संबोधि",
-    "diary": "डायरी नंबर"
+    "diary": "डायरी नंबर",
+    "hello": "{name} जी,"
   },
   "kok": {
     "welcome": "येवकार, {name} जी!",
@@ -507,7 +523,8 @@
     "milestone13": "तिसरी संबोधी",
     "milestone14": "चवथी संबोधी",
     "milestone26": "पांचवी संबोधी",
-    "diary": "डायरी क्रमांक"
+    "diary": "डायरी क्रमांक",
+    "hello": "{name} जी,"
   },
   "sd": {
     "welcome": "ڀليڪار، {name} جي!",
@@ -537,7 +554,8 @@
     "milestone13": "ٽين سمبوڌي",
     "milestone14": "چوٿين سمبوڌي",
     "milestone26": "پنجين سمبوڌي",
-    "diary": "ڊائري نمبر"
+    "diary": "ڊائري نمبر",
+    "hello": "{name} جي،"
   },
   "ks": {
     "welcome": "خوٚش آمدید، {name} جی!",
@@ -567,7 +585,8 @@
     "milestone13": "ترٛیٚیِم سمبودھی",
     "milestone14": "ژوٗرِم سمبودھی",
     "milestone26": "پانٛژِم سمبودھی",
-    "diary": "ڈایری نمبر"
+    "diary": "ڈایری نمبر",
+    "hello": "{name} جی،"
   },
   "doi": {
     "welcome": "स्वागत ऐ, {name} जी!",
@@ -597,7 +616,8 @@
     "milestone13": "त्री संबोधि",
     "milestone14": "चौथी संबोधि",
     "milestone26": "पंजमी संबोधि",
-    "diary": "डायरी नंबर"
+    "diary": "डायरी नंबर",
+    "hello": "{name} जी,"
   },
   "brx": {
     "welcome": "गथायनाय जाबाय, {name} जी!",
@@ -627,7 +647,8 @@
     "milestone13": "थामथि गियान-फोजोंनाय",
     "milestone14": "ब्रैथि गियान-फोजोंनाय",
     "milestone26": "बाथि गियान-फोजोंनाय",
-    "diary": "डायरी नम्बर"
+    "diary": "डायरी नम्बर",
+    "hello": "{name} जी,"
   },
   "mni": {
     "welcome": "ꯇꯔꯥꯝꯅꯥ ꯑꯣꯀꯆꯔꯤ, {name} ꯖꯤ!",
@@ -657,7 +678,8 @@
     "milestone13": "ꯇꯔꯦꯠꯁꯨꯕꯥ ꯑꯦꯅꯂꯥꯏꯇꯦꯟꯃꯦꯟꯇ",
     "milestone14": "ꯃꯔꯤꯁꯨꯕꯥ ꯑꯦꯅꯂꯥꯏꯇꯦꯟꯃꯦꯟꯇ",
     "milestone26": "ꯃꯉꯥꯁꯨꯕꯥ ꯑꯦꯅꯂꯥꯏꯇꯦꯟꯃꯦꯟꯇ",
-    "diary": "ꯗꯥꯌꯔꯤ ꯅꯝꯕꯔ"
+    "diary": "ꯗꯥꯌꯔꯤ ꯅꯝꯕꯔ",
+    "hello": "{name} ꯖꯤ,"
   },
   "sat": {
     "welcome": "ᱥᱟᱹᱜᱩᱱ ᱫᱟᱨᱟᱢ, {name} ᱡᱤ!",
@@ -687,10 +709,11 @@
     "milestone13": "ᱛᱮᱥᱟᱨ ᱜᱮᱭᱟᱱ ᱨᱟᱠᱟᱵᱽ",
     "milestone14": "ᱯᱩᱱᱟᱜ ᱜᱮᱭᱟᱱ ᱨᱩᱣᱟᱹᱲ",
     "milestone26": "ᱢᱚᱬᱮ ᱟᱱᱟᱜ ᱜᱮᱭᱟᱱ ᱨᱩᱣᱟᱹᱲ",
-    "diary": "ᱰᱟᱭᱨᱤ ᱱᱚᱢᱵᱚᱨ"
+    "diary": "ᱰᱟᱭᱨᱤ ᱱᱚᱢᱵᱚᱨ",
+    "hello": "{name} ᱡᱤ,"
   },
   "ja": {
-    "welcome": "ようこそ、 {name}さん！",
+    "welcome": "ようこそ、{name}さん！",
     "here": "現在地",
     "start": "あなたの道はここから始まる",
     "done": "実施されたプログラム",
@@ -717,6 +740,7 @@
     "milestone13": "第三の悟り",
     "milestone14": "第四の悟り",
     "milestone26": "第五の悟り",
-    "diary": "ダイアリー番号"
+    "diary": "ダイアリー番号",
+    "hello": "{name}さん、"
   }
 }
