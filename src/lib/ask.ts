@@ -8,6 +8,7 @@
  */
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { MEMBER_INSTRUCTIONS, MEMBER_TOOL } from "@/lib/member-tools";
 import { buildSiteSummary } from "@/lib/site-summary";
 import { CONTACT } from "@/lib/site";
 import { BOOKING_TOOLS, bookingInstructions, runBookingTool } from "@/lib/booking-tools";
@@ -128,8 +129,9 @@ export function cleanTurns(value: unknown): Turn[] {
  * The answer as it is written: the text, with [n] after what a video supports, then a line "###" and follow-up questions,
  * then SOURCES_MARK and the videos as JSON (readReply in src/lib/assistant.ts reads it).
  * `language` is one the site does not offer itself. With `bookings`, Claude can also look up programs, rooms and booking links.
+ * `member` reads the record of the person who asks.
  */
-export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings = false, language: given }: { bookings?: boolean; language?: Wanted } = {}): Promise<ReadableStream<Uint8Array>> {
+export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings = false, language: given, member }: { bookings?: boolean; language?: Wanted; member?: () => Promise<string> } = {}): Promise<ReadableStream<Uint8Array>> {
   const code = Object.hasOwn(ANSWER_LANGUAGES, String(wanted)) ? (wanted as AnswerLanguage) : undefined;
   const chosen = Boolean(given ?? code);
   const written = code ?? languageOf(messages[messages.length - 1].content);
@@ -141,6 +143,7 @@ export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings
     { type: "text", text: await systemPrompt(bookings), cache_control: { type: "ephemeral" } },
     { type: "text", text: language ? `The visitor ${chosen ? "chose" : "writes in"} ${language.name}. ${inLanguage}` : inLanguage },
     ...(bookings ? [{ type: "text" as const, text: bookingInstructions() }] : []),
+    ...(member ? [{ type: "text" as const, text: MEMBER_INSTRUCTIONS }] : []),
   ];
   const claude = (client ??= new Anthropic());
   const conversation: Anthropic.Beta.BetaMessageParam[] = messages;
@@ -180,7 +183,7 @@ export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings
               // A declined question is passed to another model, which Haiku does not offer.
               ...(MODEL.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01" as const], fallbacks: "default" as const }),
               system,
-              tools: bookings ? [SEARCH_TOOL, ...BOOKING_TOOLS] : [SEARCH_TOOL],
+              tools: [SEARCH_TOOL, ...(bookings ? BOOKING_TOOLS : []), ...(member ? [MEMBER_TOOL] : [])],
               tool_choice: { type: round < (bookings ? MAX_LOOKUPS : MAX_SEARCHES) ? "auto" : "none" },
               messages: conversation,
             },
@@ -214,6 +217,7 @@ export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings
                 .filter((b) => b.type === "tool_use")
                 .map(async (b): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
                   try {
+                    if (member && b.name === MEMBER_TOOL.name) return { type: "tool_result", tool_use_id: b.id, content: await member() };
                     return { type: "tool_result", tool_use_id: b.id, content: (bookings ? await runBookingTool(b.name, b.input) : undefined) ?? (await search(b.input)) };
                   } catch (e) {
                     console.error(`assistant: ${b.name} failed:`, e);
