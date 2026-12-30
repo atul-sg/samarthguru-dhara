@@ -33,6 +33,37 @@ const STATUSES = ["sent", "delivered", "read", "failed"];
 const UNANSWERED = ["reaction", "sticker", "system", "unsupported", "unknown", "nfm_reply", "call_permission_reply", "order"];
 const first = (o: Json, keys: string[]) => keys.map((k) => s(o[k])).find(Boolean) ?? "";
 
+const MEDIA = ["image", "audio", "voice", "ptt", "video", "document", "file", "location", "contact", "contacts", "media"];
+/** Events of the same form that are not a message someone wrote to us. Our own answers are also known by their words (takeIncoming). */
+const NOT_FROM_THEM = /outgoing|outbound|agent|status|deliver/i;
+/** With the country code: a number written without it is taken for an Indian one. */
+const fullNumber = (n: string) => n.replace(/\D/g, "").replace(/^0?([6-9]\d{9})$/, "91$1");
+/** A field that says what a callback is, for the log; "?" if it looks like anything but a plain word. */
+const word = (v: unknown) => (/^[\w.-]{0,30}$/.test(s(v)) ? s(v) || "-" : "?");
+
+/**
+ * How Ozonetel really posts a message (seen 2026-12-30): { event, campaign_number, caller: { phone_number }, data: { type,
+ * body: { msgId, type, timestamp, body } } }. The values of event and the types are not documented, so they are logged.
+ */
+function readOzonetel(m: Json, ours: string): Incoming | null {
+  const { caller, data } = m as { caller: Json; data: Json };
+  const content = isObject(data.body) ? data.body : {};
+  const type = s(content.type).toLowerCase();
+  const stamp = s(content.timestamp);
+  const about = `event ${word(m.event)}, type ${word(data.type)}/${word(content.type)}, time ${stamp.slice(0, 40).replace(/\d/g, "9").replace(/[^9\s:.,TZ+/-]/g, "x")}`;
+  const phone = fullNumber(s(caller.phone_number)) || fullNumber(s(caller.id));
+  const text = s(content.body) || s(content.Body);
+  const kind = MEDIA.includes(type) || MEDIA.includes(s(data.type).toLowerCase()) ? "other" : "text";
+  const skip = [m.event, data.type, content.type].some((v) => NOT_FROM_THEM.test(s(v))) || UNANSWERED.includes(type) || phone === ours;
+  const readable = /^\d{8,15}$/.test(phone) && (kind === "other" || Boolean(text));
+  console.log(`whatsapp: from Ozonetel: ${about}${skip ? ", nothing to answer" : readable ? "" : ", no number or text"}`);
+  if (skip || !readable) return null;
+  const seconds = Number(stamp);
+  const at = seconds > 1e12 ? seconds : seconds > 1.5e9 ? seconds * 1000 : Date.now();
+  const id = s(content.msgId) || createHash("sha256").update(`${phone}|${Math.floor(at / 60_000)}|${text}`).digest("hex");
+  return { id: id.slice(0, 200), phone, kind, body: kind === "text" ? text.slice(0, 1500) : "", at };
+}
+
 /** null: read, but nothing to answer. undefined: not a message we can read. */
 function readMessage(m: Json, ours: string): Incoming | null | undefined {
   const inner = isObject(m.message) ? m.message : {};
@@ -58,7 +89,8 @@ function readMessage(m: Json, ours: string): Incoming | null | undefined {
 
 /**
  * Sorts a callback into people's messages and statuses of ours. The send API's guide says incoming messages come to this
- * address too but not how they look, so both WhatsApp's own envelope (entry, changes, value, messages) and a bare message are read.
+ * address too but not how they look, so besides the form seen so far (readOzonetel), WhatsApp's own envelope (entry, changes,
+ * value, messages) and a bare message are read.
  */
 export function readIncoming(body: unknown): { messages: Incoming[]; statuses: Json[]; ignored: number } {
   let ignored = 0;
@@ -68,6 +100,12 @@ export function readIncoming(body: unknown): { messages: Incoming[]; statuses: J
     if (depth > 8) return;
     if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
     if (!isObject(v)) return;
+    if (isObject(v.caller) && isObject(v.data)) {
+      const m = readOzonetel(v, businessNumber());
+      if (m) messages.push(m);
+      else ignored++;
+      return;
+    }
     const wrapped = ["entry", "changes", "value", "messages", "statuses", "data", "payload"].filter((k) => v[k] && typeof v[k] === "object");
     if (wrapped.length) return wrapped.forEach((k) => walk(v[k], depth + 1));
     if (STATUSES.includes(s(v.status).toLowerCase()) && (v.queue_id || v.recipient_id || v.MetaMessageId || v.id)) return void statuses.push(v);
@@ -213,6 +251,12 @@ export function takeIncoming(messages: Incoming[]): void {
     }
     if (Date.now() - m.at > TOO_OLD) {
       console.log("whatsapp: incoming older than 30 minutes, not answered");
+      continue;
+    }
+    // Our own answer coming back must never be answered, or the bot would talk to itself.
+    const mine = m.kind === "text" && db().prepare("SELECT answer FROM ask WHERE phone = ? AND answer <> '' ORDER BY id DESC LIMIT 5").all(m.phone).some((r) => m.body.startsWith(String(r.answer).slice(0, 60)) && String(r.answer).length > 20);
+    if (mine || Object.values(TEXTS).some((t) => [t.onlyText, t.sorry, t.slow].some((x) => x && m.body.startsWith(x)))) {
+      console.log("whatsapp: our own answer came back, not answered");
       continue;
     }
     const { changes } = db().prepare("INSERT OR IGNORE INTO ask (wamid, phone, kind, question, at) VALUES (?, ?, ?, ?, ?)").run(m.id, m.phone, m.kind, m.body, Date.now());
