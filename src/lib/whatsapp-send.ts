@@ -4,7 +4,7 @@
  *
  * Settings (server, read at runtime): OZONETEL_API_KEY, OZONETEL_WA_NUMBER, OZONETEL_WA_URL for text, and for pictures and choices
  * to tap, which go through another address of Ozonetel (its "WhatsApp Messaging API" guide, v1.0):
- * OZONETEL_WA_PHONE_ID: WhatsApp's id of the business number, (Meta's "Phone number ID"). Without it everyone gets text.
+ * OZONETEL_WA_PHONE_ID: WhatsApp's id of the business number (Meta's "Phone number ID"). Without it everyone gets text.
  * The same API key works there, as the Authorization header (tried 2026-12-31). OZONETEL_WA_WIDGET_URL: only for tests.
  * WHATSAPP_BUTTONS: who gets them. Empty or "off" is nobody, "on" is everyone, otherwise phone numbers. Such a phone can write
  * "button test" to try them (whatsapp-bot.ts). Everyone else gets the same as text.
