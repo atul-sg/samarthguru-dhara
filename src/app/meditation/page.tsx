@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CtaStrip, PageHead, Section, SectionHead } from "@/components/ui";
 import { GuideCards } from "@/components/MeditationGuide";
-import { MEDITATION_GUIDES } from "@/lib/meditation-guides";
+import { PRACTICE_GUIDES, WISDOM_GUIDES } from "@/lib/meditation-guides";
 import { pageMeta } from "@/lib/seo";
 import { PHOTOS } from "@/lib/site";
 
@@ -16,10 +16,14 @@ export default function MeditationGuidesPage() {
         title="Meditation guides"
         lead="Clear answers to the questions seekers ask most, drawn from the discourses of Samarthguru Siddharth Aulia."
         image={PHOTOS.dhyanOutdoor}
-        imageAlt="Seekers meditating outdoors"
+        imageAlt="A seeker meditating outdoors"
       />
       <Section>
-        <GuideCards guides={MEDITATION_GUIDES} />
+        <GuideCards guides={PRACTICE_GUIDES} />
+        <div className="mt-20">
+          <SectionHead eyebrow="Wisdom" title="Questions of life and death" lead="What Samarthguru says about karma, death and what lies beyond." />
+          <GuideCards guides={WISDOM_GUIDES} />
+        </div>
       </Section>
       <Section tone="cream">
         <SectionHead

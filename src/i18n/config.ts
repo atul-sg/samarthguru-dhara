@@ -22,8 +22,12 @@ const HINDI_PAGES = new Set([
   "/learning-training/",
   "/lifestyle-wisdom/",
   "/meditation/",
+  "/meditation/benefits-of-meditation/",
+  "/meditation/best-time-to-meditate/",
+  "/meditation/guided-meditation/",
   "/meditation/how-to-meditate/",
   "/meditation/how-to-stop-overthinking/",
+  "/meditation/meditation-for-sleep/",
   "/meditation/meditation-for-stress/",
   "/meditation/what-is-kundalini-awakening/",
   "/meditation/what-is-samadhi/",
@@ -44,6 +48,8 @@ const HINDI_PAGES = new Set([
   "/upcoming-program/",
   "/volunteer/",
   "/wisdom/",
+  "/wisdom/what-happens-after-death/",
+  "/wisdom/what-is-karma/",
 ]);
 /** Pages with a changing last part: /upcoming-program/<program>/, /books-catalog/<book>/ and /centres/<city>/. */
 const HINDI_DETAIL = /^\/(upcoming-program|books-catalog|centres)\/[^/]+\/$/;

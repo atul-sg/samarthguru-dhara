@@ -4,7 +4,7 @@ import { Crumbs, CtaStrip, Eyebrow, FaqList, Section, SectionHead } from "@/comp
 import YouTube from "@/components/YouTube";
 import { PHOTOS } from "@/lib/site";
 import { SITE_URL, ldJson } from "@/lib/seo";
-import { MEDITATION_GUIDES, guidePath, type Guide } from "@/lib/meditation-guides";
+import { PRACTICE_GUIDES, WISDOM_GUIDES, guidePath, guideVideos, type Guide } from "@/lib/meditation-guides";
 
 const absolute = (url: string) => new URL(url, `${SITE_URL}/`).href;
 
@@ -28,7 +28,7 @@ const structured = (g: Guide) => [
     "@type": "FAQPage",
     mainEntity: g.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
   },
-  ...g.videos.map((v) => ({
+  ...guideVideos(g).map((v) => ({
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: v.title,
@@ -59,16 +59,21 @@ export function GuideCards({ guides }: { guides: Guide[] }) {
   );
 }
 
+/** "38:03", for the place in a video where a practice begins. */
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 export default function MeditationGuide({ guide: g }: { guide: Guide }) {
+  const wisdom = g.section === "wisdom";
+  const more = (wisdom ? [...WISDOM_GUIDES, ...PRACTICE_GUIDES] : PRACTICE_GUIDES).filter((x) => x.slug !== g.slug);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(structured(g))} />
       <section className="border-b border-gold bg-cream pb-14 pt-10">
         <div className="wrap">
-          <Crumbs items={[{ label: "Meditation guides", href: "/meditation/" }, { label: g.h1 }]} />
+          <Crumbs items={[wisdom ? { label: "Wisdom", href: "/wisdom/" } : { label: "Meditation guides", href: "/meditation/" }, { label: g.h1 }]} />
           <div className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
             <div className="rise">
-              <Eyebrow>Meditation guide</Eyebrow>
+              <Eyebrow>{wisdom ? "Wisdom" : "Meditation guide"}</Eyebrow>
               <h1 className="mb-5 text-forest" style={{ fontSize: "clamp(2.1rem, 4.4vw, 3.4rem)" }}>
                 {g.h1}
               </h1>
@@ -80,7 +85,40 @@ export default function MeditationGuide({ guide: g }: { guide: Guide }) {
         </div>
       </section>
 
-      <Section>
+      {g.practices && (
+        <Section>
+          <div className="grid gap-16">
+            {g.practices.map(({ h, length, p, steps, video }) => (
+              <section key={h} className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
+                <div>
+                  <YouTube id={video.id} title={h} start={video.start} copy />
+                  <p className="mt-3 text-sm text-muted">
+                    <span>From the discourse:</span> <span>{video.title}</span>
+                    {video.start !== undefined && (
+                      <>
+                        {" · "}
+                        <span>The practice begins at</span> {clock(video.start)}
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <h2 className="mb-1 text-2xl md:text-3xl">{h}</h2>
+                  <p className="mb-4 font-semibold text-forest">{length}</p>
+                  <p className="mb-4 text-muted">{p}</p>
+                  <ol className="grid list-decimal gap-2 pl-6 text-muted marker:font-bold marker:text-forest">
+                    {steps.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ol>
+                </div>
+              </section>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section tone={g.practices ? "mist" : undefined}>
         <article className="mx-auto grid max-w-3xl gap-12 text-[1.05rem]">
           {g.sections.map((s) => (
             <section key={s.h}>
@@ -110,17 +148,19 @@ export default function MeditationGuide({ guide: g }: { guide: Guide }) {
         </article>
       </Section>
 
-      <Section tone="mist">
-        <SectionHead eyebrow="Watch" title="Hear it from Samarthguru" lead="This guide is drawn from these discourses." />
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {g.videos.map((v) => (
-            <div key={v.id}>
-              <YouTube id={v.id} title={v.title} copy />
-              <h3 className="mt-3 text-lg">{v.title}</h3>
-            </div>
-          ))}
-        </div>
-      </Section>
+      {g.videos.length > 0 && (
+        <Section tone="mist">
+          <SectionHead eyebrow="Watch" title="Hear it from Samarthguru" lead="This guide is drawn from these discourses." />
+          <div className={`grid gap-6 sm:grid-cols-2 ${g.videos.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3"}`}>
+            {g.videos.map((v) => (
+              <div key={v.id}>
+                <YouTube id={v.id} title={v.title} start={v.start} copy />
+                <h3 className="mt-3 text-lg">{v.title}</h3>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section>
         <div className="mx-auto max-w-3xl">
@@ -138,8 +178,8 @@ export default function MeditationGuide({ guide: g }: { guide: Guide }) {
         />
         <CtaStrip registerHref="/siddharth-dhyan-yoga/" registerLabel="See the program" />
         <div className="mt-16">
-          <SectionHead title="More meditation guides" />
-          <GuideCards guides={MEDITATION_GUIDES.filter((x) => x.slug !== g.slug).slice(0, 3)} />
+          <SectionHead title={wisdom ? "More guides" : "More meditation guides"} />
+          <GuideCards guides={more.slice(0, 3)} />
         </div>
       </Section>
     </>

@@ -229,11 +229,11 @@ export const SEO: Record<string, Seo> = {
     imageAlt: "A seeker in meditation",
   },
   "/meditation/": {
-    title: "Meditation Guides: How to Meditate and More",
+    title: "Meditation Guides and Free Guided Meditation",
     description:
-      "Learn how to meditate, what Samadhi and Kundalini awakening are, and how to ease stress and overthinking, from Samarthguru Siddharth's discourses.",
+      "Learn how to meditate, practise with free guided meditations on video, and read about sleep, stress, Samadhi and karma, from Samarthguru Siddharth.",
     image: PHOTOS.dhyanOutdoor,
-    imageAlt: "Seekers meditating outdoors",
+    imageAlt: "A seeker meditating outdoors",
   },
   ...Object.fromEntries(
     MEDITATION_GUIDES.map((g) => [guidePath(g), { title: g.title, description: g.description, image: PHOTOS[g.photo], imageAlt: g.photoAlt }]),

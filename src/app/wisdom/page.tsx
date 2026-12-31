@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { ArrowUpRight, BookOpen, CalendarHeart, Flower2, Users } from "lucide-react";
+import { GuideCards } from "@/components/MeditationGuide";
+import { WISDOM_GUIDES } from "@/lib/meditation-guides";
 import { CtaStrip, PageHead, Section, SectionHead } from "@/components/ui";
 import { festivalsHref } from "@/lib/site";
 import { ARTICLES, articleImage, articleUrl } from "@/lib/content";
@@ -38,6 +40,10 @@ export default function WisdomPage() {
             </a>
           ))}
         </div>
+      </Section>
+      <Section tone="mist">
+        <SectionHead title="Questions of life and death" lead="What Samarthguru says about karma, death and what lies beyond." />
+        <GuideCards guides={WISDOM_GUIDES} />
       </Section>
       <Section tone="cream">
         <SectionHead eyebrow="From the blog" title="Latest articles" />
