@@ -13,7 +13,7 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
-import { businessNumber, canTap, FORM_COUNT, fullNumber, numberList, refused, seenForms, sendChoices, sendPicture, sendText, tryChoices, tryPicture, MAX_BODY, type Choice, type Kind, type Sent } from "@/lib/whatsapp-send";
+import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendPicture, sendText, MAX_BODY, type Choice, type Sent } from "@/lib/whatsapp-send";
 import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 import { SITE_URL } from "@/lib/seo";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
@@ -296,8 +296,6 @@ function db(): DatabaseSync {
       delivery TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, answered_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS language (phone TEXT PRIMARY KEY, code TEXT NOT NULL, at INTEGER NOT NULL);
-    -- Which form of Ozonetel's messages was seen on a phone (formTest).
-    CREATE TABLE IF NOT EXISTS form (kind TEXT PRIMARY KEY, n INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS ask_phone ON ask (phone, at);
     CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);
     -- When a number last got its member's profile, and the message (ask.id) that was answered with "which member are you?".
@@ -309,7 +307,6 @@ function db(): DatabaseSync {
     if (!opened.prepare("PRAGMA table_info(welcome)").all().some((c) => c.name === column)) opened.exec(`ALTER TABLE welcome ADD COLUMN ${column} TEXT`);
   }
   store.waDb = opened;
-  for (const { kind, n } of opened.prepare("SELECT kind, n FROM form").all()) if (Number(n) <= FORM_COUNT) seenForms[kind as Kind] = Number(n);
   // Left half done when the server stopped: answered now if still fresh.
   opened.prepare("UPDATE ask SET status = CASE WHEN at > ? THEN 'NEW' ELSE 'EXPIRED' END WHERE status IN ('NEW', 'ANSWERING')").run(Date.now() - TOO_OLD);
   for (const r of opened.prepare("SELECT DISTINCT phone FROM ask WHERE status = 'NEW'").all()) startAnswering(String(r.phone));
@@ -432,7 +429,7 @@ async function answerNew(phone: string): Promise<void> {
     if (hour.length > HOUR_LIMIT || recent.length > DAY_LIMIT) return await finish("LIMITED", hour.some((r) => r.status === "LIMITED") ? "" : notice("slow", question, chosen));
     if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : notice("onlyText", "", chosen));
 
-    const test = canTap(phone) ? await formTest(phone, question) : "";
+    const test = canTap(phone) ? await buttonTest(phone, question) : "";
     if (test) return await finish("LANGUAGE", test);
 
     const asked = languageAsked(question);
@@ -481,44 +478,21 @@ async function answerNew(phone: string): Promise<void> {
   }
 }
 
-/* ---- Finding the form in which pictures and buttons arrive ---- */
-
-/** Ozonetel's own upload, from the bot flow of the captured messages, so a picture that is missing is not the fault of our server. */
-const TEST_PICTURE = "https://chat-flow-uploads.s3.ap-south-1.amazonaws.com/chatUploads/0cff5cc9b8432421c90cc16e86d57a72";
-
-/**
- * For the trial numbers of WHATSAPP_BUTTONS. "button test" sends a picture and buttons in each form; tapping a button, or
- * writing "photo 2", keeps the form that arrived, which is used from then on. Answers what to say, or "" for any other message.
- */
-async function formTest(phone: string, said: string): Promise<string> {
-  const keep = (kind: Kind, n: number) => {
-    db().prepare("INSERT INTO form (kind, n) VALUES (?, ?) ON CONFLICT (kind) DO UPDATE SET n = excluded.n").run(kind, n);
-    seenForms[kind] = n;
-    console.log(`whatsapp: ${kind} arrive in form ${n}`);
+/** For the numbers of WHATSAPP_BUTTONS: "button test" sends a photo, buttons and a list, and says what Ozonetel took. "" for any other message. */
+async function buttonTest(phone: string, said: string): Promise<string> {
+  if (!/^buttons? test$/i.test(said.trim())) return "";
+  const row = (title: string): Choice => ({ id: title, title });
+  const sent = {
+    Photo: await sendPicture(phone, `${here() || SITE_URL}/photos/ashram-garden.jpg`, "Test photo"),
+    Buttons: await sendChoices(phone, { text: "Test buttons", choices: [row("My profile"), row("Language")], plain: "Test buttons, sent as text" }),
+    List: await sendChoices(phone, { text: "Test list", choices: [row("My profile"), row("Language"), row("Hindi"), row("English")], plain: "Test list, sent as text" }),
   };
-  const text = said.trim().toLowerCase();
-  if (/^buttons? test$/.test(text)) {
-    db().exec("DELETE FROM form");
-    for (const kind of ["photo", "buttons", "list"] as const) delete seenForms[kind];
-    for (let n = 1; n <= FORM_COUNT; n++) await tryPicture(phone, n, TEST_PICTURE, `Test photo ${n}`);
-    for (let n = 1; n <= FORM_COUNT; n++) await tryChoices(phone, n, "buttons", `Test buttons ${n}`, [{ id: `Buttons work ${n}`, title: `Buttons work ${n}` }, { id: "Language", title: "Language" }]);
-    return `I sent ${FORM_COUNT} test photos and ${FORM_COUNT} test messages with buttons.\n\n• If you see buttons, tap "Buttons work".\n• If you see a photo, write the number under it, for example: photo 2\n• If you see neither, nothing changes: you keep getting text.`;
-  }
-  const [, what, number] = /^(buttons work|list works|photo) (\d)$/.exec(text) ?? [];
-  const n = Number(number);
-  if (!what || n < 1 || n > FORM_COUNT) return "";
-  if (what === "photo") {
-    keep("photo", n);
-    if (here()) await tryPicture(phone, n, `${here()}/photos/ashram-garden.jpg`, "A photo from our own website");
-    return `Photos arrive in form ${n}, so I use it from now on. I also sent a photo from our own website: please check that you see it. Then write "my profile" to see the member photo.`;
-  }
-  if (what === "list works") {
-    keep("list", n);
-    return "Lists work too, so I use them from now on.";
-  }
-  keep("buttons", n);
-  await tryChoices(phone, n, "list", "Test list", [{ id: `List works ${n}`, title: `List works ${n}`, description: "Tap this row" }, { id: "Language", title: "Language", description: "Choose your language" }]);
-  return `Buttons arrive in form ${n}, so I use them from now on. I also sent a list: if you see it, open it and tap "List works".`;
+  const lines = Object.entries(sent).map(([what, { error, refused }]) => {
+    const problem = refused ?? error;
+    if (problem) console.error(`whatsapp: button test, ${what}: ${problem}`);
+    return `${what}: ${problem ? `not taken (${problem.slice(0, 200)})` : "sent"}`;
+  });
+  return `${lines.join("\n")}\n\nPlease check that you see each one that was sent, and tap a button.`;
 }
 
 const NOBODY = { name: "", diary: "" };
