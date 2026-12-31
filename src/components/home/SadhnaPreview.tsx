@@ -21,7 +21,8 @@ export default async function SadhnaPreview() {
           <Link
             href="/sadhna-path/"
             aria-label="Open the sadhna path"
-            className="relative block h-[420px] overflow-hidden rounded-lg bg-gradient-to-b from-sun via-sun-soft to-cream-soft shadow-soft sm:h-[540px]"
+            data-theme="light"
+            className="relative block h-[420px] overflow-hidden rounded-lg bg-gradient-to-b from-sun via-sun-soft to-cream-soft shadow-soft dark:brightness-[.8] sm:h-[540px]"
           >
             <span
               className="absolute left-1/2 top-[15.5%] aspect-square w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full"

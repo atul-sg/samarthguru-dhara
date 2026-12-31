@@ -44,7 +44,7 @@ export default function PathScene({
 
   return L(
     <div className="grid overflow-hidden rounded-lg bg-white shadow-soft lg:grid-cols-[1.55fr_1fr]">
-      <div className="relative h-[500px] overflow-hidden bg-gradient-to-b from-sun via-sun-soft to-cream-soft sm:h-[640px]">
+      <div data-theme="light" className="relative h-[500px] overflow-hidden bg-gradient-to-b dark:brightness-[.8] from-sun via-sun-soft to-cream-soft sm:h-[640px]">
         <div
           className="absolute left-1/2 top-[15.5%] aspect-square w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-700"
           style={{ background: "radial-gradient(circle, #fff 0%, #fff8e1 22%, transparent 68%)", opacity: 0.45 + 0.55 * (Math.min(level, summit) / summit) }}
@@ -133,7 +133,7 @@ export default function PathScene({
                   type="button"
                   onClick={() => go(n)}
                   aria-pressed={n === level}
-                  className={`flex h-full w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left transition hover:bg-white/10 lg:flex-col lg:items-start ${n === level ? "bg-white/15" : ""}`}
+                  className={`flex h-full w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left transition hover:bg-light/10 lg:flex-col lg:items-start ${n === level ? "bg-light/15" : ""}`}
                 >
                   <span className={`relative grid h-14 w-14 shrink-0 place-items-center font-head text-lg font-extrabold ${n <= level ? "text-ink" : "text-sun"}`}>
                     <Burst className={`absolute inset-0 ${n <= level ? "fill-sun" : "fill-none stroke-sun [stroke-width:4]"}`} />

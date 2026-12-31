@@ -10,6 +10,7 @@ import HashRedirect from "@/components/HashRedirect";
 import { CONTACT, LOGO, PHOTOS, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from "@/lib/site";
 import { DEFAULT_IMAGE, NOINDEX, SITE_URL, ldJson } from "@/lib/seo";
 import { getAnnouncement, getKendraStats } from "@/lib/cal";
+import { THEME_SCRIPT } from "@/lib/theme";
 import LangRoot from "@/i18n/LangRoot";
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-manrope" });
@@ -99,7 +100,11 @@ const SITE_LD = [
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [stats, next] = await Promise.all([getKendraStats(), getAnnouncement().catch(() => null)]);
   return (
-    <html lang="en" className={`${manrope.variable} ${inter.variable} ${cormorant.variable} ${devanagari.variable}`}>
+    // The theme script sets data-theme before React starts.
+    <html lang="en" suppressHydrationWarning className={`${manrope.variable} ${inter.variable} ${cormorant.variable} ${devanagari.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={ldJson([ORG_LD, ...SITE_LD])} />
         <HashRedirect />

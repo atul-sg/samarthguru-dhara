@@ -121,7 +121,7 @@ function Playing({ video: v, language, close }: { video: VideoSource; language: 
       <YouTube id={v.id} title={v.title} copy autoPlay start={v.start} chatLanguage={language} className="aspect-video" />
       <div className="flex items-center gap-3 py-1.5 pl-4 pr-1.5">
         <p className="line-clamp-2 min-w-0 flex-1 text-[0.9rem] font-medium leading-snug">{v.title}</p>
-        <button type="button" onClick={close} aria-label={L("Close")} title={L("Close")} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/15">
+        <button type="button" onClick={close} aria-label={L("Close")} title={L("Close")} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-light/15">
           <X size={20} />
         </button>
       </div>
@@ -344,7 +344,7 @@ export default function Assistant() {
       watch={(id) => setWatching(id ? { answer: i, id } : null)}
     />
   );
-  const iconButton = "grid h-11 w-10 place-items-center rounded-full hover:bg-white/15";
+  const iconButton = "grid h-11 w-10 place-items-center rounded-full hover:bg-light/15";
 
   return (
     <div

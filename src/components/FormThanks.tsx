@@ -4,7 +4,7 @@ import { CheckCircle2, Home } from "lucide-react";
 /** What a visitor sees after a form is sent: thanks, the message, and a way back home. */
 export default function FormThanks({ message, light = false }: { message: string; light?: boolean }) {
   return (
-    <div className={`rounded-lg p-6 ${light ? "bg-white/10 text-white" : "bg-leaf/10 text-forest"}`}>
+    <div className={`rounded-lg p-6 ${light ? "bg-light/10 text-white" : "bg-leaf/10 text-forest"}`}>
       <div className="flex items-start gap-3">
         <CheckCircle2 className="shrink-0" />
         <div>

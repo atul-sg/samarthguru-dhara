@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Menu, X, Phone, Mail } from "lucide-react";
 import { CONTACT, LOGO, MEMBER_LOGIN_URL, NAV, SITE_NAME } from "@/lib/site";
 import { SocialLinks } from "./SocialIcons";
 import LangSwitch from "./LangSwitch";
+import ThemeSwitch from "./ThemeSwitch";
 import { useLocalize } from "@/i18n/client";
 import { englishPath } from "@/i18n/config";
 
@@ -104,6 +105,7 @@ export default function Header() {
           </nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <LangSwitch />
+            <ThemeSwitch className="hidden sm:grid" />
             <a href={MEMBER_LOGIN_URL} className="btn btn-sun hidden whitespace-nowrap !px-4 sm:inline-flex">
               Member login
             </a>
@@ -128,14 +130,17 @@ export default function Header() {
       >
         <div className="wrap flex h-[70px] items-center justify-between">
           <Logo />
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="grid h-11 w-11 place-items-center rounded-full bg-mist text-ink"
-            aria-label="Close menu"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            <ThemeSwitch className="grid sm:hidden" />
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="grid h-11 w-11 place-items-center rounded-full bg-mist text-ink"
+              aria-label="Close menu"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
         <nav className="wrap flex-1 overflow-y-auto py-4">
           {NAV.map((item) => (

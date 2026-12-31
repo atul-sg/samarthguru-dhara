@@ -1,5 +1,34 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"] *));
+
+/*
+ * Colours that change at night. bg-white, text-ink, border-line and so on read the variables below,
+ * so pages need no dark classes of their own. To opt out: bg-light is white day and night (for
+ * see-through layers on dark areas), and data-theme="light" keeps a whole block as it is by day.
+ * src/lib/theme.ts decides when it is night.
+ */
+@theme inline {
+  --background-color-white: var(--s-white);
+  --background-color-cream: var(--s-cream);
+  --background-color-cream-soft: var(--s-cream-soft);
+  --background-color-sun-soft: var(--s-sun-soft);
+  --background-color-mist: var(--s-mist);
+  --background-color-line: var(--s-line);
+  --background-color-night: var(--s-night);
+  --background-color-red-50: var(--s-red);
+  --text-color-ink: var(--t-ink);
+  --text-color-muted: var(--t-muted);
+  --text-color-forest: var(--t-forest);
+  --text-color-night: var(--t-night);
+  --text-color-leaf-dark: var(--t-leaf-dark);
+  --text-color-red-700: var(--t-red);
+  --border-color-line: var(--s-line);
+  --border-color-gold: var(--b-gold);
+  --border-color-forest: var(--b-forest);
+  --border-color-night: var(--b-forest);
+}
+
 @theme {
   --color-sun: #fec624;
   --color-sun-soft: #feeab5;
@@ -14,6 +43,7 @@
   --color-line: #e8e8e8;
   --color-night: #1f5c35;
   --color-gold: #ffc107;
+  --color-light: #fff;
 
   --font-head: var(--font-manrope), var(--font-devanagari), system-ui, sans-serif;
   --font-body: var(--font-inter), var(--font-devanagari), system-ui, sans-serif;
@@ -25,6 +55,62 @@
 }
 
 @layer base {
+  /* By day, and on anything yellow at night: dark text on yellow has to stay dark. */
+  :root,
+  [data-theme="light"],
+  .bg-sun:not(section),
+  .\!bg-sun,
+  .hover\:bg-sun:hover,
+  .btn-sun,
+  .wp-block-button__link {
+    --s-white: #fff;
+    --s-cream: var(--color-cream);
+    --s-cream-soft: var(--color-cream-soft);
+    --s-sun-soft: var(--color-sun-soft);
+    --s-mist: var(--color-mist);
+    --s-line: var(--color-line);
+    --s-night: var(--color-night);
+    --s-red: #fef2f2;
+    --t-ink: var(--color-ink);
+    --t-muted: var(--color-muted);
+    --t-forest: var(--color-forest);
+    --t-night: var(--color-night);
+    --t-leaf-dark: var(--color-leaf-dark);
+    --t-red: #b91c1c;
+    --b-gold: var(--color-gold);
+    --b-forest: var(--color-forest);
+  }
+  /* At night. Printing always uses the day colours. */
+  @media screen {
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --s-white: #1a261e;
+      --s-cream: #25210f;
+      --s-cream-soft: #101812;
+      --s-sun-soft: #40360f;
+      --s-mist: #162019;
+      --s-line: #33443a;
+      --s-night: #133a22;
+      --s-red: #3b1917;
+      --t-ink: #edf2ec;
+      --t-muted: #b4c2b8;
+      --t-forest: #86d39d;
+      --t-night: #a5dfb6;
+      --t-leaf-dark: #4fdc6d;
+      --t-red: #ffa79c;
+      --b-gold: #8a6c12;
+      --b-forest: #5fae79;
+      --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    [data-theme="dark"] :is(.bg-sun:not(section), [data-theme="light"]) {
+      color: var(--t-ink);
+    }
+    /* A whole yellow band is too bright at night. */
+    [data-theme="dark"] section.bg-sun {
+      background-color: #453608;
+    }
+  }
+
   html {
     scroll-behavior: smooth;
   }
@@ -157,50 +243,50 @@
 .article-body {
   font-size: 1.075rem;
   line-height: 1.8;
-  color: var(--color-ink);
+  color: var(--t-ink);
 }
 .article-body > * + * { margin-top: 1.15em; }
 .article-body h2, .article-body h3, .article-body h4 {
-  color: var(--color-forest);
+  color: var(--t-forest);
   line-height: 1.3;
   margin-top: 1.9em;
 }
 .article-body h2 { font-size: 1.65rem; }
 .article-body h3 { font-size: 1.3rem; }
 .article-body h4 { font-size: 1.1rem; }
-.article-body a { color: var(--color-forest); text-decoration: underline; text-underline-offset: 3px; }
+.article-body a { color: var(--t-forest); text-decoration: underline; text-underline-offset: 3px; }
 .article-body ul, .article-body ol { padding-left: 1.4em; }
 .article-body ul { list-style: disc; }
 .article-body ol { list-style: decimal; }
 .article-body li + li { margin-top: 0.4em; }
 .article-body img { max-width: 100%; height: auto; border-radius: 0.5rem; }
 .article-body figure { margin: 2em 0; }
-.article-body figcaption { font-size: 0.875rem; color: var(--color-muted); text-align: center; margin-top: 0.5em; }
+.article-body figcaption { font-size: 0.875rem; color: var(--t-muted); text-align: center; margin-top: 0.5em; }
 .article-body blockquote {
   border-left: 4px solid var(--color-sun);
-  background: var(--color-cream-soft);
+  background: var(--s-cream-soft);
   padding: 1em 1.25em;
   font-style: italic;
 }
 .article-body table { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: block; overflow-x: auto; }
-.article-body th, .article-body td { border: 1px solid var(--color-line); padding: 0.55em 0.8em; text-align: left; vertical-align: top; }
-.article-body th { background: var(--color-mist); }
+.article-body th, .article-body td { border: 1px solid var(--s-line); padding: 0.55em 0.8em; text-align: left; vertical-align: top; }
+.article-body th { background: var(--s-mist); }
 .article-body iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 0.5rem; }
 .article-body .wp-block-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .article-body .wp-block-button__link {
-  display: inline-block; background: var(--color-sun); color: var(--color-ink); text-decoration: none;
+  display: inline-block; background: var(--color-sun); color: var(--t-ink); text-decoration: none;
   font-weight: 700; padding: 0.7em 1.4em; border-radius: 999px;
 }
 
 /* "Table of Contents" box from the WordPress Easy TOC plugin */
 .article-body #ez-toc-container {
-  background: var(--color-cream-soft);
-  border: 1px solid var(--color-gold);
+  background: var(--s-cream-soft);
+  border: 1px solid var(--b-gold);
   border-radius: 0.5rem;
   padding: 1em 1.25em;
   font-size: 0.95rem;
 }
-.article-body .ez-toc-title { font-family: var(--font-head, inherit); font-weight: 700; color: var(--color-forest); margin: 0; }
+.article-body .ez-toc-title { font-family: var(--font-head, inherit); font-weight: 700; color: var(--t-forest); margin: 0; }
 .article-body .ez-toc-title-toggle, .article-body .ez-toc-title-container svg { display: none; }
 .article-body #ez-toc-container nav { margin-top: 0.5em; }
 .article-body #ez-toc-container ul { list-style: none; padding-left: 0; }
@@ -236,7 +322,7 @@
     width: 400px;
     height: 640px;
     max-height: calc(100dvh - 110px);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--s-line);
     border-radius: 1rem;
   }
 }
