@@ -43,7 +43,7 @@ export default function WisdomPage() {
       </Section>
       <Section tone="mist">
         <SectionHead title="Questions of life and death" lead="What Samarthguru says about karma, death and what lies beyond." />
-        <GuideCards guides={WISDOM_GUIDES} />
+        <GuideCards guides={WISDOM_GUIDES} columns={2} />
       </Section>
       <Section tone="cream">
         <SectionHead eyebrow="From the blog" title="Latest articles" />

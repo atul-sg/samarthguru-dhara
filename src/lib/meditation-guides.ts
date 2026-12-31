@@ -1,3 +1,5 @@
+import type { PHOTOS } from "@/lib/site";
+
 /**
  * The guides (/meditation/… and, for questions of life, /wisdom/…): the questions people type into a search engine about meditation, answered
  * from Samarthguru Siddharth Aulia's own video discourses. Each guide lists the discourses it is drawn from; when a
@@ -6,7 +8,9 @@
 export type GuideVideo = { id: string; title: string; uploaded: string; /** Second the relevant part starts at. */ start?: number };
 /** A meditation Samarthguru leads in a video. */
 export type GuidePractice = { h: string; length: string; p: string; steps: string[]; video: GuideVideo };
-export type GuideSection = { h: string; p?: string[]; steps?: string[]; list?: string[]; after?: string };
+/** The look of a list. A list whose items all read "Name: text" becomes cards by itself; the others are ticked. */
+export type GuideLook = "avoid" | "chakras" | "times";
+export type GuideSection = { h: string; look?: GuideLook; p?: string[]; steps?: string[]; list?: string[]; after?: string };
 export type Guide = {
   slug: string;
   /** Where the page is: /meditation/ unless set. */
@@ -20,8 +24,10 @@ export type Guide = {
   answer: string;
   card: string;
   /** A name in PHOTOS. */
-  photo: "dhyanSeeker" | "groupSitting" | "lakeMeditation" | "candle" | "dhyanHall" | "ashramGarden" | "yogaPark" | "yogaSunrise" | "room" | "flame" | "river";
+  photo: `guide${string}` & keyof typeof PHOTOS;
   photoAlt: string;
+  /** One line of the teaching, taken from the text of the guide. */
+  thought: string;
   practices?: GuidePractice[];
   sections: GuideSection[];
   faq: [string, string][];
@@ -43,8 +49,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Sit comfortably, close your eyes, and keep looking gently into the formless space within. Look at the whole of it, not at one point, relaxed and with love. When you notice that you have drifted into thought, simply begin to look again.",
     card: "Five steps to begin at home, how long to sit, and what to do when thoughts come.",
-    photo: "dhyanSeeker",
-    photoAlt: "A seeker sitting in meditation",
+    photo: "guideHowTo",
+    photoAlt: "Seekers sitting in meditation during a program",
+    thought: "Meditation is meeting yourself.",
     sections: [
       {
         h: "What meditation is",
@@ -79,6 +86,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       },
       {
         h: "Mistakes to avoid",
+        look: "avoid",
         list: [
           "Fixing your attention hard on one point, such as the space between the eyebrows. It creates tension and can disturb your sleep.",
           "Closing your eyes and drifting in thoughts or daydreams.",
@@ -118,8 +126,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Samadhi is pure awareness. In meditation you are aware of the formless space within. In Samadhi even that \"of\" falls away: there is no thought and no sense of time, only awareness, dissolved in the inner sky as salt dissolves in water.",
     card: "Its meaning, how it differs from meditation and sleep, its types and its five steps.",
-    photo: "lakeMeditation",
-    photoAlt: "Meditation beside a lake",
+    photo: "guideSamadhi",
+    photoAlt: "A person sitting in stillness as the sky grows dark",
+    thought: "In Samadhi the knower and the known disappear, and only knowing remains.",
     sections: [
       {
         h: "The five states of consciousness",
@@ -153,6 +162,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       },
       {
         h: "What Samadhi is not",
+        look: "avoid",
         list: [
           "Being buried or motionless for days (Jada Samadhi). He compares it to the hibernation of animals.",
           "Being so lost in thought that you forget the time. That is concentration.",
@@ -193,8 +203,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Kundalini awakening is the rising of our life energy to the crown chakra (Sahasrar) and its staying there. Samarthguru Siddharth Aulia speaks of awakening when it remains for at least seven days; it may last up to ninety.",
     card: "The life energy, the seven chakras, and what raises or lowers it.",
-    photo: "candle",
-    photoAlt: "Samarthguru Siddharth Aulia speaking",
+    photo: "guideKundalini",
+    photoAlt: "A person with open arms under the Milky Way",
+    thought: "Love and joy raise the energy. Anger and fear pull it down.",
     sections: [
       {
         h: "The energy behind it",
@@ -204,6 +215,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       },
       {
         h: "The seven chakras and their energies",
+        look: "chakras",
         p: ["As sunlight divides into seven colours, one life energy expresses itself in seven ways through the chakras. With closed eyes, the colour you see shows where the energy is."],
         list: [
           "Muladhar (root): physical energy, red.",
@@ -226,6 +238,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       },
       {
         h: "What pulls it down",
+        look: "avoid",
         list: [
           "Anger, greed, jealousy, grief and fear.",
           "Tension.",
@@ -258,8 +271,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Overthinking is one thought repeated again and again, usually about the future and with a desire behind it. Breathe deeply to break the repetition, settle what can be settled, and learn to rest your attention within through meditation.",
     card: "Where worry comes from, a breathing practice for anxious moments, and lasting calm.",
-    photo: "groupSitting",
-    photoAlt: "Seekers sitting together in silence",
+    photo: "guideOverthinking",
+    photoAlt: "A man sitting outdoors with his eyes closed",
+    thought: "Peace is a mind that has come to rest.",
     sections: [
       {
         h: "Where worry comes from",
@@ -319,8 +333,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Stress arises when our state of mind and our situation do not agree. We cannot always change the situation, but we can change how we meet it: by seeing clearly, speaking kindly, deciding firmly and resting every day in meditation.",
     card: "The four causes of stress, and the Buddha's Eightfold path as a way out of it.",
-    photo: "dhyanHall",
-    photoAlt: "A seeker in meditation during a program",
+    photo: "guideStress",
+    photoAlt: "Young people breathing calmly with their eyes closed",
+    thought: "Stress lives in indecision and eases once a decision is made.",
     sections: [
       {
         h: "What stress is",
@@ -372,8 +387,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Choose a practice, press play and follow along. Samarthguru Siddharth Aulia leads each one himself, in Hindi with English subtitles. If you prefer to close your eyes, simply listen: his voice guides you from beginning to end.",
     card: "Four practices led by Samarthguru on video, from four to twelve minutes.",
-    photo: "ashramGarden",
-    photoAlt: "A garden path between trees at the Murthal ashram",
+    photo: "guideGuided",
+    photoAlt: "Morning light falling through a forest",
+    thought: "There is nothing to achieve here. Simply enjoy the breath.",
     practices: [
       {
         h: "Peace from the trees",
@@ -456,8 +472,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Meditation frees the mind from stress and unwanted thoughts, gives rest and peace, and awakens understanding, courage and joy. Its greatest gift, says Samarthguru Siddharth Aulia, is self-knowledge: the experience that you are the soul.",
     card: "Fourteen benefits Samarthguru describes, from less stress to self-knowledge.",
-    photo: "yogaPark",
-    photoAlt: "Seekers meditating together in a park",
+    photo: "guideBenefits",
+    photoAlt: "A woman sitting with open arms beside a lake",
+    thought: "Meditation is a bath for the soul.",
     sections: [
       {
         h: "First, what counts as meditation",
@@ -469,10 +486,10 @@ export const MEDITATION_GUIDES: Guide[] = [
       {
         h: "For the mind",
         list: [
-          "Freedom from stress. You get up from meditation lighter than you sat down.",
-          "Freedom from uninvited thoughts, which trouble so many people.",
-          "Rest. He calls it a bath for the soul that washes away mental tiredness.",
-          "Peace in place of inner agitation. What is done with a peaceful mind bears good fruit, he says with the Buddha.",
+          "Freedom from stress: you get up from meditation lighter than you sat down.",
+          "A quieter mind: freedom from uninvited thoughts, which trouble so many people.",
+          "Rest: he calls it a bath for the soul that washes away mental tiredness.",
+          "Peace: it takes the place of inner agitation. What is done with a peaceful mind bears good fruit, he says with the Buddha.",
         ],
       },
       {
@@ -492,8 +509,8 @@ export const MEDITATION_GUIDES: Guide[] = [
         list: [
           "Self-knowledge: the experience that you are not only the body and mind, but the soul.",
           "Witnessing (Sakshi): to live and act while remembering who you are.",
-          "Liberation (Mukti) from the pull of the senses.",
-          "Joy (Anand) that does not depend on any reason.",
+          "Liberation (Mukti): freedom from the pull of the senses.",
+          "Joy (Anand): it does not depend on any reason.",
         ],
       },
       {
@@ -535,11 +552,13 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "The best time to meditate is brahma muhurta, the 48 minutes that begin about an hour and a half before sunrise. If the sun rises at 6:00, that is 4:24 to 5:12 in the morning. If you miss it, sit before sunrise, or whenever you can sit every day.",
     card: "When brahma muhurta is, why it is valued, and what to do if you have no time.",
-    photo: "yogaSunrise",
-    photoAlt: "Seekers practising yoga by the river at sunrise",
+    photo: "guideBestTime",
+    photoAlt: "A person meditating before sunrise",
+    thought: "What you begin with a peaceful mind bears good fruit.",
     sections: [
       {
         h: "What brahma muhurta is",
+        look: "times",
         p: [
           "The sages divided the 24 hours of a day into 30 muhurtas, so one muhurta lasts 48 minutes. Two of them lie between the end of the night and sunrise. The first is brahma muhurta, the second is known as Vishnu muhurta.",
           "Sunrise changes with the season and the place, so brahma muhurta changes too. Take the local sunrise and count back.",
@@ -609,8 +628,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Running thoughts are what keep us awake. Lie down comfortably, close your eyes and simply watch: which thought is passing now? When a thought is seen, it fades. Rest in that emptiness. Five minutes are often enough, says Samarthguru Siddharth Aulia.",
     card: "A five-minute practice for bedtime, and how to let go of the day.",
-    photo: "room",
-    photoAlt: "A room at the ashram, ready for the night",
+    photo: "guideSleep",
+    photoAlt: "A person sitting on a hill under the night sky",
+    thought: "When a thought is seen, it fades.",
     sections: [
       {
         h: "Why sleep does not come",
@@ -635,9 +655,9 @@ export const MEDITATION_GUIDES: Guide[] = [
         h: "If stress keeps you awake",
         p: ["Behind stress Samarthguru sees one cause: something that we have not accepted. Three attitudes set the mind free for sleep:"],
         list: [
-          "Accept the past (Tathata). What has happened has happened. Ask only what can be done now.",
-          "Accept the present (Sakshi). Do what is in your hands, and do not dwell on what others should have done.",
-          "Accept the future (Samarpan). Do your part and trust that existence means well.",
+          "Accept the past (Tathata): what has happened has happened. Ask only what can be done now.",
+          "Accept the present (Sakshi): do what is in your hands, and do not dwell on what others should have done.",
+          "Accept the future (Samarpan): do your part and trust that existence means well.",
         ],
         after: "Even one of the three is enough to sleep in peace, he says.",
       },
@@ -685,8 +705,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Karma is action together with its result: as you sow, so you reap. Samarthguru Siddharth Aulia explains it as a school and not as a court. What we did returns to us as a situation, so that we may learn from it and grow.",
     card: "The law of karma, its three types, and five steps out of its bonds.",
-    photo: "flame",
-    photoAlt: "A seeker in meditation among others in the hall",
+    photo: "guideKarma",
+    photoAlt: "A young plant growing in sunlight",
+    thought: "As one match ends the darkness of a thousand years, remembrance of the Divine dissolves old karma.",
     sections: [
       {
         h: "The law of karma",
@@ -722,9 +743,9 @@ export const MEDITATION_GUIDES: Guide[] = [
         h: "Actions that do not bind",
         p: ["An action binds when we claim it: I am the doer. Three kinds of action leave no bond:"],
         list: [
-          "Action as a witness (Sakshi), in remembrance of the soul. This is the way of knowledge.",
+          "Action as a witness (Sakshi): done in remembrance of the soul. This is the way of knowledge.",
           "Action without a doer: the Divine acts, and I am only the instrument. This is the way of devotion.",
-          "Action without craving for the fruit (Nishkam karma), done for the joy of doing it. This is the way of the yogi.",
+          "Action without craving for the fruit (Nishkam karma): done for the joy of doing it. This is the way of the yogi.",
         ],
       },
       {
@@ -762,8 +783,9 @@ export const MEDITATION_GUIDES: Guide[] = [
     answer:
       "Death is a pause, not an end. As Samarthguru Siddharth Aulia teaches, the soul leaves the body behind, returns to the spirit world, looks back on the life it has lived and, when the time is right, is born again to go on learning.",
     card: "The soul's journey, rebirth, and how meditation takes away the fear of death.",
-    photo: "river",
+    photo: "guideAfterDeath",
     photoAlt: "A seeker meditating beside the Ganga",
+    thought: "The sun sets, and yet it has not ended.",
     sections: [
       {
         h: "What death is",

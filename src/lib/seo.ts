@@ -232,8 +232,8 @@ export const SEO: Record<string, Seo> = {
     title: "Meditation Guides and Free Guided Meditation",
     description:
       "Learn how to meditate, practise with free guided meditations on video, and read about sleep, stress, Samadhi and karma, from Samarthguru Siddharth.",
-    image: PHOTOS.dhyanOutdoor,
-    imageAlt: "A seeker meditating outdoors",
+    image: PHOTOS.guidesHub,
+    imageAlt: "Seekers meditating together in a park",
   },
   ...Object.fromEntries(
     MEDITATION_GUIDES.map((g) => [guidePath(g), { title: g.title, description: g.description, image: PHOTOS[g.photo], imageAlt: g.photoAlt }]),
