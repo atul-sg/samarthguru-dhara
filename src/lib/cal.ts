@@ -6,7 +6,7 @@ import "server-only";
 import { noteLive } from "@/i18n/live";
 import { withGuide } from "./program-guide";
 import { cleanHtml, plainText } from "./sanitize";
-import { feeLabel, isoDay, parseDay, shiftDays, todayIso, recordSlug } from "./format";
+import { feeLabel, isoDay, parseDay, plainDays, shiftDays, todayIso, recordSlug } from "./format";
 
 export const CAL_BASE = (process.env.CAL_API_BASE || "https://cal.samarthgurudhara.org").replace(/\/$/, "");
 /** The Dhyan Kendra (centres) list comes from the CRM, not the calendar. */
@@ -248,6 +248,16 @@ export async function getAnnouncement(): Promise<{ program: Program; soon: boole
   return { program: pool.find(atMurthal) || pool[0], soon: soon.length > 0 };
 }
 
+/** The program with the days in its texts written plainly. */
+const withPlainDays = (p: ProgramInfo): ProgramInfo => ({
+  ...p,
+  shortDescription: p.shortDescription && plainDays(p.shortDescription),
+  description: p.description && {
+    html: p.description.html && plainDays(p.description.html),
+    text: p.description.text && plainDays(p.description.text),
+  },
+});
+
 /** The texts of a description between its tags, as the Hindi pages look them up. */
 const noteProgram = (p: ProgramInfo) => {
   const html = cleanHtml(p.description?.html || "");
@@ -258,7 +268,7 @@ const noteProgram = (p: ProgramInfo) => {
 export async function getProgramInfo(programId: number): Promise<ProgramInfo | null> {
   try {
     const res = await calApi<ProgramInfo | { program?: ProgramInfo }>(`/api/v1/programs/${programId}`, { include: "description" });
-    return noteProgram(withGuide("program" in res && res.program ? res.program : (res as ProgramInfo)));
+    return noteProgram(withGuide(withPlainDays("program" in res && res.program ? res.program : (res as ProgramInfo))));
   } catch {
     return null;
   }
@@ -267,7 +277,7 @@ export async function getProgramInfo(programId: number): Promise<ProgramInfo | n
 export async function getProgramCatalogue(): Promise<ProgramInfo[]> {
   try {
     const res = await calApi<{ programs?: ProgramInfo[] }>("/api/v1/programs", { include: "description", limit: 500 });
-    return (res.programs || []).map(noteProgram);
+    return (res.programs || []).map((p) => noteProgram(withPlainDays(p)));
   } catch (err) {
     console.error("[cal] programs", err);
     return [];

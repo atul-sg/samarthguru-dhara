@@ -1,3 +1,5 @@
+import { plainDays } from "@/lib/format";
+
 /**
  * Looks up the Hindi for an English text of the site. The English text itself is the key, so
  * editing a page's English shows that sentence in English on the Hindi page until its line in
@@ -5,7 +7,8 @@
  */
 export type Translate = (text: string) => string;
 
-export const normal = (s: string) => s.replace(/\s+/g, " ").replace(/’/g, "'").trim().toLowerCase();
+/** The dictionaries keep the calendar's own "3-days"; the pages show "3 days". */
+export const normal = (s: string) => plainDays(s).replace(/\s+/g, " ").replace(/’/g, "'").trim().toLowerCase();
 
 const MONTHS: Record<string, string> = {
   jan: "जनवरी", feb: "फ़रवरी", mar: "मार्च", apr: "अप्रैल", may: "मई", jun: "जून",
