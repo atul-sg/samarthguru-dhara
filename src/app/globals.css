@@ -10,6 +10,8 @@
  */
 @theme inline {
   --background-color-white: var(--s-white);
+  --background-color-sun: var(--s-sun);
+  --background-color-forest: var(--s-forest);
   --background-color-cream: var(--s-cream);
   --background-color-cream-soft: var(--s-cream-soft);
   --background-color-sun-soft: var(--s-sun-soft);
@@ -64,6 +66,8 @@
   .btn-sun,
   .wp-block-button__link {
     --s-white: #fff;
+    --s-sun: var(--color-sun);
+    --s-forest: var(--color-forest);
     --s-cream: var(--color-cream);
     --s-cream-soft: var(--color-cream-soft);
     --s-sun-soft: var(--color-sun-soft);
@@ -105,9 +109,15 @@
     [data-theme="dark"] :is(.bg-sun:not(section), [data-theme="light"]) {
       color: var(--t-ink);
     }
-    /* A whole yellow band is too bright at night. */
+    /* Whole bands of yellow or green are too bright at night; buttons in them keep their colour. */
+    [data-theme="dark"] section.bg-forest {
+      --s-forest: #1a4a2b;
+    }
+    [data-theme="dark"] section.bg-forest .btn-forest {
+      --s-forest: var(--color-forest);
+    }
     [data-theme="dark"] section.bg-sun {
-      background-color: #453608;
+      --s-sun: #453608;
     }
   }
 

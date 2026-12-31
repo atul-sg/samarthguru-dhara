@@ -15,7 +15,7 @@ function Logo() {
   return (
     <Link href="/" className="flex min-w-0 items-center gap-2 no-underline sm:shrink-0 sm:gap-3" aria-label={`${SITE_NAME} home`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={LOGO} alt="" className="h-11 w-11 shrink-0 object-contain" />
+      <img src={LOGO} alt="" className="h-11 w-11 shrink-0 object-contain dark:rounded-full dark:bg-light dark:p-0.5" />
       <span className="leading-tight">
         <span className="block font-head text-[1.15rem] font-bold text-forest max-[399px]:text-base">{SITE_NAME}</span>
         <small className="serif block text-[0.9rem] text-ink/80 max-[349px]:hidden">scientific spirituality</small>
@@ -52,7 +52,7 @@ export default function Header() {
       >
         <div className="wrap flex h-[70px] items-center justify-between gap-2 sm:gap-6 lg:h-[84px] xl:gap-4">
           <Logo />
-          <nav className="hidden items-center gap-4 xl:flex" aria-label="Main">
+          <nav className="hidden items-center gap-3 xl:flex" aria-label="Main">
             {NAV.map((item) =>
               item.children ? (
                 <div key={item.label} className="group relative">
@@ -103,7 +103,7 @@ export default function Header() {
               ),
             )}
           </nav>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3 xl:gap-2">
             <LangSwitch />
             <ThemeSwitch className="hidden sm:grid" />
             <a href={MEMBER_LOGIN_URL} className="btn btn-sun hidden whitespace-nowrap !px-4 sm:inline-flex">

@@ -37,6 +37,8 @@ export const THEME_SCRIPT = `(function () {
     root.dataset.theme = theme;
   };
   apply();
+  // React drops the attribute when it has to draw the whole page again.
+  new MutationObserver(function () { if (!root.dataset.theme) apply(); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) apply(); });
   window.addEventListener("storage", function (e) { if (e.key === KEY) apply(); });
 })();`;

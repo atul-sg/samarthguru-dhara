@@ -120,3 +120,5 @@ src/
 ```
 
 Brand tokens (colours, fonts, radii, shadow) are defined once in `src/app/globals.css` under `@theme`.
+
+The site is dark from 7 pm to 6 am by the visitor's clock (`src/lib/theme.ts`; the sun/moon button overrides it until the next change). The night colours are variables at the top of `globals.css`, so `bg-white`, `text-ink` and so on turn dark by themselves; use `bg-light` or `data-theme="light"` for what must stay light.

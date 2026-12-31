@@ -227,7 +227,7 @@ export default async function HomePage() {
           <Eyebrow>The method</Eyebrow>
           <h2 className="h2 mb-4 text-balance">How Samarthguru Guides You on the Path of Sahaj Yoga</h2>
           <p className="mb-10 max-w-3xl text-lg text-muted">
-            Samarthguru guides you through <mark className="bg-sun/50 px-1 text-ink">Scientific Spirituality</mark>: ancient wisdom with modern
+            Samarthguru guides you through <mark className="bg-sun/50 px-1 text-ink dark:bg-sun/30">Scientific Spirituality</mark>: ancient wisdom with modern
             scientific method, verified in your own experience rather than believed. Enlightenment is not for a few; it is the right of
             every human being.
           </p>
