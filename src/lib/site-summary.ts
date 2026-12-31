@@ -9,6 +9,7 @@ import { ASHRAMS, BOOKS, FAQ_GENERAL, PATH_LEVELS } from "@/lib/content";
 import { getProgramCatalogue } from "@/lib/cal";
 import { HATH_PROGRAMS, KARMA_PROGRAMS, listedProgram, listedText } from "@/lib/program-guide";
 import { GURUS, FESTIVALS } from "@/lib/articles";
+import { MEDITATION_GUIDES, guidePath } from "@/lib/meditation-guides";
 import { bookSlug } from "@/components/BookCard";
 
 const SECTIONS: [string, string[]][] = [
@@ -32,7 +33,7 @@ const SECTIONS: [string, string[]][] = [
     ],
   ],
   ["Places", ["/ashrams/", "/centres/", "/contact/"]],
-  ["Wisdom", ["/wisdom/", "/spiritual-gurus/", "/festival-significance/", "/books-catalog/", "/samarthguru-video-discourses/", "/podcasts/", "/gallery/"]],
+  ["Wisdom", ["/wisdom/", "/meditation/", ...MEDITATION_GUIDES.map(guidePath), "/spiritual-gurus/", "/festival-significance/", "/books-catalog/", "/samarthguru-video-discourses/", "/podcasts/", "/gallery/"]],
 ];
 
 const link = (path: string, title: string, desc?: string) => `- [${title}](${SITE_URL}${path})${desc ? `: ${desc}` : ""}`;

@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { SEO, SITE_URL } from "@/lib/seo";
 import { BOOKS } from "@/lib/content";
 import { bookSlug } from "@/components/BookCard";
-import { getUpcoming } from "@/lib/cal";
+import { getKendras, getUpcoming } from "@/lib/cal";
+import { cityPath, kendraCities } from "@/lib/kendra-cities";
 import { GURUS, GURU_TERMS, FESTIVALS, FESTIVAL_TERMS } from "@/lib/articles";
 import { getCategoriesSafe, getPostsSafe } from "@/lib/blog";
 import { hasHindi } from "@/i18n/config";
@@ -16,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = Object.keys(SEO).map((path) => ({
     url: SITE_URL + path,
     ...(path === "/" || path.includes("program") || path === "/calendar/" ? { lastModified: now } : {}),
+    ...(SEO[path].updated ? { lastModified: new Date(SEO[path].updated), images: [new URL(SEO[path].image!, `${SITE_URL}/`).href] } : {}),
     changeFrequency: (path === "/" || path.includes("program") || path === "/calendar/" ? "daily" : "weekly") as "daily" | "weekly",
     priority: path === "/" ? 1 : path.split("/").length <= 3 ? 0.8 : 0.6,
   }));
@@ -44,7 +46,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...posts.map((a) => ({ url: SITE_URL + a.path, lastModified: new Date(a.modified || a.date), priority: 0.6 })),
       ]
     : [];
-  const english: MetadataRoute.Sitemap = [...pages, ...insight, ...festivals, ...blog, ...books, ...progs];
+  const centres = kendraCities((await getKendras()).kendras).map((c) => ({ url: SITE_URL + cityPath(c), priority: 0.6 }));
+  const english: MetadataRoute.Sitemap = [...pages, ...insight, ...festivals, ...blog, ...books, ...progs, ...centres];
   // Each page with a Hindi version is listed in both languages, each naming the other.
   return english.flatMap((entry) => {
     const path = entry.url.slice(SITE_URL.length);

@@ -3,7 +3,9 @@ import { pageMeta } from "@/lib/seo";
 import { Crumbs, Eyebrow, Section, SectionHead } from "@/components/ui";
 import KendraFinder from "@/components/KendraFinder";
 import { getKendras } from "@/lib/cal";
+import { cityPath, kendraCities } from "@/lib/kendra-cities";
 import { PHOTOS } from "@/lib/site";
+import Link from "next/link";
 
 export const metadata: Metadata = pageMeta("/centres/");
 export const revalidate = 900;
@@ -12,6 +14,7 @@ export default async function CentresPage() {
   const { ok, kendras } = await getKendras();
   const countries = new Set(kendras.map((k) => k.country?.id).filter((x) => x != null)).size;
   const cities = new Set(kendras.map((k) => (k.city || "").trim()).filter(Boolean)).size;
+  const byRegion = Map.groupBy(kendraCities(kendras), (c) => c.region);
   return (
     <>
       <section className="relative flex min-h-[420px] items-center overflow-hidden bg-night text-white">
@@ -50,6 +53,25 @@ export default async function CentresPage() {
           <p className="rounded-lg bg-white p-8 text-center text-muted shadow-soft">Centres could not be loaded right now. Please try again shortly.</p>
         )}
       </Section>
+      {ok && (
+        <Section>
+          <SectionHead title="Meditation centres by city" />
+          <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {[...byRegion].map(([region, list]) => (
+              <div key={region}>
+                <h3 className="mb-3 text-lg">{region}</h3>
+                <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                  {list.map((c) => (
+                    <li key={c.slug}>
+                      <Link href={cityPath(c)}>{c.city}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
     </>
   );
 }

@@ -46,7 +46,7 @@ export function makeLocalize(t: Translate, siteUrl = ""): Localize {
     if (Array.isArray(value)) return value.map((v) => structured(v, key));
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, structured(v, k)]));
     if (typeof value !== "string") return value;
-    if (["name", "text", "description"].includes(key)) return t(value);
+    if (["name", "headline", "text", "description"].includes(key)) return t(value);
     if (["url", "item"].includes(key) && siteUrl && value.startsWith(`${siteUrl}/`)) return siteUrl + hindiHref(value.slice(siteUrl.length));
     return value;
   };

@@ -26,6 +26,9 @@ RUN npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
+# Read again at runtime: pages made or refreshed after the build carry the noindex tag too.
+ARG NOINDEX
+ENV NOINDEX=${NOINDEX}
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
