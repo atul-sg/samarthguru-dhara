@@ -97,6 +97,7 @@ export const NAV: NavItem[] = [
     href: "/wisdom/",
     children: [
       { label: "Wisdom", href: "/wisdom/" },
+      { label: "Meditation guides", href: "/meditation/" },
       { label: "Blog", href: "/blog/" },
       {
         label: "Insight",
@@ -140,6 +141,7 @@ export const FOOTER_LINKS = {
     { label: "Books by Samarthguru", href: "/books-catalog/" },
     { label: "FAQ", href: "/frequently-asked-questions/" },
     { label: "Wisdom", href: "/wisdom/" },
+    { label: "Meditation guides", href: "/meditation/" },
     { label: "Blog", href: "/blog/" },
     { label: "Video discourses", href: "/samarthguru-video-discourses/" },
     { label: "Podcasts", href: "/podcasts/" },
@@ -188,4 +190,17 @@ export const PHOTOS = {
   yogaSunrise: "/photos/yoga-sunrise.jpg",
   yogaPark: "/photos/yoga-park.jpg",
   ashramGarden: "/photos/ashram-garden.jpg",
+  guidesHub: "/photos/guide-guides.jpg",
+  guideHowTo: "/photos/guide-how-to-meditate.jpg",
+  guideSamadhi: "/photos/guide-samadhi.jpg",
+  guideKundalini: "/photos/guide-kundalini.jpg",
+  guideOverthinking: "/photos/guide-overthinking.jpg",
+  guideStress: "/photos/guide-stress.jpg",
+  guideGuided: "/photos/guide-guided-meditation.jpg",
+  guideBenefits: "/photos/guide-benefits.jpg",
+  guideBestTime: "/photos/guide-best-time.jpg",
+  guideSleep: "/photos/guide-sleep.jpg",
+  guideKarma: "/photos/guide-karma.jpg",
+  guideAfterDeath: "/photos/guide-after-death.jpg",
+  centreCity: "/photos/centre-city.jpg",
 };
