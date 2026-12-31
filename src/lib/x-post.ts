@@ -14,6 +14,7 @@
  * read since the server started, the card shows the snapshot below.
  */
 import { unstable_cache } from "next/cache";
+import { noteLive } from "@/i18n/live";
 
 export const X_HANDLE = "SiddharthAulia";
 export const X_PROFILE = `https://x.com/${X_HANDLE}`;
@@ -333,7 +334,9 @@ const cachedLatest = unstable_cache(readLatest, ["x-latest-post", X_HANDLE, "v2"
 
 export async function getLatestXPost(): Promise<XPost> {
   try {
-    return await cachedLatest();
+    const post = await cachedLatest();
+    noteLive("text", [...post.text.split("\n"), post.link?.title]);
+    return post;
   } catch (e) {
     console.warn("[x-post] using the snapshot:", e instanceof Error ? e.message : e);
     return X_POST_SNAPSHOT;

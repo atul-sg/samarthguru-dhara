@@ -6,3 +6,7 @@ export function cleanHtml(html: string): string {
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/(href)\s*=\s*("|')\s*javascript:[^"']*\2/gi, "");
 }
+
+/** The characters behind the entities a description uses, for looking its text up. */
+export const plainText = (text: string) =>
+  text.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&[lr]squo;|’/g, "'").replace(/&quot;|&[lr]dquo;/g, '"').replace(/&[mn]dash;/g, "–");
