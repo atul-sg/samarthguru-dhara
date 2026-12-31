@@ -15,7 +15,7 @@ export const NOINDEX = process.env.NOINDEX === "1" || process.env.NOINDEX === "t
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://samarthgurudhara.org").replace(/\/$/, "");
 
-type Seo = { title: string; description: string; image?: string; imageAlt?: string };
+type Seo = { title: string; description: string; image?: string; imageAlt?: string; /** Day of the last change, for articles. */ updated?: string };
 
 /**
  * Titles are kept under ~60 characters and descriptions between 120 and 160, so Google shows
@@ -236,7 +236,7 @@ export const SEO: Record<string, Seo> = {
     imageAlt: "Seekers meditating together in a park",
   },
   ...Object.fromEntries(
-    MEDITATION_GUIDES.map((g) => [guidePath(g), { title: g.title, description: g.description, image: PHOTOS[g.photo], imageAlt: g.photoAlt }]),
+    MEDITATION_GUIDES.map((g) => [guidePath(g), { title: g.title, description: g.description, image: PHOTOS[g.photo], imageAlt: g.photoAlt, updated: g.updated }]),
   ),
   "/wisdom/": {
     title: "Wisdom: Articles, Festivals & Saints | Samarthguru Dhara",
@@ -257,7 +257,10 @@ export function pageMeta(path: string, override?: Partial<Seo>): Metadata {
     title: { absolute: seo.title },
     description: seo.description,
     alternates: { canonical: path, ...languageAlternates(path) },
-    openGraph: { title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", type: "website", locale: "en_IN", images },
+    openGraph: {
+      title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", locale: "en_IN", images,
+      ...(seo.updated ? { type: "article" as const, publishedTime: seo.updated, modifiedTime: seo.updated } : { type: "website" as const }),
+    },
     twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: images.map((i) => i.url) },
   };
 }

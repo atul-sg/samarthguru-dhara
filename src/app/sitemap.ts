@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = Object.keys(SEO).map((path) => ({
     url: SITE_URL + path,
     ...(path === "/" || path.includes("program") || path === "/calendar/" ? { lastModified: now } : {}),
+    ...(SEO[path].updated ? { lastModified: new Date(SEO[path].updated), images: [new URL(SEO[path].image!, `${SITE_URL}/`).href] } : {}),
     changeFrequency: (path === "/" || path.includes("program") || path === "/calendar/" ? "daily" : "weekly") as "daily" | "weekly",
     priority: path === "/" ? 1 : path.split("/").length <= 3 ? 0.8 : 0.6,
   }));

@@ -17,6 +17,7 @@ const DATE =
 
 /** Sentences with a changing part (a number, a name, a program). */
 const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
+  [/^A discourse by Samarthguru Siddharth Aulia: (.+)$/, (t, x) => `समर्थगुरु सिद्धार्थ औलिया का प्रवचन: ${t(x)}`],
   [/^Play: (.+)$/, (t, x) => `चलाएँ: ${t(x)}`],
   [/^(\d+) Dhyan Kendras$/, (_, n) => `${n} ध्यान केंद्र`],
   [/^Dhyan Kendras in (\d+) countries$/, (_, n) => `${n} देशों में ध्यान केंद्र`],

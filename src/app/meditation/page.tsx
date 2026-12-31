@@ -5,7 +5,7 @@ import { Eyebrow, Section, SectionHead } from "@/components/ui";
 import { BeginProgram, GuideCards } from "@/components/MeditationGuide";
 import PhotoHero from "@/components/PhotoHero";
 import { MEDITATION_GUIDES, guidePath } from "@/lib/meditation-guides";
-import { pageMeta } from "@/lib/seo";
+import { SEO, SITE_URL, ldJson, pageMeta } from "@/lib/seo";
 import { PHOTOS } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/meditation/");
@@ -17,9 +17,23 @@ const pick = (slugs: string[]) => MEDITATION_GUIDES.filter((g) => slugs.includes
 /** Whatever is in no other group, so that a new guide always shows. */
 const BEGIN = MEDITATION_GUIDES.filter((g) => g !== GUIDED && !g.section && ![...LIFE, ...INNER].includes(g.slug));
 
+const LIST_LD = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: SEO["/meditation/"].title,
+  description: SEO["/meditation/"].description,
+  url: `${SITE_URL}/meditation/`,
+  publisher: { "@id": `${SITE_URL}/#organization` },
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: MEDITATION_GUIDES.map((g, i) => ({ "@type": "ListItem", position: i + 1, name: g.h1, url: SITE_URL + guidePath(g) })),
+  },
+};
+
 export default function MeditationGuidesPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(LIST_LD)} />
       <PhotoHero crumbs={[{ label: "Meditation guides" }]} eyebrow="Learn meditation" title="Meditation guides" image={PHOTOS.guidesHub} imageAlt="Seekers meditating together in a park" position="50% 50%">
         <p>Clear answers to the questions seekers ask most, drawn from the discourses of Samarthguru Siddharth Aulia.</p>
       </PhotoHero>

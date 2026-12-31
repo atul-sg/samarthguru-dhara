@@ -7,7 +7,7 @@ import YouTube from "@/components/YouTube";
 import { slugify } from "@/lib/format";
 import { PHOTOS, waLink } from "@/lib/site";
 import { SITE_URL, ldJson } from "@/lib/seo";
-import { PRACTICE_GUIDES, WISDOM_GUIDES, guidePath, guideVideos, type Guide, type GuideSection } from "@/lib/meditation-guides";
+import { MEDITATION_GUIDES, guidePath, guideVideos, type Guide, type GuideSection } from "@/lib/meditation-guides";
 
 const absolute = (url: string) => new URL(url, `${SITE_URL}/`).href;
 
@@ -31,11 +31,11 @@ const structured = (g: Guide) => [
     "@type": "FAQPage",
     mainEntity: g.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
   },
-  ...guideVideos(g).map((v) => ({
+  ...guideVideos(g).map((v, i) => ({
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: v.title,
-    description: g.description,
+    description: g.practices?.[i]?.p ?? `A discourse by Samarthguru Siddharth Aulia: ${v.title}`,
     thumbnailUrl: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
     uploadDate: v.uploaded,
     embedUrl: `https://www.youtube.com/embed/${v.id}`,
@@ -248,7 +248,7 @@ function Bands({ sections, start }: { sections: GuideSection[]; start: boolean }
 
 export default function MeditationGuide({ guide: g }: { guide: Guide }) {
   const wisdom = g.section === "wisdom";
-  const more = (wisdom ? [...WISDOM_GUIDES, ...PRACTICE_GUIDES] : PRACTICE_GUIDES).filter((x) => x.slug !== g.slug);
+  const more = g.related.map((slug) => MEDITATION_GUIDES.find((x) => x.slug === slug)!);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(structured(g))} />
@@ -374,7 +374,7 @@ export default function MeditationGuide({ guide: g }: { guide: Guide }) {
 
       <Section>
         <SectionHead title={wisdom ? "More guides" : "More meditation guides"} />
-        <GuideCards guides={more.slice(0, 3)} />
+        <GuideCards guides={more} />
       </Section>
     </>
   );

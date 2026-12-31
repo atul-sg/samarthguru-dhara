@@ -34,6 +34,8 @@ export type Guide = {
   videos: GuideVideo[];
   /** Shown above the call to action, for guides that touch on health. */
   caution?: string;
+  /** The three guides to read next. */
+  related: string[];
   updated: string;
 };
 
@@ -115,6 +117,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "Y0mBKV00Be0", title: "How to meditate without strain", uploaded: "2020-08-23T17:52:18.000Z" },
       { id: "SOnDlsF0OZ8", title: "How to meditate in a busy life?", uploaded: "2022-11-25T12:30:23.000Z" },
     ],
+    related: ["guided-meditation", "best-time-to-meditate", "benefits-of-meditation"],
     updated: UPDATED,
   },
   {
@@ -192,6 +195,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "n7TsWfNwo54", title: "The difference between Savikalpa and Nirvikalpa Samadhi", uploaded: "2020-12-03T16:14:45.000Z" },
       { id: "w90ihaEzmpk", title: "The difference between meditation, Sumiran and Samadhi", uploaded: "2021-07-04T01:30:15.000Z" },
     ],
+    related: ["what-is-kundalini-awakening", "how-to-meditate", "what-happens-after-death"],
     updated: UPDATED,
   },
   {
@@ -260,6 +264,7 @@ export const MEDITATION_GUIDES: Guide[] = [
     ],
     caution: "Strong sensations, sleeplessness or distress during a practice are a reason to stop and speak with your teacher and, if they continue, with a doctor.",
     videos: [{ id: "G6pBXc7Xj1U", title: "What is Kundalini Yoga and why does it matter?", uploaded: "2021-06-22T01:30:02.000Z" }],
+    related: ["what-is-samadhi", "how-to-meditate", "what-is-karma"],
     updated: UPDATED,
   },
   {
@@ -322,6 +327,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "u4FptkroZqc", title: "How to end anxiety and overthinking", uploaded: "2025-06-19T13:51:51.000Z" },
       { id: "kgNebBeOr6s", title: "How to stay peaceful in the crowd of thoughts", uploaded: "2025-09-22T01:00:46.000Z" },
     ],
+    related: ["meditation-for-stress", "guided-meditation", "meditation-for-sleep"],
     updated: UPDATED,
   },
   {
@@ -376,6 +382,7 @@ export const MEDITATION_GUIDES: Guide[] = [
     ],
     caution: "This guide is not medical advice. If stress is severe or does not ease, please speak with a doctor or a mental health professional.",
     videos: [{ id: "1zLxHfDTLYY", title: "What is stress? A spiritual way of stress management", uploaded: "2025-10-27T01:57:29.000Z" }],
+    related: ["how-to-stop-overthinking", "meditation-for-sleep", "guided-meditation"],
     updated: UPDATED,
   },
   {
@@ -461,6 +468,7 @@ export const MEDITATION_GUIDES: Guide[] = [
     ],
     caution: "Breathe gently and do not hold or force the breath. Stop if you feel dizzy or unwell, and ask your doctor first if you have a heart or lung condition.",
     videos: [],
+    related: ["how-to-meditate", "best-time-to-meditate", "meditation-for-stress"],
     updated: UPDATED,
   },
   {
@@ -541,6 +549,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "P7EW1YVCw_Q", title: "What are the benefits of meditation in worldly life?", uploaded: "2022-07-09T07:30:08.000Z" },
       { id: "yPbnWm8inFU", title: "Why should we meditate?", uploaded: "2020-08-17T12:55:00.000Z" },
     ],
+    related: ["how-to-meditate", "guided-meditation", "meditation-for-stress"],
     updated: UPDATED,
   },
   {
@@ -617,6 +626,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "7sEfbHNnn2g", title: "How long should one meditate?", uploaded: "2026-12-09T02:58:46.000Z" },
       { id: "VCfbfw_BSEI", title: "I have no time to meditate. What should I do?", uploaded: "2020-10-25T01:30:03.000Z" },
     ],
+    related: ["how-to-meditate", "guided-meditation", "benefits-of-meditation"],
     updated: UPDATED,
   },
   {
@@ -693,6 +703,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "C8fOHNjQGEA", title: "Stress keeps me awake. What should I do?", uploaded: "2020-11-11T08:30:01.000Z" },
       { id: "utwP5UWpbNI", title: "How to deal with depression and sleeplessness", uploaded: "2020-08-23T18:01:33.000Z" },
     ],
+    related: ["how-to-stop-overthinking", "meditation-for-stress", "best-time-to-meditate"],
     updated: UPDATED,
   },
   {
@@ -771,6 +782,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "OpqXDkMHfow", title: "What do our past actions bring us?", uploaded: "2022-12-03T12:30:09.000Z" },
       { id: "SjMvkkQb95Y", title: "How karmic bonds form, and the way out of them", uploaded: "2021-03-11T01:30:05.000Z" },
     ],
+    related: ["what-happens-after-death", "what-is-samadhi", "benefits-of-meditation"],
     updated: UPDATED,
   },
   {
@@ -844,6 +856,7 @@ export const MEDITATION_GUIDES: Guide[] = [
       { id: "2rafIu0LkSk", title: "How to leave the body with full awareness", uploaded: "2022-07-05T07:30:01.000Z" },
       { id: "H7xUUvtv0ww", title: "What is the science of rebirth?", uploaded: "2022-10-25T12:30:04.000Z" },
     ],
+    related: ["what-is-karma", "what-is-samadhi", "how-to-meditate"],
     updated: UPDATED,
   },
 ];
