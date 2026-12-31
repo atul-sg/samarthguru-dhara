@@ -13,10 +13,12 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
-import { businessNumber, canTap, FORM_COUNT, fullNumber, numberList, refused, seenForms, sendChoices, sendPicture, sendText, tryChoices, tryPicture, MAX_BODY, type Choice, type Kind, type Sent } from "@/lib/whatsapp-send";
+import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendPicture, sendPin, sendText, sendVideo, MAX_BODY, type Choice, type Pin, type Sent } from "@/lib/whatsapp-send";
 import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 import { SITE_URL } from "@/lib/seo";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
+import { clipOf } from "@/lib/whatsapp-clip";
+import { ashramCard, ashramChoices, isButton, menuChoices, menuLanguage, menuText, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices, type MenuPage } from "@/lib/whatsapp-menu";
 import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor, recordOf } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
@@ -73,7 +75,9 @@ function readOzonetel(m: Json, ours: string): Incoming | null {
   const { caller, data } = m as { caller: Json; data: Json };
   const content = isObject(data.body) ? data.body : {};
   const type = s(content.type).toLowerCase();
-  const stamp = s(content.timestamp);
+  // A tap has its id and time one level deeper (seen 2026-12-31): { id, title, data: { msgId, contextId, id, title, timestamp } }.
+  const deeper = isObject(content.data) ? content.data : {};
+  const stamp = s(content.timestamp) || s(deeper.timestamp);
   const about = `event ${word(m.event)}, type ${word(data.type)}/${word(content.type)}, time ${stamp.slice(0, 40).replace(/\d/g, "9").replace(/[^9\s:.,TZ+/-]/g, "x")}`;
   const phone = fullNumber(s(caller.phone_number)) || fullNumber(s(caller.id));
   const tap = type === "text" ? null : tapped(content);
@@ -85,7 +89,8 @@ function readOzonetel(m: Json, ours: string): Incoming | null {
   if (skip || !readable) return null;
   const seconds = Number(stamp);
   const at = seconds > 1e12 ? seconds : seconds > 1.5e9 ? seconds * 1000 : Date.now();
-  const id = s(content.msgId) || createHash("sha256").update(`${phone}|${Math.floor(at / 60_000)}|${text}`).digest("hex");
+  // The same button can be tapped twice within a minute.
+  const id = s(content.msgId) || (s(deeper.msgId) && `${s(deeper.msgId)} ${stamp}`) || createHash("sha256").update(`${phone}|${Math.floor(at / 60_000)}|${text}`).digest("hex");
   return { id: id.slice(0, 200), phone, kind, body: kind === "text" ? text.slice(0, 1500) : "", at, ...(tap ? { tap: tap.id } : {}) };
 }
 
@@ -160,7 +165,7 @@ function notice(which: "onlyText" | "sorry" | "slow", said: string, chosen?: Bot
 /* ---- Choosing the language ---- */
 
 /** The choices for people who can't tap: they answer with the number (meant). Must be in the order in which they are kept. */
-const numbered = (choices: Choice[]) => choices.map((c, i) => `${i + 1}. ${c === LANGUAGE_CHOICE ? c.title : c.id}`).join("\n");
+const numbered = (choices: Choice[], show = (c: Choice) => (c === LANGUAGE_CHOICE || c === MENU_CHOICE ? c.title : c.id)) => choices.map((c, i) => `${i + 1}. ${show(c)}`).join("\n");
 
 function languageMenu(): Reply {
   const choices: Choice[] = [
@@ -176,11 +181,37 @@ const AUTO_CONFIRMED = "🌐 अब मैं उसी भाषा में �
 
 const questionChoices = (language: BotLanguage) => [...startQuestions(language).map((q): Choice => ({ id: q, title: q, ...(q.length > 24 ? { description: q } : {}) })), LANGUAGE_CHOICE];
 
-/** For someone who only says hello: the greeting of the chat on the site and what can be asked. Claude would go on about the earlier questions. */
-function greeting(language: BotLanguage): Reply | null {
+/** A notice, with a button to the menu for people who can tap. */
+const withMenu = (text: string, tap: boolean): string | Reply => (tap ? { messages: [{ text, choices: [MENU_CHOICE] }], answer: "", choices: [MENU_CHOICE], language: "hi" } : text);
+
+/** A message of our own with choices: numbered by their titles, and the line below each, for people who can't tap. */
+function pick(text: string, choices: Choice[], language: BotLanguage): Reply {
+  const show = (c: Choice) => (c.description && c.description !== c.title ? `${c.title}: ${c.description}` : c.title);
+  return { messages: [{ text, choices, plain: `${text}\n\n${numbered(choices, show)}\n\n${numberHint(language)}` }], answer: "", choices, language };
+}
+
+/** The bot's own lists: the menu, where a program can be done, and the programs there. */
+async function menuPage(page: MenuPage, language: BotLanguage, member: boolean): Promise<Reply> {
+  if (page === "ashrams") {
+    const { text, choices } = ashramChoices(language);
+    return pick(text, choices, language);
+  }
+  if (page.startsWith("ashram")) {
+    const { text, picture, pin, choices } = ashramCard(language, page);
+    return { messages: [{ text, ...(picture && here() ? { picture: here() + picture } : {}) }, ...(pin ? [{ text: "", pin }] : []), { text: menuText(language), choices }], answer: "", choices, language };
+  }
+  if (page === "menu") return pick(menuText(language), [...menuChoices(language, member), ...questionChoices(language)], language);
+  const { text, choices } = page === "programs" ? placeChoices(language) : await programChoices(language, page as "online" | "murthal" | "others", toHere(`${SITE_URL}/upcoming-program/`));
+  return pick(text, choices, language);
+}
+
+/** For someone who only says hello: the greeting of the chat on the site and the menu. Claude would go on about the earlier questions. */
+function greeting(language: BotLanguage, member: boolean, tap: boolean): Reply | null {
   const text = LANGUAGE_CODES.includes(language as AnswerLanguage) ? ANSWER_LANGUAGES[language as AnswerLanguage].greeting : "";
-  const choices = questionChoices(language);
-  return text ? { messages: [{ text, choices, plain: `${text}\n\n${numbered(choices)}\n\n${numberHint(language)}` }], answer: "", choices, language } : null;
+  if (!text) return null;
+  const questions = questionChoices(language);
+  if (tap) return pick(text, [...menuChoices(language, member), ...questions], language);
+  return { messages: [{ text: `${text}\n\n${numbered(questions)}\n\n${numberHint(language)}` }], answer: "", choices: questions, language };
 }
 
 function languageConfirmed(language: BotLanguage): Reply {
@@ -214,8 +245,8 @@ function readChoices(raw: string): Choice[] {
     .map(({ title, message }) => ({ id: message, title, ...(message === title ? {} : { description: message }) }));
 }
 
-/** One WhatsApp message. `plain` is the same as text, for people who don't get buttons. */
-type Message = { text: string; plain?: string; choices?: Choice[] };
+/** One WhatsApp message. `plain` is the same as text, for people who don't get buttons. `picture`: a photo with the text under it. `video`: the part of it that answers, to play in the chat, else its picture. `pin`: only a place on the map. */
+type Message = { text: string; plain?: string; choices?: Choice[]; picture?: string; video?: VideoSource; pin?: Pin };
 /** What is sent for one question. `answer` is its text alone, kept for the next question; `choices` all that can be tapped. */
 type Reply = { messages: Message[]; answer: string; choices: Choice[]; language: BotLanguage };
 
@@ -242,11 +273,12 @@ export function forWhatsApp(raw: string, withNote: boolean, tap: boolean, chosen
   const language = chosen ?? languageOf(answer);
   const t = TEXTS[language];
   const next = readChoices(raw);
-  // Buttons are three at most: two questions and the language. A list has ten rows.
-  const choices = next.length ? [...next.slice(0, tap && next.length <= 3 ? 2 : 9), LANGUAGE_CHOICE] : [];
+  // Buttons are three at most: two questions and the menu, which has the language. A list has ten rows.
+  const choices = tap ? [...next.slice(0, next.length <= 3 ? 2 : 9), MENU_CHOICE] : next.length ? [...next.slice(0, 9), LANGUAGE_CHOICE] : [];
   // Only the choices are numbered, or a "2" could mean two things.
-  if (choices.length) answer = answer.replace(/^(\s*)\d{1,2}[.)]\s+/gm, "$1• ");
-  const watch = videos.length ? `▶️ *${t.watch}*\n${videos.map((v, i) => `[${i + 1}] ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}${v.start > 5 ? ` (${clock(v.start)})` : ""}\n${watchLink(v, language)}`).join("\n")}` : "";
+  if (next.length) answer = answer.replace(/^(\s*)\d{1,2}[.)]\s+/gm, "$1• ");
+  const watchLines = (some: VideoSource[], from = 1) => some.map((v, i) => `[${i + from}] ${v.title.replace(/[*_~`]/g, "").slice(0, 90)}${v.start > 5 ? ` (${clock(v.start)})` : ""}\n${watchLink(v, language)}`).join("\n");
+  const watch = videos.length ? `▶️ *${t.watch}*\n${watchLines(videos)}` : "";
   const more = choices.length ? `💬 *${t.more}*\n${numbered(choices)}\n\n${numberHint(language)}` : "";
   const note = withNote ? `_${t.note}_${choices.length ? "" : `\n\n🌐 भाषा बदलने के लिए "भाषा" लिखें / To change the language, write "language"`}` : "";
   const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
@@ -254,10 +286,15 @@ export function forWhatsApp(raw: string, withNote: boolean, tap: boolean, chosen
   const done = (...messages: Message[]) => ({ messages, answer, choices, language });
   if (!tap) return done({ text: plain });
 
-  const text = join(answer, watch, note);
-  if (!choices.length) return done({ text });
-  // A video shows its picture only under a plain text, so the choices then come in a message of their own.
-  return !videos.length && text.length <= MAX_BODY ? done({ text, choices, plain }) : done({ text }, { text: `💬 *${t.more}*`, choices, plain: more });
+  if (!videos.length) {
+    const text = join(answer, note);
+    return text.length <= MAX_BODY ? done({ text, choices, plain }) : done({ text }, { text: `💬 *${t.more}*`, choices, plain: more });
+  }
+  // The first video plays in the chat, with the link to watch on from that second; the others stay in the text.
+  const [top] = videos;
+  const picture = { url: `https://i.ytimg.com/vi/${encodeURIComponent(top.id)}/hqdefault.jpg`, caption: `▶️ *${t.watch}*\n${watchLines(videos.slice(0, 1))}` };
+  const others = videos.length > 1 ? `▶️ *${t.watch}*\n${watchLines(videos.slice(1), 2)}` : "";
+  return done({ text: join(answer, others, note) }, { text: picture.caption, picture: picture.url, video: top }, { text: `💬 *${t.more}*`, choices, plain: more });
 }
 
 /* ---- Keeping and answering ---- */
@@ -287,7 +324,7 @@ function db(): DatabaseSync {
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   const opened = new DatabaseSync(path.join(dir, "whatsapp.sqlite"));
   // wamid: WhatsApp's id of the incoming message. status: NEW, ANSWERING, ANSWERED, NOTICE (a fixed text was sent), LANGUAGE (about the choice of language), PROFILE
-  // (a member's profile was sent), GREETED (only a greeting was answered), LIMITED,
+  // (a member's profile was sent), GREETED (only a greeting was answered), MENU (one of our own lists), LIMITED,
   // EXPIRED or ERROR. The answer, Ozonetel's id for it (waid) and its delivery are on the last of the messages answered together.
   opened.exec(`PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS ask (
@@ -296,8 +333,6 @@ function db(): DatabaseSync {
       delivery TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, answered_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS language (phone TEXT PRIMARY KEY, code TEXT NOT NULL, at INTEGER NOT NULL);
-    -- Which form of Ozonetel's messages was seen on a phone (formTest).
-    CREATE TABLE IF NOT EXISTS form (kind TEXT PRIMARY KEY, n INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS ask_phone ON ask (phone, at);
     CREATE INDEX IF NOT EXISTS ask_waid ON ask (waid);
     -- When a number last got its member's profile, and the message (ask.id) that was answered with "which member are you?".
@@ -309,7 +344,6 @@ function db(): DatabaseSync {
     if (!opened.prepare("PRAGMA table_info(welcome)").all().some((c) => c.name === column)) opened.exec(`ALTER TABLE welcome ADD COLUMN ${column} TEXT`);
   }
   store.waDb = opened;
-  for (const { kind, n } of opened.prepare("SELECT kind, n FROM form").all()) if (Number(n) <= FORM_COUNT) seenForms[kind as Kind] = Number(n);
   // Left half done when the server stopped: answered now if still fresh.
   opened.prepare("UPDATE ask SET status = CASE WHEN at > ? THEN 'NEW' ELSE 'EXPIRED' END WHERE status IN ('NEW', 'ANSWERING')").run(Date.now() - TOO_OLD);
   for (const r of opened.prepare("SELECT DISTINCT phone FROM ask WHERE status = 'NEW'").all()) startAnswering(String(r.phone));
@@ -408,8 +442,11 @@ async function answerNew(phone: string): Promise<void> {
   mark("ANSWERING");
 
   const finish = async (status: string, message: string | Reply, problem = "") => {
-    const { messages, answer, choices } = typeof message === "string" ? { messages: message ? [{ text: message }] : [], answer: "", choices: [] } : message;
+    const { messages, answer, choices }: Omit<Reply, "language"> = typeof message === "string" ? { messages: message ? [{ text: message }] : [], answer: "", choices: [] } : message;
     let sent: Sent | null = null;
+    // Making a clip takes some seconds: begun while the words go out. It is kept, so sending finds it.
+    const clip = messages.find((m) => m.video)?.video;
+    if (clip && here()) void clipOf(clip.id, clip.start);
     for (const one of messages) {
       const now = await sendMessage(phone, one);
       // The first one holds the answer; the rest only make tapping possible.
@@ -430,9 +467,9 @@ async function answerNew(phone: string): Promise<void> {
     const chosen = chosenLanguage(phone);
     // Told once an hour, then silent: this also ends a loop with another automatic replier.
     if (hour.length > HOUR_LIMIT || recent.length > DAY_LIMIT) return await finish("LIMITED", hour.some((r) => r.status === "LIMITED") ? "" : notice("slow", question, chosen));
-    if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : notice("onlyText", "", chosen));
+    if (!question) return await finish("NOTICE", hour.some((r) => r.status === "NOTICE") ? "" : withMenu(notice("onlyText", "", chosen), canTap(phone)));
 
-    const test = canTap(phone) ? await formTest(phone, question) : "";
+    const test = canTap(phone) ? await buttonTest(phone, question) : "";
     if (test) return await finish("LANGUAGE", test);
 
     const asked = languageAsked(question);
@@ -444,6 +481,17 @@ async function answerNew(phone: string): Promise<void> {
     if (asked) {
       db().prepare("INSERT INTO language (phone, code, at) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET code = excluded.code, at = excluded.at").run(phone, asked, Date.now());
       return await finish("LANGUAGE", languageConfirmed(asked));
+    }
+
+    // Only for those of WHATSAPP_BUTTONS, so that a trial changes nothing for the others.
+    const menu = canTap(phone) ? pageAsked(question) : undefined;
+    if (menu) return await finish("MENU", await menuPage(menu.page, chosen ?? (question === MENU_CHOICE.id ? lastLanguage(recent) : menu.language), profilesFor(phone)));
+
+    const program = canTap(phone) ? programAsked(question) : undefined;
+    if (program) {
+      const language = chosen ?? lastLanguage(recent);
+      const { text, choices } = await programCard(language, program, toHere(`${SITE_URL}/upcoming-program/`));
+      return await finish("MENU", pick(text, choices, language));
     }
 
     const started = Date.now();
@@ -458,7 +506,7 @@ async function answerNew(phone: string): Promise<void> {
       const [first, ...rest] = reply.messages;
       return { ...reply, messages: [{ ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) }, ...rest] };
     };
-    const hello = isGreeting(question) ? greeting(chosen ?? languageOf(question)) : null;
+    const hello = isGreeting(question) ? greeting(chosen ?? languageOf(question), profilesFor(phone), canTap(phone)) : null;
     if (hello) return await finish("GREETED", await withName(hello));
 
     const before = recent.filter((r) => ["ANSWERED", "PROFILE"].includes(r.status) && r.kind === "text").slice(-6);
@@ -481,44 +529,29 @@ async function answerNew(phone: string): Promise<void> {
   }
 }
 
-/* ---- Finding the form in which pictures and buttons arrive ---- */
-
-/** Ozonetel's own upload, from the bot flow of the captured messages, so a picture that is missing is not the fault of our server. */
-const TEST_PICTURE = "https://chat-flow-uploads.s3.ap-south-1.amazonaws.com/chatUploads/0cff5cc9b8432421c90cc16e86d57a72";
-
-/**
- * For the trial numbers of WHATSAPP_BUTTONS. "button test" sends a picture and buttons in each form; tapping a button, or
- * writing "photo 2", keeps the form that arrived, which is used from then on. Answers what to say, or "" for any other message.
- */
-async function formTest(phone: string, said: string): Promise<string> {
-  const keep = (kind: Kind, n: number) => {
-    db().prepare("INSERT INTO form (kind, n) VALUES (?, ?) ON CONFLICT (kind) DO UPDATE SET n = excluded.n").run(kind, n);
-    seenForms[kind] = n;
-    console.log(`whatsapp: ${kind} arrive in form ${n}`);
+/** For the numbers of WHATSAPP_BUTTONS: "button test" sends a photo, a video, buttons and a list, and says what Ozonetel took. "" for any other message. */
+async function buttonTest(phone: string, said: string): Promise<string> {
+  if (!/^buttons? test$/i.test(said.trim())) return "";
+  const row = (title: string): Choice => ({ id: title, title });
+  const clip = here() ? await clipOf("a-z7F2wkIfI", 120) : null; // one of our own copies
+  const sent = {
+    Video: clip ? await sendVideo(phone, here() + clip, "Test video") : { error: "the clip could not be made" },
+    Photo: await sendPicture(phone, `${here() || SITE_URL}/photos/ashram-garden.jpg`, "Test photo"),
+    Buttons: await sendChoices(phone, { text: "Test buttons", choices: [row("My profile"), row("Language")], plain: "Test buttons, sent as text" }),
+    List: await sendChoices(phone, { text: "Test list", choices: [row("My profile"), row("Language"), row("Hindi"), row("English")], plain: "Test list, sent as text" }),
   };
-  const text = said.trim().toLowerCase();
-  if (/^buttons? test$/.test(text)) {
-    db().exec("DELETE FROM form");
-    for (const kind of ["photo", "buttons", "list"] as const) delete seenForms[kind];
-    for (let n = 1; n <= FORM_COUNT; n++) await tryPicture(phone, n, TEST_PICTURE, `Test photo ${n}`);
-    for (let n = 1; n <= FORM_COUNT; n++) await tryChoices(phone, n, "buttons", `Test buttons ${n}`, [{ id: `Buttons work ${n}`, title: `Buttons work ${n}` }, { id: "Language", title: "Language" }]);
-    return `I sent ${FORM_COUNT} test photos and ${FORM_COUNT} test messages with buttons.\n\n• If you see buttons, tap "Buttons work".\n• If you see a photo, write the number under it, for example: photo 2\n• If you see neither, nothing changes: you keep getting text.`;
-  }
-  const [, what, number] = /^(buttons work|list works|photo) (\d)$/.exec(text) ?? [];
-  const n = Number(number);
-  if (!what || n < 1 || n > FORM_COUNT) return "";
-  if (what === "photo") {
-    keep("photo", n);
-    if (here()) await tryPicture(phone, n, `${here()}/photos/ashram-garden.jpg`, "A photo from our own website");
-    return `Photos arrive in form ${n}, so I use it from now on. I also sent a photo from our own website: please check that you see it. Then write "my profile" to see the member photo.`;
-  }
-  if (what === "list works") {
-    keep("list", n);
-    return "Lists work too, so I use them from now on.";
-  }
-  keep("buttons", n);
-  await tryChoices(phone, n, "list", "Test list", [{ id: `List works ${n}`, title: `List works ${n}`, description: "Tap this row" }, { id: "Language", title: "Language", description: "Choose your language" }]);
-  return `Buttons arrive in form ${n}, so I use them from now on. I also sent a list: if you see it, open it and tap "List works".`;
+  const lines = Object.entries(sent).map(([what, { error, refused }]) => {
+    const problem = refused ?? error;
+    if (problem) console.error(`whatsapp: button test, ${what}: ${problem}`);
+    return `${what}: ${problem ? `not taken (${problem.slice(0, 200)})` : "sent"}`;
+  });
+  return `${lines.join("\n")}\n\nPlease check that you see each one that was sent, and tap a button.`;
+}
+
+/** The language of what this person last wrote in words of their own: some buttons send the same for everyone. */
+function lastLanguage(recent: AskRow[]): BotLanguage {
+  const said = recent.filter((r) => r.kind === "text" && !isButton(r.question) && r.status !== "ANSWERING").at(-1);
+  return menuLanguage(said ? languageOf(said.question) : "en");
 }
 
 const NOBODY = { name: "", diary: "" };
@@ -605,7 +638,19 @@ async function sendProfile(phone: string, question: string, firstId: number, las
   }
 }
 
-function sendMessage(phone: string, { text, plain = text, choices }: Message): Promise<Sent> {
+async function sendMessage(phone: string, { text, plain = text, choices, picture, video, pin }: Message): Promise<Sent> {
+  if (pin) return sendPin(phone, pin);
+  if (video && here()) {
+    const clip = await clipOf(video.id, video.start);
+    const sent = clip ? await sendVideo(phone, here() + clip, text) : {};
+    if (sent.id) return sent;
+    if (sent.error) console.error(`whatsapp: Ozonetel did not take a video, sent as a photo: ${sent.error}`);
+  }
+  if (picture) {
+    const sent = await sendPicture(phone, picture, text);
+    if (sent.id) return sent;
+    console.error(`whatsapp: Ozonetel did not take a photo, sent as text: ${sent.error}`);
+  }
   if (choices) return sendChoices(phone, { text, choices, plain });
   return sendText(phone, text);
 }
