@@ -411,7 +411,7 @@ export function withGuide<T extends Described>(info: T): T {
 /** A program as the program lists show it. */
 export type ListedProgram = { name: string; en?: string; days?: string; before?: string; html: string };
 
-/** "This is a 3-days (5-days online) program", "a 60-days online program", "It is a One-day Meditation camp" */
+/** "This is a 3 days (5 days online) program", "a 60 days online program", "It is a One-day Meditation camp" */
 const daysIn = (text: string) => {
   const days: { offline?: number; online?: number } = {};
   for (const [, n, online] of text.matchAll(/\b(\d+|one)[- ]days?\b( online)?/gi)) days[online ? "online" : "offline"] ??= Number(n) || 1;

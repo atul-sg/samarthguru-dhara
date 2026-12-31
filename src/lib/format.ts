@@ -107,3 +107,6 @@ export function feeLabel(value: unknown, mode: string, title = ""): string {
   if (feeHasAmount(text)) return text;
   return mode === "Online" ? "Free" : FEE_ON_REQUEST;
 }
+
+/** "3-days", "3- days" and "6 - days", as the calendar's texts have them, written "3 days" and "6 days" (owner, 2026-12-28). */
+export const plainDays = (text: string) => text.replace(/(\d)(?:\s|&nbsp;)*[-–—‑](?:\s|&nbsp;)*days\b/gi, "$1 days");

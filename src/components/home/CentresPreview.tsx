@@ -5,7 +5,7 @@ import Link from "next/link";
 import { MapPin, Phone, Search } from "lucide-react";
 import type { Kendra } from "@/lib/cal";
 import { mapUrl } from "@/lib/map-url";
-import { useLocalize } from "@/i18n/client";
+import { bothWays, useLocalize } from "@/i18n/client";
 
 export const kendraPlace = (k: Kendra) =>
   [k.city, k.state?.code ? k.state.name : "", k.country?.id && k.country.name !== "India" ? k.country.name : ""]
@@ -18,9 +18,9 @@ export default function CentresPreview({ kendras }: { kendras: Kendra[] }) {
   const list = useMemo(() => {
     const rows = kendras.filter((k) => k.city && k.name.toUpperCase() !== "ONLINE");
     const needle = q.trim().toLowerCase();
-    const hits = needle ? rows.filter((k) => `${k.name} ${k.city} ${k.state?.name} ${k.country?.name}`.toLowerCase().includes(needle)) : rows;
+    const hits = needle ? rows.filter((k) => bothWays(L, [k.name, k.city, k.state?.name, k.country?.name]).includes(needle)) : rows;
     return hits.sort((a, b) => a.name.localeCompare(b.name));
-  }, [kendras, q]);
+  }, [kendras, q, L]);
 
   return L(
     <div className="rounded-lg bg-white p-6 shadow-soft">
