@@ -192,10 +192,10 @@ export default async function HomePage() {
                 teachings have touched seekers around the world.
               </p>
               <p>
-                Born Virendra Kumar Singh on 23 September 1942 in Karma, Bihar, he studied at the prestigious Netarhat Residential School,
-                then earned his M.Sc., AISM and Ph.D. from IIT (Indian School of Mines), Dhanbad. He completed a Senior Executive Course at
-                Manchester Business School, UK, worked as a lecturer and author in Geology (his book Koyle Ki Gaveshna earned the Indira
-                Gandhi Award, 1984) and served as General Manager at Coal India Ltd. until 2002.
+                Born Virendra Kumar Singh on 23 September 1942 in Karma, Bihar, he studied at the prestigious Netarhat Residential
+                School and then earned his M.Sc., AISM, and Ph.D. from IIT (Indian School of Mines), Dhanbad. He completed a
+                Senior Executive Course at Manchester Business School, UK. He worked as a lecturer and served as General Manager
+                at Coal India Ltd. until 2002. His book, Koyle Ki Gaveshna, won the Indira Gandhi Award in 1984.
               </p>
               <p>
                 His wisdom unites Gyan Yoga (Knowledge), Bhakti Yoga (Devotion), Hath Yoga (Health) and Karma Yoga (Action), together known as Sahaj Yoga, the
