@@ -33,6 +33,8 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# Cuts the clips that the WhatsApp bot sends (src/lib/whatsapp-clip.ts).
+RUN apk add --no-cache ffmpeg
 RUN addgroup -S nodejs -g 1001 && adduser -S nextjs -u 1001 -G nodejs
 # Settings saved from /admin/ (thank-you pages); mounted as a volume so they survive redeploys.
 ENV DATA_DIR=/app/data

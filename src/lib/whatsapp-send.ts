@@ -99,6 +99,17 @@ export async function sendPicture(phone: string, address: string, caption = ""):
   return sendWidget(phone, { type: "Image1", link: address, mime_type: /\.png(\?|$)/i.test(address) ? "image/png" : "image/jpeg", caption: cut(caption, MAX_BODY) });
 }
 
+/** `address`: a public https address of an MP4 that WhatsApp plays (src/lib/whatsapp-clip.ts). */
+export async function sendVideo(phone: string, address: string, caption: string): Promise<Sent> {
+  return canTap(phone) ? sendWidget(phone, { type: "Video", mediaid: "", link: address, mime_type: "video/mp4", caption: cut(caption, MAX_BODY) }) : {};
+}
+
+export type Pin = { latitude: string; longitude: string; name: string; address: string };
+/** A place on the map. Nothing is sent to those who don't get buttons. */
+export async function sendPin(phone: string, pin: Pin): Promise<Sent> {
+  return canTap(phone) ? sendWidget(phone, { type: "Location", ...pin }) : {};
+}
+
 function choicesItem(text: string, choices: Choice[]): Record<string, unknown> {
   const id = (c: Choice) => c.id.slice(0, 200);
   if (choices.length <= MAX_BUTTONS && choices.every((c) => c.title.length <= BUTTON_TITLE)) {

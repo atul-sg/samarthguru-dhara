@@ -215,6 +215,8 @@ export type Ashram = {
   photo: string;
   /** Its own page, where it has one. */
   href?: string;
+  /** Its exact place, in degrees, once the ashram has given it: the WhatsApp bot then sends it as a pin. */
+  pin?: { latitude: string; longitude: string };
 };
 
 export const ASHRAMS: Ashram[] = [
