@@ -16,6 +16,7 @@ import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendPicture, sendPin, sendText, sendVideo, MAX_BODY, type Choice, type Pin, type Sent } from "@/lib/whatsapp-send";
 import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 import { SITE_URL } from "@/lib/seo";
+import { PHOTOS } from "@/lib/site";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { clipOf } from "@/lib/whatsapp-clip";
 import { ashramCard, ashramChoices, isButton, menuChoices, menuLanguage, menuText, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices, type MenuPage } from "@/lib/whatsapp-menu";
@@ -205,12 +206,18 @@ async function menuPage(page: MenuPage, language: BotLanguage, member: boolean):
   return pick(text, choices, language);
 }
 
+/** A chat begins with it (user, 2026-12-31). */
+const GURU_PHOTO = PHOTOS.guruSmiling;
+
 /** For someone who only says hello: the greeting of the chat on the site and the menu. Claude would go on about the earlier questions. */
 function greeting(language: BotLanguage, member: boolean, tap: boolean): Reply | null {
   const text = LANGUAGE_CODES.includes(language as AnswerLanguage) ? ANSWER_LANGUAGES[language as AnswerLanguage].greeting : "";
   if (!text) return null;
   const questions = questionChoices(language);
-  if (tap) return pick(text, [...menuChoices(language, member), ...questions], language);
+  if (tap) {
+    const menu = pick(menuText(language), [...menuChoices(language, member), ...questions], language);
+    return { ...menu, messages: [{ text, ...(here() ? { picture: here() + GURU_PHOTO } : {}) }, ...menu.messages] };
+  }
   return { messages: [{ text: `${text}\n\n${numbered(questions)}\n\n${numberHint(language)}` }], answer: "", choices: questions, language };
 }
 
@@ -606,8 +613,14 @@ async function sendProfile(phone: string, question: string, firstId: number, las
     const lang = chosenLanguage(phone) ?? languageOf(question);
     const remember = (choice: number, name: string, diary: string) => db().prepare("INSERT INTO welcome (phone, at, choice, name, diary) VALUES (?, ?, ?, ?, ?) ON CONFLICT (phone) DO UPDATE SET at = excluded.at, choice = excluded.choice, name = excluded.name, diary = excluded.diary").run(phone, Date.now(), choice, name, diary);
     const member = members.length === 1 ? members[0] : members[chosen - 1];
+    if (!member && !only) return null; // several members share the number: asked when they greet us, not in the middle of a question
+    // A welcome begins with Samarthguru's photo; a profile someone asks for does not.
+    if (!asked && !chosen && here()) {
+      const { guru } = ANSWER_LANGUAGES[(LANGUAGE_CODES.includes(lang as AnswerLanguage) ? lang : "en") as AnswerLanguage];
+      const { error } = await sendPicture(phone, here() + GURU_PHOTO, `🙏 ${guru}`);
+      if (error) console.error(`whatsapp: Ozonetel did not take Samarthguru's photo: ${error}`);
+    }
     if (!member) {
-      if (!only) return null; // several members share the number: asked when they greet us, not in the middle of a question
       const family = familyMessage(members, lang);
       const sent = await sendMessage(phone, family);
       if (sent.error) throw new Error(sent.error);
