@@ -9,6 +9,7 @@ import { ASHRAMS, BOOKS, FAQ_GENERAL, PATH_LEVELS } from "@/lib/content";
 import { getProgramCatalogue } from "@/lib/cal";
 import { HATH_PROGRAMS, KARMA_PROGRAMS, listedProgram, listedText } from "@/lib/program-guide";
 import { GURUS, FESTIVALS } from "@/lib/articles";
+import { MEDITATION_GUIDES, guidePath } from "@/lib/meditation-guides";
 import { bookSlug } from "@/components/BookCard";
 
 const SECTIONS: [string, string[]][] = [
@@ -32,7 +33,7 @@ const SECTIONS: [string, string[]][] = [
     ],
   ],
   ["Places", ["/ashrams/", "/centres/", "/contact/"]],
-  ["Wisdom", ["/wisdom/", "/spiritual-gurus/", "/festival-significance/", "/books-catalog/", "/gallery/"]],
+  ["Wisdom", ["/wisdom/", "/meditation/", ...MEDITATION_GUIDES.map(guidePath), "/spiritual-gurus/", "/festival-significance/", "/books-catalog/", "/samarthguru-video-discourses/", "/podcasts/", "/gallery/"]],
 ];
 
 const link = (path: string, title: string, desc?: string) => `- [${title}](${SITE_URL}${path})${desc ? `: ${desc}` : ""}`;
@@ -82,6 +83,6 @@ export async function buildSiteSummary(): Promise<string> {
   }
   out.push("## Books by Samarthguru Siddharth Aulia", "");
   for (const b of BOOKS) out.push(link(`/books-catalog/${bookSlug(b)}/`, b.title, b.blurb));
-  out.push("", "## Optional", "", link("/sitemap.xml", "Sitemap", "every page, including each upcoming program date"), "");
+  out.push("", "## Every page", "", link("/sitemap.xml", "Sitemap", "every page, including each upcoming program date"), "");
   return out.join("\n");
 }

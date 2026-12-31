@@ -77,12 +77,13 @@ export const guideNames = (guides: { name: string }[]) =>
   `Acharya ${guides.map((g) => g.name.replace(/^Acharya\s+/, "")).join(", ").replace(/, ([^,]*)$/, " and $1")}`;
 
 /** Calls the CRM with the server key. Returns the JSON body and status; never throws on HTTP errors. */
-export async function crm(path: string, init: { method?: string; body?: unknown } = {}) {
+export async function crm(path: string, init: { method?: string; body?: unknown; timeout?: number } = {}) {
   try {
     const res = await fetch(CRM_BASE + path, {
       method: init.method || "GET",
       headers: { Accept: "application/json", "Content-Type": "application/json", "X-Auth-Id": CRM_AUTH_ID, Authorization: `Bearer ${CRM_TOKEN}` },
       body: init.body ? JSON.stringify(init.body) : undefined,
+      signal: init.timeout ? AbortSignal.timeout(init.timeout) : undefined,
       cache: "no-store",
     });
     const json = await res.json().catch(() => ({}));

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ldJson, pageMeta } from "@/lib/seo";
+import { SEO, SITE_URL, ldJson, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import {
   ArrowRight, ArrowUpRight, Briefcase, CalendarHeart, Fingerprint, HeartHandshake, Home, Lightbulb, MonitorPlay, Moon, Route, Sprout, Target,
@@ -75,9 +75,26 @@ export default async function DhyanPage() {
     "@type": "FAQPage",
     mainEntity: DHYAN_FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
   };
+  const courseLd = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: "Siddharth Dhyan Yoga",
+    description: SEO["/siddharth-dhyan-yoga/"].description,
+    url: `${SITE_URL}/siddharth-dhyan-yoga/`,
+    provider: { "@id": `${SITE_URL}/#organization` },
+    educationalLevel: "Beginner",
+    hasCourseInstance: dates.map((p) => ({
+      "@type": "CourseInstance",
+      courseMode: p.mode === "Online" ? "Online" : "Onsite",
+      startDate: p.start_date,
+      endDate: p.end_date,
+      url: `${SITE_URL}/upcoming-program/${p.slug}/`,
+      ...(p.mode === "Online" ? {} : { location: { "@type": "Place", name: p.venue, address: p.venue_address || p.venue } }),
+    })),
+  };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(faqLd)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson([courseLd, faqLd])} />
       <section className="relative overflow-hidden bg-night pb-36 pt-10 text-white">
         {/* On phones and tablets the photo sits above the text; from lg it fills the right of the header. */}
         <div className="absolute inset-x-0 top-24 h-[330px] md:h-[440px] lg:bottom-0 lg:left-auto lg:top-0 lg:h-auto lg:w-[68%]">

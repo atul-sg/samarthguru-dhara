@@ -73,7 +73,7 @@ export default async function ProgramPage({ params }: Props) {
         : { "@type": "Place", name: p.venue, address: p.venue_address || p.venue },
     image: [programImage(p.title, p.program_id)],
     url: `${SITE_URL}/upcoming-program/${p.slug}/`,
-    organizer: { "@type": "Organization", name: "Samarthguru Dhara", url: SITE_URL },
+    organizer: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Samarthguru Dhara", url: SITE_URL },
     ...(p.lead_acharya ? { performer: { "@type": "Person", name: p.lead_acharya } } : {}),
     ...(p.booking_url
       ? {

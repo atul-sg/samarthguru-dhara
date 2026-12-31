@@ -4,15 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MapPin, Phone, Search } from "lucide-react";
 import type { Kendra } from "@/lib/cal";
+import { mapUrl } from "@/lib/map-url";
 import { bothWays, useLocalize } from "@/i18n/client";
 
 export const kendraPlace = (k: Kendra) =>
   [k.city, k.state?.code ? k.state.name : "", k.country?.id && k.country.name !== "India" ? k.country.name : ""]
     .filter(Boolean)
     .join(", ");
-
-export const mapUrl = (k: Kendra) =>
-  "https://maps.google.com/?q=" + encodeURIComponent([k.name, k.city, k.state?.code ? k.state.name : "", k.country?.id ? k.country.name : ""].filter(Boolean).join(", "));
 
 export default function CentresPreview({ kendras }: { kendras: Kendra[] }) {
   const L = useLocalize();

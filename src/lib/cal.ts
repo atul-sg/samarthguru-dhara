@@ -274,20 +274,24 @@ export async function getProgramCatalogue(): Promise<ProgramInfo[]> {
   }
 }
 
-export type Room = { type: string; perDay: number; total: number };
+export type Room = { type: string; perDay: number; total: number; available: boolean; special: boolean };
 
 /**
  * The rooms of a residential schedule with their charges for the whole program, cheapest first. The calendar's API
  * has no room prices, so they are read from the data inside its booking page; [] when they can't be read.
+ * `special`: a Special program, where the booking page takes 30% off `total` for everyone.
+ * `maxAge`: how many seconds old the answer may be.
  */
-export async function getRooms(bookingUrl: string): Promise<Room[]> {
+export async function getRooms(bookingUrl: string, maxAge = REVALIDATE): Promise<Room[]> {
   try {
-    const res = await fetch(bookingUrl, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(10_000) });
+    const res = await fetch(bookingUrl, { next: { revalidate: maxAge }, signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`The booking page answered ${res.status}.`);
-    const list = /"roomTypes":(\[.*?\])/.exec((await res.text()).replaceAll('\\"', '"'))?.[1];
+    const page = (await res.text()).replaceAll('\\"', '"');
+    const list = /"roomTypes":(\[.*?\])/.exec(page)?.[1];
     if (!list) throw new Error("The booking page lists no rooms.");
-    const rooms = (JSON.parse(list) as { type?: string; pricePerBedPerDay?: number; total?: number }[])
-      .map((r) => ({ type: String(r.type || "").trim(), perDay: Number(r.pricePerBedPerDay), total: Number(r.total) }))
+    const special = /"roomTypes":\[.*?\],"special":true/.test(page);
+    const rooms = (JSON.parse(list) as { type?: string; pricePerBedPerDay?: number; total?: number; available?: boolean }[])
+      .map((r) => ({ type: String(r.type || "").trim(), perDay: Number(r.pricePerBedPerDay), total: Number(r.total), available: r.available === true, special }))
       .filter((r) => r.type && r.perDay > 0 && r.total > 0)
       .sort((a, b) => a.total - b.total);
     noteLive("text", rooms.map((r) => r.type));

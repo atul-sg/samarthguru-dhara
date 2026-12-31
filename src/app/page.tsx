@@ -27,6 +27,8 @@ import { WhatsappIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
 import SadhnaPreview from "@/components/home/SadhnaPreview";
 import HomePrograms from "@/components/home/HomePrograms";
+import HomeDiscourses from "@/components/home/HomeDiscourses";
+import HomePodcasts from "@/components/home/HomePodcasts";
 import CentresPreview from "@/components/home/CentresPreview";
 import BookCard from "@/components/BookCard";
 import BookButton from "@/components/BookButton";
@@ -132,7 +134,7 @@ export default async function HomePage() {
       {/* ---------- what is Sahaj Yoga ---------- */}
       <section className="relative overflow-hidden bg-forest py-20 text-white">
         <div className="wrap">
-          <Eyebrow light>Sahaj Yoga, and how we teach it · formerly Oshodhara</Eyebrow>
+          <Eyebrow light>Sahaj Yoga, and how Samarthguru guides you</Eyebrow>
           <h2 className="h2 mb-4 !text-white">What is Sahaj Yoga?</h2>
           <p className="serif mb-10 max-w-4xl text-[clamp(1.4rem,2.6vw,2rem)] leading-snug">
             The natural path to awakening: <span className="text-sun">Gyan, Bhakti, Hath and Karma Yoga united in one practicable way</span>,
@@ -147,7 +149,7 @@ export default async function HomePage() {
                   { icon: Leaf, t: "Hath Yoga", d: "Healthy living: body, mind and soul kept well." },
                   { icon: HandHeart, t: "Karma Yoga", d: "Proactive living: the same awakening carried into everything you do." },
                 ].map(({ icon: Icon, t, d }) => (
-                  <div key={t} className="rounded-lg border border-white/15 bg-white/5 p-5">
+                  <div key={t} className="rounded-lg border border-white/15 bg-light/5 p-5">
                     <Icon size={20} className="mb-3 text-sun" />
                     <h3 className="mb-1 text-base !text-white">{t}</h3>
                     <p className="text-[0.92rem] text-white/80">{d}</p>
@@ -178,10 +180,10 @@ export default async function HomePage() {
 
       {/* ---------- the guru ---------- */}
       <section className="section bg-sun">
-        <div className="wrap grid items-center gap-12 md:grid-cols-[0.9fr_1.1fr]">
+        <div className="wrap grid items-center grid-cols-1 gap-12 md:grid-cols-[0.9fr_1.1fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={PHOTOS.guru} alt="Samarthguru Siddharth Aulia" loading="lazy" className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-lg object-cover shadow-soft" />
-          <div>
+          <div className="min-w-0">
             <Eyebrow>Guided by the wisdom of</Eyebrow>
             <h2 className="h2 mb-5 !text-ink">Samarthguru Siddharth Aulia</h2>
             <div className="grid gap-4 text-[1.05rem] text-ink/85">
@@ -190,10 +192,10 @@ export default async function HomePage() {
                 teachings have touched seekers around the world.
               </p>
               <p>
-                Born Virendra Kumar Singh on 23 September 1942 in Karma, Bihar, he studied at the prestigious Netarhat Residential School,
-                then earned his M.Sc., AISM and Ph.D. from IIT (Indian School of Mines), Dhanbad. He completed a Senior Executive Course at
-                Manchester Business School, UK, worked as a lecturer and author in Geology (his book Koyle Ki Gaveshna earned the Indira
-                Gandhi Award, 1984) and served as General Manager at Coal India Ltd. until 2002.
+                Born Virendra Kumar Singh on 23 September 1942 in Karma, Bihar, he studied at the prestigious Netarhat Residential
+                School and then earned his M.Sc., AISM, and Ph.D. from IIT (Indian School of Mines), Dhanbad. He completed a
+                Senior Executive Course at Manchester Business School, UK. He worked as a lecturer and served as General Manager
+                at Coal India Ltd. until 2002. His book, Koyle Ki Gaveshna, won the Indira Gandhi Award in 1984.
               </p>
               <p>
                 His wisdom unites Gyan Yoga (Knowledge), Bhakti Yoga (Devotion), Hath Yoga (Health) and Karma Yoga (Action), together known as Sahaj Yoga, the
@@ -213,13 +215,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- how we teach ---------- */}
+      {/* ---------- video discourses ---------- */}
+      <HomeDiscourses />
+
+      {/* ---------- podcasts ---------- */}
+      <HomePodcasts />
+
+      {/* ---------- how Samarthguru guides you ---------- */}
       <section className="section bg-white">
         <div className="wrap">
           <Eyebrow>The method</Eyebrow>
-          <h2 className="h2 mb-4">How we teach it</h2>
+          <h2 className="h2 mb-4 text-balance">How Samarthguru Guides You on the Path of Sahaj Yoga</h2>
           <p className="mb-10 max-w-3xl text-lg text-muted">
-            We teach it through <mark className="bg-sun/50 px-1 text-ink">Scientific Spirituality</mark>: ancient wisdom with modern
+            Samarthguru guides you through <mark className="bg-sun/50 px-1 text-ink dark:bg-sun/30">Scientific Spirituality</mark>: ancient wisdom with modern
             scientific method, verified in your own experience rather than believed. Enlightenment is not for a few; it is the right of
             every human being.
           </p>
@@ -264,7 +272,7 @@ export default async function HomePage() {
                 href: "/samarthguru-sahaj-yoga/",
               },
               {
-                t: "Deepen through the Bhakti Yoga levels 15–28",
+                t: "Enter the path of devotion (levels 15–28)",
                 d: "Open after all 14 Gyan Yoga levels are complete: Sumiran deepens into Pad, and Pad into Charaiveti.",
                 href: "/samarthguru-sahaj-yoga/?tab=bhakti",
               },
@@ -358,11 +366,11 @@ export default async function HomePage() {
                 </p>
               </div>
               <div className="mt-6 grid max-w-md grid-cols-2 gap-3">
-                <div className="rounded-lg bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                <div className="rounded-lg bg-light/10 px-4 py-3 ring-1 ring-white/15">
                   <p className="text-xs uppercase tracking-wide text-white/60">First consultation</p>
                   <p className="font-head text-xl font-bold">₹{FEES.new.INR.toLocaleString("en-IN")} <span className="text-sm font-semibold text-white/60">or ${FEES.new.USD}</span></p>
                 </div>
-                <div className="rounded-lg bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                <div className="rounded-lg bg-light/10 px-4 py-3 ring-1 ring-white/15">
                   <p className="text-xs uppercase tracking-wide text-white/60">Follow-up</p>
                   <p className="font-head text-xl font-bold">₹{FEES.followup.INR.toLocaleString("en-IN")} <span className="text-sm font-semibold text-white/60">or ${FEES.followup.USD}</span></p>
                 </div>

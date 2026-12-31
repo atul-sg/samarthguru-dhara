@@ -21,25 +21,38 @@ const HINDI_PAGES = new Set([
   "/health-healing/",
   "/learning-training/",
   "/lifestyle-wisdom/",
+  "/meditation/",
+  "/meditation/benefits-of-meditation/",
+  "/meditation/best-time-to-meditate/",
+  "/meditation/guided-meditation/",
+  "/meditation/how-to-meditate/",
+  "/meditation/how-to-stop-overthinking/",
+  "/meditation/meditation-for-sleep/",
+  "/meditation/meditation-for-stress/",
+  "/meditation/what-is-kundalini-awakening/",
+  "/meditation/what-is-samadhi/",
   "/offline-programs/",
   "/online-meditation-programs/",
+  "/podcasts/",
   "/program-families/",
   "/relationship-and-parenting/",
   "/sadhna-path/",
   "/samarthguru-anand-dham-madhopur/",
   "/samarthguru-sahaj-yoga/",
   "/samarthguru-siddharth-aulia/",
+  "/samarthguru-video-discourses/",
   "/siddharth-dhyan-yoga/",
   "/siddharth-yogapeeth/",
-  "/social-initiatives/",
   "/spiritual-guide/",
   "/synergic-homeopathy/",
   "/upcoming-program/",
   "/volunteer/",
   "/wisdom/",
+  "/wisdom/what-happens-after-death/",
+  "/wisdom/what-is-karma/",
 ]);
-/** Pages with a changing last part: /upcoming-program/<program>/ and /books-catalog/<book>/. */
-const HINDI_DETAIL = /^\/(upcoming-program|books-catalog)\/[^/]+\/$/;
+/** Pages with a changing last part: /upcoming-program/<program>/, /books-catalog/<book>/ and /centres/<city>/. */
+const HINDI_DETAIL = /^\/(upcoming-program|books-catalog|centres)\/[^/]+\/$/;
 
 export const hasHindi = (path: string) => HINDI_PAGES.has(path) || HINDI_DETAIL.test(path);
 

@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import { PHOTOS } from "@/lib/site";
 import { languageAlternates } from "@/i18n/config";
+import { MEDITATION_GUIDES, guidePath } from "@/lib/meditation-guides";
 
 /**
  * Set NOINDEX=1 when building for a preview or staging address (e.g. ab.samarthgurudhara.org), so
@@ -14,7 +15,7 @@ export const NOINDEX = process.env.NOINDEX === "1" || process.env.NOINDEX === "t
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://samarthgurudhara.org").replace(/\/$/, "");
 
-type Seo = { title: string; description: string; image?: string; imageAlt?: string };
+type Seo = { title: string; description: string; image?: string; imageAlt?: string; /** Day of the last change, for articles. */ updated?: string };
 
 /**
  * Titles are kept under ~60 characters and descriptions between 120 and 160, so Google shows
@@ -129,6 +130,20 @@ export const SEO: Record<string, Seo> = {
       "Contact Samarthguru Dhara by phone, WhatsApp or email for program dates, ashram stays, retreats and personal guidance on your spiritual journey.",
     image: PHOTOS.gate,
   },
+  "/samarthguru-video-discourses/": {
+    title: "Samarthguru Video Discourses on Meditation & Life",
+    description:
+      "Watch video discourses by Samarthguru Siddharth Aulia on meditation, Samadhi, karma, relationships and the saints. Search the videos or choose a topic.",
+    image: PHOTOS.guru,
+    imageAlt: "Samarthguru Siddharth Aulia",
+  },
+  "/podcasts/": {
+    title: "Podcasts with Samarthguru Siddharth Aulia",
+    description:
+      "Watch Samarthguru Siddharth Aulia on Hindi podcasts: the secrets of meditation, Naam Jap, Kundalini, seeing God, Osho's Meditations and Sanatan Dharma.",
+    image: PHOTOS.sage,
+    imageAlt: "Samarthguru Siddharth Aulia",
+  },
   "/gallery/": {
     title: "Gallery: Ashrams, Retreats & Satsang | Samarthguru Dhara",
     description:
@@ -180,13 +195,6 @@ export const SEO: Record<string, Seo> = {
     image: PHOTOS.candle,
     imageAlt: "A lamp lit at the Dham",
   },
-  "/social-initiatives/": {
-    title: "Social Initiatives: Education, Health & Seva",
-    description:
-      "Seva by Samarthguru Dhara (formerly Oshodhara): Trivir Public School, free medical camps, women's empowerment, tree planting, Anna Seva and rural development.",
-    image: PHOTOS.ganga,
-    imageAlt: "Karma Dham by the Ganga",
-  },
   "/global-spiritual-revolution-mission/": {
     title: "Global Spiritual Revolution Mission (GSRM)",
     description:
@@ -220,6 +228,16 @@ export const SEO: Record<string, Seo> = {
     image: PHOTOS.candle,
     imageAlt: "A seeker in meditation",
   },
+  "/meditation/": {
+    title: "Meditation Guides and Free Guided Meditation",
+    description:
+      "Learn how to meditate, practise with free guided meditations on video, and read about sleep, stress, Samadhi and karma, from Samarthguru Siddharth.",
+    image: PHOTOS.guidesHub,
+    imageAlt: "Seekers meditating together in a park",
+  },
+  ...Object.fromEntries(
+    MEDITATION_GUIDES.map((g) => [guidePath(g), { title: g.title, description: g.description, image: PHOTOS[g.photo], imageAlt: g.photoAlt, updated: g.updated }]),
+  ),
   "/wisdom/": {
     title: "Wisdom: Articles, Festivals & Saints | Samarthguru Dhara",
     description:
@@ -239,7 +257,10 @@ export function pageMeta(path: string, override?: Partial<Seo>): Metadata {
     title: { absolute: seo.title },
     description: seo.description,
     alternates: { canonical: path, ...languageAlternates(path) },
-    openGraph: { title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", type: "website", locale: "en_IN", images },
+    openGraph: {
+      title: seo.title, description: seo.description, url: path, siteName: "Samarthguru Dhara", locale: "en_IN", images,
+      ...(seo.updated ? { type: "article" as const, publishedTime: seo.updated, modifiedTime: seo.updated } : { type: "website" as const }),
+    },
     twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: images.map((i) => i.url) },
   };
 }

@@ -33,6 +33,7 @@ const AMOUNTS = /^Rs\.?\s*([\d,]+)(?:\/-?)?(?:\s*(?:or|\/)?\s*\$\s*([\d,]+)(?:\/
 
 /** Sentences with a changing part (a number, a name, a program). */
 const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
+  [/^A discourse by Samarthguru Siddharth Aulia: (.+)$/, (t, x) => `समर्थगुरु सिद्धार्थ औलिया का प्रवचन: ${t(x)}`],
   [/^Play: (.+)$/, (t, x) => `चलाएँ: ${t(x)}`],
   [/^(\d+) Dhyan Kendras$/, (_, n) => `${n} ध्यान केंद्र`],
   [/^Dhyan Kendras in (\d+) countries$/, (_, n) => `${n} देशों में ध्यान केंद्र`],
@@ -44,6 +45,8 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
   [/^Dhyan Kendra, (.+)$/, (t, x) => `ध्यान केंद्र, ${t(x)}`],
   [/^(.+) \((Online|Residential)\)$/, (t, x, mode) => `${t(x)} (${t(mode)})`],
   [/^(\d+) (online|residential)$/, (t, n, mode) => `${n} ${t(mode)}`],
+  [/^([\d,]+) views$/, (_, n) => `${n} बार देखा गया`],
+  [/^([\d,]+) videos?$/, (_, n) => `${n} वीडियो`],
   [/^(\d+) books?$/, (_, n) => `${n} पुस्तकें`],
   [/^(\d)-bedded$/, (_, n) => `${n}-बेड`],
   [/^(₹[\d,]+) or (\$[\d,]+)$/, (_, inr, usd) => `${inr} या ${usd}`],
@@ -54,6 +57,11 @@ const PATTERNS: [RegExp, (t: Translate, ...parts: string[]) => string][] = [
   [/^(.+) · (\d+) days?$/, (t, x, n) => `${t(x)} · ${n} दिन`],
   [/^(\d+) days? (offline|online)$/, (_, n, mode) => `${n} दिन ${mode === "online" ? "ऑनलाइन" : "ऑफलाइन"}`],
   [/^Next programs at (.+)$/, (t, x) => `${t(x)} के अगले कार्यक्रम`],
+  [/^Meditation centre in (.+)$/, (t, x) => `${t(x)} में ध्यान केंद्र`],
+  [/^Meditation Centre in (.+) \| Samarthguru Dhara$/, (t, x) => `${t(x)} में ध्यान केंद्र | समर्थगुरु धारा`],
+  [/^More centres in (.+)$/, (t, x) => `${t(x)} के अन्य केंद्र`],
+  [/^Dhyan Kendra of Samarthguru Dhara in (.+), ([^,]+): address, phone and directions for Dhyan Yoga sittings, satsang and group meditation near you\.$/, (t, city, region) =>
+    `${t(city)}, ${t(region)} में समर्थगुरु धारा का ध्यान केंद्र: ध्यान योग सत्र, सत्संग और सामूहिक ध्यान के लिए पता, फ़ोन और रास्ता।`],
   [/^Books in (.+)$/, (t, x) => `${t(x)} पुस्तकें`],
   [/^(.+): Book by Samarthguru Siddharth(?: Aulia)?$/, (t, x) => `${t(x)}: समर्थगुरु सिद्धार्थ की पुस्तक`],
   [/^(.+) \| Samarthguru Dhara Books$/, (t, x) => `${t(x)} | समर्थगुरु धारा पुस्तकें`],
