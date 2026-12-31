@@ -95,7 +95,7 @@ export default function YouTube({
           <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
           <span
             className={`absolute grid place-items-center rounded-full shadow-lg transition group-hover:scale-110 ${
-              length ? "bottom-4 left-4 h-12 w-12 bg-sun text-ink" : "left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 bg-white/95 text-forest"
+              length ? "bottom-4 left-4 h-12 w-12 bg-sun text-ink" : "left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 bg-light/95 text-[#2d7a47]"
             }`}
           >
             <Play size={length ? 20 : 26} fill="currentColor" />

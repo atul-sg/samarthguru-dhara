@@ -15,7 +15,7 @@ export default function Footer({ kendras = 74, countries = 2 }: { kendras?: numb
         <div>
           <Link href="/" className="mb-5 flex items-center gap-3 no-underline">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO} alt="" className="h-12 w-12 rounded-full bg-white object-contain p-1" />
+            <img src={LOGO} alt="" className="h-12 w-12 rounded-full bg-light object-contain p-1" />
             <span className="font-head text-xl font-bold text-white">{SITE_NAME}</span>
           </Link>
           <p className="serif mb-3 text-xl text-sun">Scientific spirituality for a calmer mind.</p>

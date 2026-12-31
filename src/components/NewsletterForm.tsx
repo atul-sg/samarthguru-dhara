@@ -38,7 +38,7 @@ export default function NewsletterForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="Your email"
-        className="min-h-[46px] flex-1 rounded-sm border border-white/20 bg-white/10 px-4 text-white placeholder:text-white/60 outline-none focus:border-sun"
+        className="min-h-[46px] flex-1 rounded-sm border border-white/20 bg-light/10 px-4 text-white placeholder:text-white/60 outline-none focus:border-sun"
       />
       <button type="submit" className="btn btn-sun" disabled={state === "busy"}>
         {state === "busy" ? "Saving…" : "Subscribe"}

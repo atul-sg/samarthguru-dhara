@@ -149,7 +149,7 @@ export default async function HomePage() {
                   { icon: Leaf, t: "Hath Yoga", d: "Healthy living: body, mind and soul kept well." },
                   { icon: HandHeart, t: "Karma Yoga", d: "Proactive living: the same awakening carried into everything you do." },
                 ].map(({ icon: Icon, t, d }) => (
-                  <div key={t} className="rounded-lg border border-white/15 bg-white/5 p-5">
+                  <div key={t} className="rounded-lg border border-white/15 bg-light/5 p-5">
                     <Icon size={20} className="mb-3 text-sun" />
                     <h3 className="mb-1 text-base !text-white">{t}</h3>
                     <p className="text-[0.92rem] text-white/80">{d}</p>
@@ -227,7 +227,7 @@ export default async function HomePage() {
           <Eyebrow>The method</Eyebrow>
           <h2 className="h2 mb-4 text-balance">How Samarthguru Guides You on the Path of Sahaj Yoga</h2>
           <p className="mb-10 max-w-3xl text-lg text-muted">
-            Samarthguru guides you through <mark className="bg-sun/50 px-1 text-ink">Scientific Spirituality</mark>: ancient wisdom with modern
+            Samarthguru guides you through <mark className="bg-sun/50 px-1 text-ink dark:bg-sun/30">Scientific Spirituality</mark>: ancient wisdom with modern
             scientific method, verified in your own experience rather than believed. Enlightenment is not for a few; it is the right of
             every human being.
           </p>
@@ -366,11 +366,11 @@ export default async function HomePage() {
                 </p>
               </div>
               <div className="mt-6 grid max-w-md grid-cols-2 gap-3">
-                <div className="rounded-lg bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                <div className="rounded-lg bg-light/10 px-4 py-3 ring-1 ring-white/15">
                   <p className="text-xs uppercase tracking-wide text-white/60">First consultation</p>
                   <p className="font-head text-xl font-bold">₹{FEES.new.INR.toLocaleString("en-IN")} <span className="text-sm font-semibold text-white/60">or ${FEES.new.USD}</span></p>
                 </div>
-                <div className="rounded-lg bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                <div className="rounded-lg bg-light/10 px-4 py-3 ring-1 ring-white/15">
                   <p className="text-xs uppercase tracking-wide text-white/60">Follow-up</p>
                   <p className="font-head text-xl font-bold">₹{FEES.followup.INR.toLocaleString("en-IN")} <span className="text-sm font-semibold text-white/60">or ${FEES.followup.USD}</span></p>
                 </div>
