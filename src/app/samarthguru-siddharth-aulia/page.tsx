@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { SITE_URL, ldJson, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Crumbs, Eyebrow } from "@/components/ui";
@@ -22,9 +22,17 @@ const CAREER = [
   ["Management", "Senior Executive Course at Manchester Business School, UK (1991), and General Manager of Coal India Ltd. until 2002."],
 ];
 
+const PROFILE_LD = {
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  url: `${SITE_URL}/samarthguru-siddharth-aulia/`,
+  mainEntity: { "@id": `${SITE_URL}/samarthguru-siddharth-aulia/#person` },
+};
+
 export default function GuruPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(PROFILE_LD)} />
       <section className="relative border-b border-gold bg-cream pb-14 pt-10">
         <div className="wrap">
           <Crumbs items={[{ label: "Samarthguru" }]} />
