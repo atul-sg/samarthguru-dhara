@@ -18,7 +18,7 @@ import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readReply, S
 import { SITE_URL } from "@/lib/seo";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { clipOf } from "@/lib/whatsapp-clip";
-import { ashramCard, ashramChoices, menuChoices, menuLanguage, menuText, MENU_CHOICE, pageAsked, placeChoices, programChoices, type MenuPage } from "@/lib/whatsapp-menu";
+import { ashramCard, ashramChoices, isButton, menuChoices, menuLanguage, menuText, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices, type MenuPage } from "@/lib/whatsapp-menu";
 import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor, recordOf } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
@@ -191,14 +191,13 @@ function pick(text: string, choices: Choice[], language: BotLanguage): Reply {
 }
 
 /** The bot's own lists: the menu, where a program can be done, and the programs there. */
-async function menuPage(page: MenuPage, language: BotLanguage, member: boolean, tap: boolean): Promise<Reply> {
+async function menuPage(page: MenuPage, language: BotLanguage, member: boolean): Promise<Reply> {
   if (page === "ashrams") {
     const { text, choices } = ashramChoices(language);
     return pick(text, choices, language);
   }
   if (page.startsWith("ashram")) {
     const { text, picture, pin, choices } = ashramCard(language, page);
-    if (!tap) return pick(text, choices, language);
     return { messages: [{ text, ...(picture && here() ? { picture: here() + picture } : {}) }, ...(pin ? [{ text: "", pin }] : []), { text: menuText(language), choices }], answer: "", choices, language };
   }
   if (page === "menu") return pick(menuText(language), [...menuChoices(language, member), ...questionChoices(language)], language);
@@ -207,9 +206,12 @@ async function menuPage(page: MenuPage, language: BotLanguage, member: boolean, 
 }
 
 /** For someone who only says hello: the greeting of the chat on the site and the menu. Claude would go on about the earlier questions. */
-function greeting(language: BotLanguage, member: boolean): Reply | null {
+function greeting(language: BotLanguage, member: boolean, tap: boolean): Reply | null {
   const text = LANGUAGE_CODES.includes(language as AnswerLanguage) ? ANSWER_LANGUAGES[language as AnswerLanguage].greeting : "";
-  return text ? pick(text, [...menuChoices(language, member), ...questionChoices(language)], language) : null;
+  if (!text) return null;
+  const questions = questionChoices(language);
+  if (tap) return pick(text, [...menuChoices(language, member), ...questions], language);
+  return { messages: [{ text: `${text}\n\n${numbered(questions)}\n\n${numberHint(language)}` }], answer: "", choices: questions, language };
 }
 
 function languageConfirmed(language: BotLanguage): Reply {
@@ -481,8 +483,16 @@ async function answerNew(phone: string): Promise<void> {
       return await finish("LANGUAGE", languageConfirmed(asked));
     }
 
-    const menu = pageAsked(question);
-    if (menu) return await finish("MENU", await menuPage(menu.page, chosen ?? (question === MENU_CHOICE.id ? lastLanguage(recent) : menu.language), profilesFor(phone), canTap(phone)));
+    // Only for those of WHATSAPP_BUTTONS, so that a trial changes nothing for the others.
+    const menu = canTap(phone) ? pageAsked(question) : undefined;
+    if (menu) return await finish("MENU", await menuPage(menu.page, chosen ?? (question === MENU_CHOICE.id ? lastLanguage(recent) : menu.language), profilesFor(phone)));
+
+    const program = canTap(phone) ? programAsked(question) : undefined;
+    if (program) {
+      const language = chosen ?? lastLanguage(recent);
+      const { text, choices } = await programCard(language, program, toHere(`${SITE_URL}/upcoming-program/`));
+      return await finish("MENU", pick(text, choices, language));
+    }
 
     const started = Date.now();
     const profile = await sendProfile(phone, question, ids[0], last);
@@ -496,7 +506,7 @@ async function answerNew(phone: string): Promise<void> {
       const [first, ...rest] = reply.messages;
       return { ...reply, messages: [{ ...first, text: `${hello}\n\n${first.text}`, ...(first.plain ? { plain: `${hello}\n\n${first.plain}` } : {}) }, ...rest] };
     };
-    const hello = isGreeting(question) ? greeting(chosen ?? languageOf(question), profilesFor(phone)) : null;
+    const hello = isGreeting(question) ? greeting(chosen ?? languageOf(question), profilesFor(phone), canTap(phone)) : null;
     if (hello) return await finish("GREETED", await withName(hello));
 
     const before = recent.filter((r) => ["ANSWERED", "PROFILE"].includes(r.status) && r.kind === "text").slice(-6);
@@ -538,9 +548,9 @@ async function buttonTest(phone: string, said: string): Promise<string> {
   return `${lines.join("\n")}\n\nPlease check that you see each one that was sent, and tap a button.`;
 }
 
-/** The language of what this person last wrote in words of their own: "Menu" is the same button for everyone. */
+/** The language of what this person last wrote in words of their own: some buttons send the same for everyone. */
 function lastLanguage(recent: AskRow[]): BotLanguage {
-  const said = recent.filter((r) => r.kind === "text" && r.question !== MENU_CHOICE.id && r.status !== "ANSWERING").at(-1);
+  const said = recent.filter((r) => r.kind === "text" && !isButton(r.question) && r.status !== "ANSWERING").at(-1);
   return menuLanguage(said ? languageOf(said.question) : "en");
 }
 

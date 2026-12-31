@@ -10,9 +10,10 @@ import ui from "@/i18n/hi/ui.json";
 import { makeTranslate } from "@/i18n/translate";
 import { ASHRAMS } from "@/lib/content";
 import { getUpcoming, type Program } from "@/lib/cal";
-import { dateRange } from "@/lib/format";
+import { dateRange, feeHasAmount } from "@/lib/format";
 import { programKey } from "@/lib/program-guide";
-import type { BotLanguage } from "@/lib/whatsapp-languages";
+import { CONTACT } from "@/lib/site";
+import { TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import type { Choice } from "@/lib/whatsapp-send";
 
 const PLACES = ["online", "murthal", "others"] as const;
@@ -30,7 +31,8 @@ const MENU = {
     ashrams: "आश्रम", whichAshram: "🏡 आप कौन सा आश्रम देखना चाहते हैं?", ashram1: "मुरथल (दिल्ली)", ashram2: "करमा, बिहार", ashram3: "माधोपुर, पंजाब", map: "नक्शा",
     centre: "पास का ध्यान केंद्र", centreAsk: "मुझे अपने पास का ध्यान केंद्र खोजना है",
     guide: "आध्यात्मिक मार्गदर्शक", guideAsk: "आध्यात्मिक मार्गदर्शक के साथ व्यक्तिगत परामर्श के बारे में बताएँ",
-    profile: "मेरी प्रोफ़ाइल", book: "{program} ({place}) की तिथियाँ, कमरे और बुकिंग बताएँ",
+    profile: "मेरी प्रोफ़ाइल",
+    rooms: "कमरे और शुल्क", roomsAsk: "{program}, {date}, मुरथल के कमरे और उनका शुल्क बताएँ", dates: "अन्य तिथियाँ", datesAsk: "{program} की सभी तिथियाँ बताएँ", call: "बुकिंग के लिए फ़ोन करें",
   },
   en: {
     menu: "Menu", ask: "What would you like to know?", where: "🗓️ Where would you like to do a program?",
@@ -39,7 +41,8 @@ const MENU = {
     ashrams: "Our ashrams", whichAshram: "🏡 Which ashram would you like to see?", ashram1: "Murthal, near Delhi", ashram2: "Karma, Bihar", ashram3: "Madhopur, Punjab", map: "Map",
     centre: "Centre near me", centreAsk: "I want to find a meditation centre near me",
     guide: "Spiritual Guide", guideAsk: "Tell me about a one-to-one hour with a Spiritual Guide",
-    profile: "My profile", book: "Tell me the dates, rooms and booking for {program} ({place})",
+    profile: "My profile",
+    rooms: "Rooms and prices", roomsAsk: "Rooms and prices for {program}, {date}, Murthal", dates: "Other dates", datesAsk: "Give all dates of {program}", call: "To book, call",
   },
   ta: {
     menu: "மெனு", ask: "நீங்கள் என்ன அறிய விரும்புகிறீர்கள்?", where: "🗓️ நிகழ்ச்சியை எங்கே செய்ய விரும்புகிறீர்கள்?",
@@ -48,7 +51,8 @@ const MENU = {
     ashrams: "ஆசிரமங்கள்", whichAshram: "🏡 எந்த ஆசிரமத்தைப் பார்க்க விரும்புகிறீர்கள்?", ashram1: "முர்தல் (டெல்லி)", ashram2: "கர்மா, பீகார்", ashram3: "மாதோபூர், பஞ்சாப்", map: "வரைபடம்",
     centre: "அருகிலுள்ள மையம்", centreAsk: "என் அருகிலுள்ள தியான மையத்தைக் கண்டறிய வேண்டும்",
     guide: "ஆன்மீக வழிகாட்டி", guideAsk: "ஆன்மீக வழிகாட்டியுடன் தனிப்பட்ட ஆலோசனை பற்றிச் சொல்லுங்கள்",
-    profile: "My profile", book: "{program} ({place}) தேதிகள், அறைகள், முன்பதிவு பற்றிச் சொல்லுங்கள்",
+    profile: "My profile",
+    rooms: "அறைகள், கட்டணம்", roomsAsk: "{program}, {date}, முர்தல்: அறைகளும் கட்டணமும் சொல்லுங்கள்", dates: "மற்ற தேதிகள்", datesAsk: "{program} எல்லாத் தேதிகளையும் சொல்லுங்கள்", call: "முன்பதிவுக்கு அழைக்கவும்",
   },
   te: {
     menu: "మెనూ", ask: "మీరు ఏమి తెలుసుకోవాలనుకుంటున్నారు?", where: "🗓️ మీరు కార్యక్రమం ఎక్కడ చేయాలనుకుంటున్నారు?",
@@ -57,7 +61,8 @@ const MENU = {
     ashrams: "ఆశ్రమాలు", whichAshram: "🏡 మీరు ఏ ఆశ్రమాన్ని చూడాలనుకుంటున్నారు?", ashram1: "ముర్తల్ (ఢిల్లీ)", ashram2: "కర్మా, బీహార్", ashram3: "మాధోపూర్, పంజాబ్", map: "మ్యాప్",
     centre: "దగ్గరలోని కేంద్రం", centreAsk: "నా దగ్గరలోని ధ్యాన కేంద్రాన్ని కనుగొనాలి",
     guide: "ఆధ్యాత్మిక మార్గదర్శి", guideAsk: "ఆధ్యాత్మిక మార్గదర్శితో వ్యక్తిగత సంప్రదింపుల గురించి చెప్పండి",
-    profile: "My profile", book: "{program} ({place}) తేదీలు, గదులు, బుకింగ్ గురించి చెప్పండి",
+    profile: "My profile",
+    rooms: "గదులు, ధరలు", roomsAsk: "{program}, {date}, ముర్తల్: గదులు, ధరలు చెప్పండి", dates: "ఇతర తేదీలు", datesAsk: "{program} అన్ని తేదీలు చెప్పండి", call: "బుకింగ్ కోసం కాల్ చేయండి",
   },
   ja: {
     menu: "メニュー", ask: "何をお知りになりたいですか？", where: "🗓️ どこでプログラムに参加されますか？",
@@ -66,7 +71,8 @@ const MENU = {
     ashrams: "道場", whichAshram: "🏡 どの道場をご覧になりますか？", ashram1: "ムルタール（デリー）", ashram2: "カルマ（ビハール州）", ashram3: "マドプール", map: "地図",
     centre: "近くの瞑想センター", centreAsk: "近くの瞑想センターを探したいです",
     guide: "スピリチュアルガイド", guideAsk: "スピリチュアルガイドとの個人相談について教えてください",
-    profile: "My profile", book: "{program}（{place}）の日程、部屋、予約を教えてください",
+    profile: "My profile",
+    rooms: "部屋と料金", roomsAsk: "{program}、{date}、ムルタールの部屋と料金を教えてください", dates: "他の日程", datesAsk: "{program}のすべての日程を教えてください", call: "ご予約はお電話で",
   },
 };
 type MenuLanguage = keyof typeof MENU;
@@ -83,6 +89,11 @@ for (const language of Object.keys(MENU) as MenuLanguage[]) {
 for (const [said, page, language] of [["main menu", "menu", "en"], ["मेन्यू", "menu", "hi"], ["programs", "programs", "en"], ["program", "programs", "en"], ["कार्यक्रम", "programs", "hi"], ["ashram", "ashrams", "en"], ["ashrams", "ashrams", "en"], ["location", "ashrams", "en"], ["address", "ashrams", "en"], ["पता", "ashrams", "hi"]] as const) PAGES.set(plain(said), { page, language });
 /** The list someone asks for, by tapping or writing its name and nothing else. */
 export const pageAsked = (said: string) => PAGES.get(plain(said));
+
+/** The program that was tapped in a list (programChoices). */
+export const programAsked = (said: string) => /^book ((?:RS|ON)-\d{1,7})$/i.exec(said.trim())?.[1].toUpperCase();
+/** Said by a button, not in the person's own words, so it does not tell their language. */
+export const isButton = (said: string) => said === MENU_CHOICE.id || Boolean(programAsked(said));
 
 /** At most five, so that the questions and the language fit in the same list. */
 export function menuChoices(language: BotLanguage, member: boolean): Choice[] {
@@ -128,6 +139,23 @@ const atMurthal = (p: Program) => /murthal/i.test(`${p.venue} ${p.venue_address}
 const placeOf = (p: Program): Place => (p.mode === "Online" ? "online" : atMurthal(p) ? "murthal" : "others");
 const MAX_ROWS = 9; // the tenth is the menu
 
+/** One date of a program with its own booking page in the calendar, where people choose the room and pay. */
+export async function programCard(language: BotLanguage, code: string, programsPage: string): Promise<{ text: string; choices: Choice[] }> {
+  const lang = menuLanguage(language);
+  const m = MENU[lang];
+  const t = lang === "hi" ? hindi : (x: string) => x;
+  const { ok, programs, today } = await getUpcoming(365);
+  const p = programs.find((x) => x.code === code && x.start_date >= today);
+  if (!p) return { text: `${ok ? m.none : m.down}\n\n${m.all}: ${programsPage}`, choices: [{ id: m.programs, title: m.programs }, MENU_CHOICE] };
+  const [title, date, place] = [t(p.title), t(dateRange(p.start_date, p.end_date)), placeOf(p)];
+  const fill = (text: string) => text.replace("{program}", () => title).replace("{date}", () => date);
+  const booking = p.booking_url ? `👉 *${TEXTS[lang].book}*\n${p.booking_url}${lang === "hi" ? "&lang=hi" : ""}` : `📞 ${m.call}: ${p.venue_phone || CONTACT.tel2}`;
+  return {
+    text: [`🗓️ *${title}*\n${date}\n📍 ${place === "online" ? m.online : t(p.venue)}${place !== "murthal" && feeHasAmount(p.fee_text) ? `\n🪷 ${t(p.fee_text)}` : ""}`, booking].join("\n\n"),
+    choices: [...(place === "murthal" && p.booking_url ? [{ id: fill(m.roomsAsk), title: m.rooms }] : []), { id: fill(m.datesAsk), title: m.dates }, MENU_CHOICE],
+  };
+}
+
 /** The next programs of one kind, each once with its first date. `programsPage`: where all of them are. Never throws. */
 export async function programChoices(language: BotLanguage, place: Place, programsPage: string): Promise<{ text: string; choices: Choice[] }> {
   const lang = menuLanguage(language);
@@ -145,7 +173,7 @@ export async function programChoices(language: BotLanguage, place: Place, progra
     const where = place === "others" ? t(p.venue) : m[place];
     const dates = `${t(dateRange(p.start_date, p.end_date))}${place === "others" ? `, ${where}` : ""}`;
     // The list cuts a long name, so the whole of it is then in the line below.
-    return { id: m.book.replace("{program}", () => title).replace("{place}", () => where), title, description: title.length > 24 ? `${dates} · ${title}` : dates };
+    return { id: `Book ${p.code}`, title, description: title.length > 24 ? `${dates} · ${title}` : dates };
   });
   return { text: `🗓️ *${m[place]}*\n\n${rows.length ? m.pick : m.none}\n${m.all}: ${programsPage}`, choices: [...rows, MENU_CHOICE] };
 }
