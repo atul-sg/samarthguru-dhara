@@ -9,7 +9,9 @@ import Assistant from "@/components/Assistant";
 import HashRedirect from "@/components/HashRedirect";
 import { CONTACT, LOGO, PHOTOS, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from "@/lib/site";
 import { DEFAULT_IMAGE, NOINDEX, SITE_URL, ldJson } from "@/lib/seo";
+import { ASHRAMS } from "@/lib/content";
 import { getAnnouncement, getKendraStats } from "@/lib/cal";
+import { THEME_SCRIPT } from "@/lib/theme";
 import LangRoot from "@/i18n/LangRoot";
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-manrope" });
@@ -66,6 +68,10 @@ const ORG_LD = {
     { "@type": "ContactPoint", contactType: "customer support", telephone: CONTACT.phone, email: CONTACT.email, availableLanguage: ["en", "hi"] },
     { "@type": "ContactPoint", contactType: "reservations", telephone: CONTACT.phone, email: CONTACT.bookingEmail, availableLanguage: ["en", "hi"] },
   ],
+  areaServed: "Worldwide",
+  knowsLanguage: ["en", "hi"],
+  knowsAbout: ["Meditation", "Dhyan Yoga", "Sahaj Yoga", "Gyan Yoga", "Bhakti Yoga", "Samadhi", "Sumiran", "Kundalini", "Meditation retreats", "Yoga teacher training"],
+  location: ASHRAMS.map((a) => ({ "@type": "Place", name: a.name, address: a.place, telephone: a.tel, ...(a.map ? { hasMap: a.map } : {}), ...(a.href ? { url: SITE_URL + a.href } : {}) })),
   sameAs: SOCIALS.filter((s) => s.name !== "WhatsApp").map((s) => s.href),
 };
 
@@ -85,7 +91,12 @@ const SITE_LD = [
     "@type": "Person",
     "@id": `${SITE_URL}/samarthguru-siddharth-aulia/#person`,
     name: "Samarthguru Siddharth Aulia",
-    alternateName: ["Samarthguru Siddharth", "Siddharth Aulia"],
+    alternateName: ["Samarthguru Siddharth", "Siddharth Aulia", "Swami Anand Siddharth", "Virendra Kumar Singh"],
+    birthDate: "1942-09-23",
+    birthPlace: { "@type": "Place", name: "Karma, Bihar, India" },
+    nationality: { "@type": "Country", name: "India" },
+    alumniOf: { "@type": "CollegeOrUniversity", name: "Indian School of Mines (IIT-ISM), Dhanbad" },
+    knowsAbout: ["Meditation", "Samadhi", "Sumiran", "Kundalini", "Gyan Yoga", "Bhakti Yoga", "Karma", "Life after death"],
     description:
       "A living Enlightened Master, spiritual scientist and Sufi mystic, founder of Samarthguru Dhara (formerly Oshodhara) and guide of the 28-level Sahaj Yoga path.",
     sameAs: ["https://twitter.com/SiddharthAulia", "https://youtube.com/c/SamarthguruSiddharthAulia"],
@@ -99,7 +110,11 @@ const SITE_LD = [
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [stats, next] = await Promise.all([getKendraStats(), getAnnouncement().catch(() => null)]);
   return (
-    <html lang="en" className={`${manrope.variable} ${inter.variable} ${cormorant.variable} ${devanagari.variable}`}>
+    // The theme script sets data-theme before React starts.
+    <html lang="en" suppressHydrationWarning className={`${manrope.variable} ${inter.variable} ${cormorant.variable} ${devanagari.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={ldJson([ORG_LD, ...SITE_LD])} />
         <HashRedirect />

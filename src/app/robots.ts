@@ -4,8 +4,8 @@ import { NOINDEX, SITE_URL } from "@/lib/seo";
 /**
  * AI search and assistant crawlers, named so it is explicit that they may read the site: ChatGPT
  * (OAI-SearchBot for search, ChatGPT-User for links people open, GPTBot for training), Claude,
- * Perplexity, Google's Gemini (Google-Extended), Apple, Bing Copilot and Meta. They get the same
- * rules as everyone else.
+ * Perplexity, Google's Gemini (Google-Extended) and agents, Apple, Bing Copilot, Meta, Amazon,
+ * DuckDuckGo, Mistral and Exa. They get the same rules as everyone else.
  */
 const AI_BOTS = [
   "OAI-SearchBot",
@@ -17,9 +17,21 @@ const AI_BOTS = [
   "PerplexityBot",
   "Perplexity-User",
   "Google-Extended",
+  "Google-Agent",
+  "Google-GeminiNotebook",
+  "Applebot",
   "Applebot-Extended",
   "bingbot",
   "meta-externalagent",
+  "meta-externalfetcher",
+  "meta-webindexer",
+  "Amazonbot",
+  "Amzn-SearchBot",
+  "Amzn-User",
+  "DuckAssistBot",
+  "MistralAI-User",
+  "MistralAI-Index",
+  "ExaSearchBot",
   "CCBot",
 ];
 

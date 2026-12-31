@@ -56,7 +56,7 @@ export function Crumbs({ items, light = false }: { items: Crumb[]; light?: boole
       <Link
         href={back.href || "/"}
         className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 font-head font-semibold no-underline transition ${
-          light ? "border-white/40 text-white hover:bg-white/10" : "border-forest/30 text-forest hover:bg-forest/5"
+          light ? "border-white/40 text-white hover:bg-light/10" : "border-forest/30 text-forest hover:bg-forest/5"
         }`}
       >
         <ChevronLeft size={16} /> Back

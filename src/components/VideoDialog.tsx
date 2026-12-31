@@ -40,7 +40,7 @@ export default function VideoDialog({ video: v, onClose }: { video: Video; onClo
             <YoutubeIcon className="h-[18px] w-[18px]" /> Watch on YouTube
           </a>
         </div>
-        <button type="button" onClick={() => box.current?.close()} aria-label="Close" className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/15 transition hover:bg-white/25">
+        <button type="button" onClick={() => box.current?.close()} aria-label="Close" className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-light/15 transition hover:bg-light/25">
           <X size={20} aria-hidden />
         </button>
       </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { SEO, SITE_URL, ldJson, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, Brain, Clock, HandHeart, Heart, Leaf, Sun } from "lucide-react";
 import { Band, Crumbs, CtaStrip, Eyebrow, Section } from "@/components/ui";
@@ -19,6 +19,20 @@ import { toBookable } from "@/lib/booking";
 
 export const metadata: Metadata = pageMeta("/samarthguru-sahaj-yoga/");
 export const revalidate = 900;
+
+const PATH_LD = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "The 28 levels of Samarthguru Sahaj Yoga",
+  description: SEO["/samarthguru-sahaj-yoga/"].description,
+  numberOfItems: PATH_LEVELS.length,
+  itemListElement: PATH_LEVELS.map((lv) => ({
+    "@type": "ListItem",
+    position: lv.n,
+    name: lv.name,
+    url: `${SITE_URL}${lv.href ?? `/samarthguru-sahaj-yoga/#${slugify(lv.name)}`}`,
+  })),
+};
 
 /** The date to show for a program: the first that can be booked here (online or Murthal), or else the first anywhere. */
 const nextOf = (dates: Program[]) => dates.find((p) => p.booking_url) || dates[0];
@@ -215,6 +229,7 @@ export default async function PathPage() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(PATH_LD)} />
       <section className="relative overflow-hidden bg-night pb-32 pt-10 text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={PHOTOS.river} alt="" className="absolute inset-0 h-full w-full object-cover object-[75%_40%]" />
