@@ -83,6 +83,6 @@ export async function buildSiteSummary(): Promise<string> {
   }
   out.push("## Books by Samarthguru Siddharth Aulia", "");
   for (const b of BOOKS) out.push(link(`/books-catalog/${bookSlug(b)}/`, b.title, b.blurb));
-  out.push("", "## Optional", "", link("/sitemap.xml", "Sitemap", "every page, including each upcoming program date"), "");
+  out.push("", "## Every page", "", link("/sitemap.xml", "Sitemap", "every page, including each upcoming program date"), "");
   return out.join("\n");
 }
