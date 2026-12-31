@@ -18,7 +18,7 @@ export default function PhotoHero({ crumbs, eyebrow, title, image, imageAlt, pos
       <div className="absolute inset-x-0 top-20 h-[290px] md:h-[400px] lg:bottom-0 lg:left-auto lg:top-0 lg:h-auto lg:w-[66%]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={image} alt={imageAlt} className="h-full w-full object-cover" style={{ objectPosition: position }} />
-        <div className="absolute inset-0 bg-gradient-to-t from-night via-transparent via-50% to-night/70 lg:bg-gradient-to-r lg:from-night lg:via-night/60 lg:via-25% lg:to-transparent lg:to-70%" />
+        <div className="absolute inset-0 bg-gradient-to-t from-night via-transparent via-50% to-night/70 lg:bg-gradient-to-r lg:from-night lg:from-8% lg:via-night/80 lg:via-28% lg:to-transparent lg:to-65%" />
       </div>
       <div className="wrap relative">
         <Crumbs items={crumbs} light />

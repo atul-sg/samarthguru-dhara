@@ -20,7 +20,7 @@ const BEGIN = MEDITATION_GUIDES.filter((g) => g !== GUIDED && !g.section && ![..
 export default function MeditationGuidesPage() {
   return (
     <>
-      <PhotoHero crumbs={[{ label: "Meditation guides" }]} eyebrow="Learn meditation" title="Meditation guides" image={PHOTOS.guidesHub} imageAlt="Seekers meditating together in a park" position="50% 75%">
+      <PhotoHero crumbs={[{ label: "Meditation guides" }]} eyebrow="Learn meditation" title="Meditation guides" image={PHOTOS.guidesHub} imageAlt="Seekers meditating together in a park" position="50% 50%">
         <p>Clear answers to the questions seekers ask most, drawn from the discourses of Samarthguru Siddharth Aulia.</p>
       </PhotoHero>
 
