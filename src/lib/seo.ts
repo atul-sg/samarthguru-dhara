@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import { PHOTOS } from "@/lib/site";
 import { languageAlternates } from "@/i18n/config";
+import { MEDITATION_GUIDES, guidePath } from "@/lib/meditation-guides";
 
 /**
  * Set NOINDEX=1 when building for a preview or staging address (e.g. ab.samarthgurudhara.org), so
@@ -227,6 +228,16 @@ export const SEO: Record<string, Seo> = {
     image: PHOTOS.candle,
     imageAlt: "A seeker in meditation",
   },
+  "/meditation/": {
+    title: "Meditation Guides: How to Meditate and More",
+    description:
+      "Learn how to meditate, what Samadhi and Kundalini awakening are, and how to ease stress and overthinking, from Samarthguru Siddharth's discourses.",
+    image: PHOTOS.dhyanOutdoor,
+    imageAlt: "Seekers meditating outdoors",
+  },
+  ...Object.fromEntries(
+    MEDITATION_GUIDES.map((g) => [guidePath(g), { title: g.title, description: g.description, image: PHOTOS[g.photo], imageAlt: g.photoAlt }]),
+  ),
   "/wisdom/": {
     title: "Wisdom: Articles, Festivals & Saints | Samarthguru Dhara",
     description:

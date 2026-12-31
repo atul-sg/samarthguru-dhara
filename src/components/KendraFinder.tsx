@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Mail, MapPin, Navigation, Phone, Search, User } from "lucide-react";
 import type { Kendra } from "@/lib/cal";
-import { mapUrl } from "./home/CentresPreview";
+import { mapUrl } from "@/lib/map-url";
 import { useLocalize } from "@/i18n/client";
 
 const NOT_SET = "State not set";

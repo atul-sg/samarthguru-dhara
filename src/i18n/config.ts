@@ -21,6 +21,12 @@ const HINDI_PAGES = new Set([
   "/health-healing/",
   "/learning-training/",
   "/lifestyle-wisdom/",
+  "/meditation/",
+  "/meditation/how-to-meditate/",
+  "/meditation/how-to-stop-overthinking/",
+  "/meditation/meditation-for-stress/",
+  "/meditation/what-is-kundalini-awakening/",
+  "/meditation/what-is-samadhi/",
   "/offline-programs/",
   "/online-meditation-programs/",
   "/podcasts/",
@@ -39,8 +45,8 @@ const HINDI_PAGES = new Set([
   "/volunteer/",
   "/wisdom/",
 ]);
-/** Pages with a changing last part: /upcoming-program/<program>/ and /books-catalog/<book>/. */
-const HINDI_DETAIL = /^\/(upcoming-program|books-catalog)\/[^/]+\/$/;
+/** Pages with a changing last part: /upcoming-program/<program>/, /books-catalog/<book>/ and /centres/<city>/. */
+const HINDI_DETAIL = /^\/(upcoming-program|books-catalog|centres)\/[^/]+\/$/;
 
 export const hasHindi = (path: string) => HINDI_PAGES.has(path) || HINDI_DETAIL.test(path);
 

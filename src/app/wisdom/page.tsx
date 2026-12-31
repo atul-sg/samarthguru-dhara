@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
-import { ArrowUpRight, BookOpen, CalendarHeart, Users } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarHeart, Flower2, Users } from "lucide-react";
 import { CtaStrip, PageHead, Section, SectionHead } from "@/components/ui";
 import { festivalsHref } from "@/lib/site";
 import { ARTICLES, articleImage, articleUrl } from "@/lib/content";
@@ -8,6 +8,7 @@ import { ARTICLES, articleImage, articleUrl } from "@/lib/content";
 export const metadata: Metadata = pageMeta("/wisdom/");
 
 const TRACKS = [
+  { icon: Flower2, t: "Meditation guides", d: "How to meditate, what Samadhi is, and how to ease stress and overthinking, from Samarthguru's discourses.", cta: "Read the guides", href: "/meditation/" },
   { icon: BookOpen, t: "The blog", d: "About forty articles on meditation, yoga, relationships and inner science — written for seekers, not scholars.", cta: "Read the blog", href: "/blog/" },
   { icon: CalendarHeart, t: "Festival significance", d: "What each festival of the year actually points to in a seeker's life, beyond ritual and date.", cta: "Explore festivals", href: festivalsHref },
   { icon: Users, t: "Insight: spiritual gurus", d: "Dadu Dayal, Malukdas, Guru Arjun Dev Ji and other masters whose songs carry the same silence we practise.", cta: "Read Insight", href: "/spiritual-gurus/" },
@@ -23,7 +24,7 @@ export default function WisdomPage() {
         lead="Writings from the path: around forty articles on meditation and living, the meaning behind our festivals, and the saints whose words still guide seekers."
       />
       <Section>
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {TRACKS.map(({ icon: Icon, t, d, cta, href }) => (
             <a key={t} href={href} className="card card-link p-7 no-underline">
               <span className="mb-4 grid h-[54px] w-[54px] place-items-center rounded-full border border-gold bg-cream text-forest">
