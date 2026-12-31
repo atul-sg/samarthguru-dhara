@@ -180,10 +180,10 @@ export default async function HomePage() {
 
       {/* ---------- the guru ---------- */}
       <section className="section bg-sun">
-        <div className="wrap grid items-center gap-12 md:grid-cols-[0.9fr_1.1fr]">
+        <div className="wrap grid items-center grid-cols-1 gap-12 md:grid-cols-[0.9fr_1.1fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={PHOTOS.guru} alt="Samarthguru Siddharth Aulia" loading="lazy" className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-lg object-cover shadow-soft" />
-          <div>
+          <div className="min-w-0">
             <Eyebrow>Guided by the wisdom of</Eyebrow>
             <h2 className="h2 mb-5 !text-ink">Samarthguru Siddharth Aulia</h2>
             <div className="grid gap-4 text-[1.05rem] text-ink/85">
