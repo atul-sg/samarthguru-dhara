@@ -93,7 +93,7 @@ A change goes to ab first. When it is approved, `./promote.sh` in the main site'
 
 Forms and Spiritual Guide bookings made on ab are real: they send the same e-mails and reach the same CRM.
 
-The server's settings are in `deploy/`: `main-site.caddy` (the main site, with WordPress behind it), `main-tls.caddy`, `ab-site.caddy`, `docker-compose.main.yml`, `promote.sh` and, for the day of the move, `after-dns.sh`. For a preview anywhere else, build with `NOINDEX=1`.
+The server's settings are in `deploy/`: `main-site.caddy` (the main site, with WordPress behind it), `main-tls.caddy`, `ab-site.caddy`, `docker-compose.main.yml`, `promote.sh`, `mirror-uploads.*` (our own copy of WordPress's pictures) and, for the day of the move, `after-dns.sh`. For a preview anywhere else, build with `NOINDEX=1`.
 
 ## Thank-you pages and their settings
 

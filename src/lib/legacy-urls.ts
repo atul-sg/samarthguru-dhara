@@ -99,6 +99,7 @@ export const PAGE_REDIRECTS: [string, string][] = [
   ["/online-dhyan-yoga-program/", "/siddharth-dhyan-yoga/"],
   ["/online-dhyan-yoga-program-registration/", "/siddharth-dhyan-yoga/"],
   ["/dhyan-yoga-program-registration/", "/siddharth-dhyan-yoga/"],
+  ["/dhyan-yoga-program/", "/siddharth-dhyan-yoga/"],
   ["/open-meditation-program/", "/siddharth-dhyan-yoga/"],
   ["/open-meditation-program-2/", "/siddharth-dhyan-yoga/"],
   ["/books-catalog/checkout/", "/books-catalog/"],
