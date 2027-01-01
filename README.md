@@ -67,21 +67,33 @@ That writes `src/content/wp/gurus.json`, `guru-terms.json`, `festivals.json` and
 
 The blog posts (`/<slug>/`), `/blog/` and `/category/…` are not rebuilt here. They stay on WordPress at their current URLs, and this site links to them (Wisdom page, home page articles, the Wisdom menu). Set `NEXT_PUBLIC_WORDPRESS_URL` to wherever WordPress runs; it defaults to `NEXT_PUBLIC_SITE_URL`.
 
-When the new site takes over samarthgurudhara.org, those article URLs still need to reach WordPress. Pick one:
+Since the site moves to samarthgurudhara.org itself, WordPress keeps running at its present hosting **under the same name**: the web server in front of this container (see [`deploy/main-site.caddy`](deploy/main-site.caddy)) passes WordPress's own paths (`/wp-admin/`, `/wp-login.php`, `/wp-json/`, `/wp-content/`, `/wp-includes/`, `/feed/` and editors' previews) to it and everything else to this app. Authors log in and write as before, and the blog pages here read the posts from `/wp-json/`.
 
-- **Reverse proxy (recommended):** send those paths, plus `/wp-content/`, `/wp-includes/`, `/wp-json/` and `/wp-admin/`, to WordPress and everything else to this container. Nothing changes for Google.
-- **`LEGACY_ORIGIN`:** run WordPress on a private address and set `LEGACY_ORIGIN` to it; this app proxies every path it has no page for to WordPress, same URL.
-- **WordPress on its own address** (e.g. `NEXT_PUBLIC_WORDPRESS_URL=https://blog.samarthgurudhara.org`): old article URLs that reach this app 301 to the same path there. Rankings move to the new address over a few weeks.
+`LEGACY_ORIGIN` and `NEXT_PUBLIC_WORDPRESS_URL` (WordPress on another address) are not needed for this; leave them empty.
 
 ### Old pages with no page of their own
 
-`src/lib/legacy-urls.ts` lists them and `next.config.ts` turns them into permanent (308) redirects. Old pages with a close match go there (for example `/about-samarthguru-dhara/` → `/about-us/`, `/faq/` → `/frequently-asked-questions/`). Article, donation, volunteer, payment and thank-you URLs follow the WordPress choice above; with none of the three set up they fall back to `/wisdom/`, `/contact/` or `/`.
+`src/lib/legacy-urls.ts` lists them and `next.config.ts` turns them into permanent (308) redirects. Old pages with a close match go there (for example `/about-samarthguru-dhara/` → `/about-us/`, `/faq/` → `/frequently-asked-questions/`). Old payment and thank-you URLs go to `/wisdom/`, `/contact/` or `/`.
 
 Old hash links such as `/#about-us` or `/#programs/<slug>` are redirected to the new paths.
 
-## Preview / staging deployments
+## The test site and the main site
 
-For a second address such as `ab.samarthgurudhara.org`, build with `NOINDEX=1`. That makes `/robots.txt` disallow everything and marks every page `noindex`, so Google never indexes a duplicate of samarthgurudhara.org. Canonical links still point to `NEXT_PUBLIC_SITE_URL`. Leave `NOINDEX` empty for the real domain.
+Two containers run side by side on the server (13.206.121.35):
+
+| | Test site | Main site |
+|---|---|---|
+| Address | ab.samarthgurudhara.org | samarthgurudhara.org |
+| Container, port | `samarthguru-dhara`, 3010 | `samarthguru-main`, 3011 |
+| Folder on the server | `/home/ubuntu/samarthguru-dhara` | `/home/ubuntu/samarthguru-main` |
+| Google | kept out (`deploy/ab-site.caddy`) | listed |
+| WhatsApp bot, chat of the members' app | off; passed on to the main site | answers |
+
+A change goes to ab first. When it is approved, `./promote.sh` in the main site's folder puts **the same image** live there, and `./promote.sh --back` returns to the version before. So the image is built without `NOINDEX`, and with `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_GTM_ID` (they count visitors only on the main address). Each site has its own `.env` and its own saved settings (thank-you pages, WhatsApp conversations).
+
+Forms and Spiritual Guide bookings made on ab are real: they send the same e-mails and reach the same CRM.
+
+The server's settings are in `deploy/`: `main-site.caddy` (the main site, with WordPress behind it), `main-tls.caddy`, `ab-site.caddy`, `docker-compose.main.yml`, `promote.sh` and, for the day of the move, `after-dns.sh`. For a preview anywhere else, build with `NOINDEX=1`.
 
 ## Thank-you pages and their settings
 

@@ -1,0 +1,6 @@
+# Certificate of samarthgurudhara.org and www. Let's Encrypt gives one only once the domain points to this server.
+# Until then this snippet holds "tls internal" (a certificate of our own, which Cloudflare takes in its "Full" mode);
+# right after the DNS change that line goes and Caddy is reloaded.
+(main_tls) {
+	tls internal
+}
