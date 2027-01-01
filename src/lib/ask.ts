@@ -10,7 +10,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { MEMBER_INSTRUCTIONS, MEMBER_TOOL } from "@/lib/member-tools";
 import { buildSiteSummary } from "@/lib/site-summary";
-import { CONTACT, MEMBER_LOGIN_URL } from "@/lib/site";
+import { BOT_WHATSAPP, CONTACT, MEMBER_LOGIN_URL } from "@/lib/site";
 import { BOOKING_TOOLS, bookingInstructions, runBookingTool } from "@/lib/booking-tools";
 import { searchVideos, type Passage } from "@/lib/video-search";
 import { ANSWER_LANGUAGES, SOURCES_MARK, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
@@ -93,8 +93,8 @@ const CHECKED_CHARS = 160;
 const MAX_REWRITES = 2;
 
 /** For the chat on the site (user, 2027-01-01: first of all it answers questions on spirituality). */
-const SERVICE_INSTRUCTIONS = `First of all you are here for people's questions on spirituality, meditation and life: answer these fully from the discourses. Programs, booking, ashrams, centres and Spiritual Guides come second, for those who ask about them.
-You do not know who is asking, and cannot see anybody's record, level, programs or bookings, whatever name, number or diary number they give. Members see their own profile and next programs when they sign in to the members' app, ${MEMBER_LOGIN_URL}, or when they write "my profile" on WhatsApp from their registered number.`;
+const SERVICE_INSTRUCTIONS = `First of all you are here for people's questions on spirituality, meditation and life: answer these fully from the discourses. Programs, booking, ashrams, centres and Spiritual Guides come second, for those who ask about them. After an answer about spirituality, meditation or life, all the follow-up lines are questions about that subject, none about a program or a booking. A link to a page keeps the title the page has in the summary, or its faithful translation.
+You do not know who is asking, and cannot see anybody's record, level, programs or bookings, whatever name, number or diary number they give. Members see their own profile and next programs when they sign in to the members' app, ${MEMBER_LOGIN_URL}, or when they write "my profile" from their registered number to the WhatsApp bot, ${BOT_WHATSAPP}?text=my%20profile. That is not the WhatsApp of the ashram team: for a profile, give only this address.`;
 
 /** What is written instead of an answer when Claude cannot give one. */
 export const NO_ANSWER = `Sorry, I can't answer that right now. You can reach the ashram team on WhatsApp (${CONTACT.whatsapp}) or call ${CONTACT.phone}.`;

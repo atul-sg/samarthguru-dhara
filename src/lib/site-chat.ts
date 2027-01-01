@@ -10,15 +10,13 @@ import "server-only";
 import { ANSWER_LANGUAGES, LANGUAGE_CODES, languageOfAnswer, type AnswerLanguage, type MenuReply, type Services } from "@/lib/assistant";
 import { checkBookingLinks } from "@/lib/booking-tools";
 import { SITE_URL } from "@/lib/seo";
-import { MEMBER_LOGIN_URL } from "@/lib/site";
+import { BOT_WHATSAPP, MEMBER_LOGIN_URL } from "@/lib/site";
 import { TEXTS } from "@/lib/whatsapp-languages";
 import { asksProfile, isGreeting } from "@/lib/whatsapp-member";
 import { ashramCard, ashramChoices, helpText, menuChoices, menuText, menuWord, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices } from "@/lib/whatsapp-menu";
 import type { Choice } from "@/lib/whatsapp-send";
 
 const PROGRAMS_PAGE = `${SITE_URL}/upcoming-program/`;
-/** The business number of the WhatsApp bot, which knows members by their number. */
-const BOT_WHATSAPP = "https://wa.me/918295249098";
 
 /** The Tamil, Telugu and Japanese texts have not been checked by a speaker yet. */
 const OWN: Record<AnswerLanguage, { heading: string; profile: string; login: string; whatsapp: string }> = {
