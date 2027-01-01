@@ -42,8 +42,6 @@ export const CONTACT = {
 export const BOT_WHATSAPP = "https://wa.me/918295249098";
 /** The members' app (PWA). Signed-out visitors land on its sign-in page. */
 export const MEMBER_LOGIN_URL = "https://app.samarthgurudhara.org/";
-/** Its address until 2027-01-01. Phones that installed the app before then may still run it from there. */
-export const OLD_MEMBER_APP_ORIGIN = "https://pwa.samarthgurudhara.org";
 
 export const waLink = (text?: string) =>
   text ? `${CONTACT.whatsapp}?text=${encodeURIComponent(text)}` : CONTACT.whatsapp;
