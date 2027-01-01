@@ -6,6 +6,7 @@ import { pageMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
+export const revalidate = 900;
 export const dynamicParams = false;
 export const generateStaticParams = () => PRACTICE_GUIDES.map(({ slug }) => ({ slug }));
 const find = async ({ params }: Props) => {
