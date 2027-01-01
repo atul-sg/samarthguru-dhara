@@ -1,0 +1,13 @@
+[Unit]
+Description=Copy WordPress's pictures to this server (samarthgurudhara.org)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+CacheDirectory=wp-uploads
+CacheDirectoryMode=0755
+UMask=0022
+ExecStart=/usr/bin/python3 /usr/local/bin/mirror-uploads.py
+TimeoutStartSec=3h
+Nice=10
