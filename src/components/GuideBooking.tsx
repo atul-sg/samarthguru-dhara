@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock, CreditCard, ExternalLink, Loader2, Search, UserRound, Video, X } from "lucide-react";
 import { postForm } from "@/lib/client-api";
+import { trackPurchase } from "@/lib/track";
 import { useLocalize } from "@/i18n/client";
 
 export type GuideOption = { id: number; name: string; title: string; photo: string; languages: string[] };
@@ -154,6 +155,7 @@ export default function GuideBooking({ guides, fees, initialGuide }: { guides: G
   function paid(r: { reference: string; slotTaken: boolean; paymentId: string }) {
     setPayUrl("");
     setDone(r);
+    if (!r.slotTaken) trackPurchase({ paymentId: r.paymentId, amount: fee, currency });
     setState("done");
   }
 

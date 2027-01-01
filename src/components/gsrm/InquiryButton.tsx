@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Send, X } from "lucide-react";
 import FormThanks from "@/components/FormThanks";
 import { postForm } from "@/lib/client-api";
+import { trackLead } from "@/lib/track";
 import { GSRM_GENERAL, GSRM_TOPICS, gsrmSubject } from "@/lib/gsrm";
 import { useLocalize } from "@/i18n/client";
 
@@ -51,6 +52,7 @@ function InquiryDialog({ topic, onClose }: { topic: string; onClose: () => void 
     const data = Object.fromEntries(new FormData(e.currentTarget).entries());
     const res = await postForm("/api/enquiry", { ...data, subject: gsrmSubject(String(data.topic)) });
     if (res.ok) {
+      trackLead();
       setMsg(res.message || "Thank you — we will reply soon.");
       setState("done");
     } else {
