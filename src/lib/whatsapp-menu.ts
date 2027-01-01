@@ -76,6 +76,44 @@ const MENU = {
   },
 };
 type MenuLanguage = keyof typeof MENU;
+
+/** The welcome: all that the bot helps with, one thing on a line (user, 2027-01-01). `you`: only where members are known. */
+const HELP: Record<MenuLanguage, { hello: string; lines: string[]; you: string; end: string }> = {
+  hi: {
+    hello: "🙏 नमस्ते! मैं *Ask Samarthguru* हूँ। मैं इनमें आपकी मदद कर सकता हूँ:",
+    lines: ["🗓️ कार्यक्रम बुक करना: तिथियाँ, कमरे और भुगतान लिंक", "🧘 ध्यान, अध्यात्म और जीवन के प्रश्न", "▶️ समर्थगुरु के प्रवचनों के वीडियो", "🏡 आश्रम: पता, फ़ोन और नक्शा", "📍 आपके पास का ध्यान केंद्र", "🤝 आध्यात्मिक मार्गदर्शक से व्यक्तिगत परामर्श"],
+    you: "👤 आपकी प्रोफ़ाइल और अगला कार्यक्रम (सदस्यों के लिए)",
+    end: "आप अपना प्रश्न लिखकर भी भेज सकते हैं।",
+  },
+  en: {
+    hello: "🙏 Namaste! I am *Ask Samarthguru*. I can help you with:",
+    lines: ["🗓️ Booking programs: dates, rooms and payment link", "🧘 Questions about meditation, spirituality and life", "▶️ Videos of Samarthguru's discourses", "🏡 Our ashrams: address, phone and map", "📍 A meditation centre near you", "🤝 A one-to-one hour with a Spiritual Guide"],
+    you: "👤 Your profile and next program (for members)",
+    end: "You can also just write your question.",
+  },
+  ta: {
+    hello: "🙏 வணக்கம்! நான் *Ask Samarthguru*. நான் இவற்றில் உதவ முடியும்:",
+    lines: ["🗓️ நிகழ்ச்சி முன்பதிவு: தேதிகள், அறைகள், கட்டண இணைப்பு", "🧘 தியானம், ஆன்மீகம், வாழ்க்கை பற்றிய கேள்விகள்", "▶️ சமர்த்குருவின் சொற்பொழிவு வீடியோக்கள்", "🏡 ஆசிரமங்கள்: முகவரி, தொலைபேசி, வரைபடம்", "📍 உங்கள் அருகிலுள்ள தியான மையம்", "🤝 ஆன்மீக வழிகாட்டியுடன் தனிப்பட்ட ஆலோசனை"],
+    you: "👤 உங்கள் சுயவிவரமும் அடுத்த நிகழ்ச்சியும் (உறுப்பினர்களுக்கு)",
+    end: "உங்கள் கேள்வியை எழுதியும் அனுப்பலாம்.",
+  },
+  te: {
+    hello: "🙏 నమస్తే! నేను *Ask Samarthguru*. నేను వీటిలో సహాయం చేయగలను:",
+    lines: ["🗓️ కార్యక్రమం బుకింగ్: తేదీలు, గదులు, చెల్లింపు లింక్", "🧘 ధ్యానం, ఆధ్యాత్మికత, జీవితం గురించిన ప్రశ్నలు", "▶️ సమర్థగురు ప్రవచనాల వీడియోలు", "🏡 ఆశ్రమాలు: చిరునామా, ఫోన్, మ్యాప్", "📍 మీ దగ్గరలోని ధ్యాన కేంద్రం", "🤝 ఆధ్యాత్మిక మార్గదర్శితో వ్యక్తిగత సంప్రదింపు"],
+    you: "👤 మీ ప్రొఫైల్, తదుపరి కార్యక్రమం (సభ్యులకు)",
+    end: "మీ ప్రశ్నను రాసి కూడా పంపవచ్చు.",
+  },
+  ja: {
+    hello: "🙏 ナマステ！*Ask Samarthguru* です。次のことをお手伝いできます：",
+    lines: ["🗓️ プログラムの予約：日程、部屋、お支払いリンク", "🧘 瞑想、スピリチュアリティ、人生についての質問", "▶️ サマルトグルの講話の動画", "🏡 道場：住所、電話、地図", "📍 お近くの瞑想センター", "🤝 スピリチュアルガイドとの個人相談"],
+    you: "👤 プロフィールと次のプログラム（会員の方）",
+    end: "質問を入力して送ることもできます。",
+  },
+};
+export function helpText(language: BotLanguage, member: boolean): string {
+  const { hello, lines, you, end } = HELP[menuLanguage(language)];
+  return `${hello}\n\n${[...lines, ...(member ? [you] : [])].join("\n")}\n\n${end}`;
+}
 export const menuLanguage = (language: BotLanguage): MenuLanguage => (language in MENU ? (language as MenuLanguage) : "en");
 
 /** Under every answer for people who can tap; the menu it opens has the language too. */
