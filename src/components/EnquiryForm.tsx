@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import FormThanks from "@/components/FormThanks";
 import { SUBJECTS } from "@/lib/content";
 import { postForm } from "@/lib/client-api";
+import { trackLead } from "@/lib/track";
 import { useLocalize } from "@/i18n/client";
 
 /** `subject` preselects the subject, e.g. "Volunteering" on the volunteer page. */
@@ -21,6 +22,7 @@ export default function EnquiryForm({ subject }: { subject?: string } = {}) {
     const data = Object.fromEntries(new FormData(e.currentTarget).entries());
     const res = await postForm("/api/enquiry", data);
     if (res.ok) {
+      trackLead();
       setMsg(res.message || "Thank you — we will reply soon.");
       setState("done");
     } else {

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ExternalLink, Loader2, MapPin, X } from "lucide-react";
 import type { Bookable } from "@/lib/booking";
 import { dateRange } from "@/lib/format";
+import { trackBooking } from "@/lib/track";
 import { useLang, useLocalize } from "@/i18n/client";
 
 export default function BookButton({
@@ -61,6 +62,15 @@ function BookDialog({ program: p, url, onClose }: { program: Bookable; url: stri
       document.body.style.overflow = prev;
     };
   }, []);
+
+  useEffect(() => {
+    const calendar = new URL(url).origin;
+    const listen = (e: MessageEvent) => {
+      if (e.origin === calendar) trackBooking(e.data);
+    };
+    window.addEventListener("message", listen);
+    return () => window.removeEventListener("message", listen);
+  }, [url]);
 
   return (
     <dialog
