@@ -39,6 +39,8 @@ export const CONTACT = {
 };
 
 /** The members' app (PWA). Signed-out visitors land on its sign-in page. */
+/** The Ask Samarthguru bot on WhatsApp, which knows members by their number; CONTACT.whatsapp is the ashram team. */
+export const BOT_WHATSAPP = "https://wa.me/918295249098";
 export const MEMBER_LOGIN_URL = "https://pwa.samarthgurudhara.org/";
 
 export const waLink = (text?: string) =>
