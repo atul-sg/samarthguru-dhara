@@ -10,13 +10,13 @@ import { SocialLinks } from "@/components/SocialIcons";
 import { useLocalize } from "@/i18n/client";
 import { MEMBER_LOGIN_URL } from "@/lib/site";
 
-/** Opens the members' app; outlined so that the booking button stays the main one. */
+/** Opens the members' app; near-black, so that it stands out on the yellow bar and differs from the green booking button. */
 function MemberLogin({ className = "" }: { className?: string }) {
   const L = useLocalize();
   return L(
     <a
       href={MEMBER_LOGIN_URL}
-      className={`btn btn-sm !min-h-[30px] !border-ink/50 !px-3.5 !py-1 text-ink hover:bg-ink/10 ${className}`}
+      className={`btn btn-sm !min-h-[30px] !px-3.5 !py-1 bg-ink text-light shadow-sm hover:bg-black ${className}`}
     >
       <CircleUser size={16} aria-hidden /> Member login
     </a>,
