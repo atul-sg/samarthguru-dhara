@@ -19,7 +19,7 @@ import { SITE_URL } from "@/lib/seo";
 import { PHOTOS } from "@/lib/site";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import { clipOf } from "@/lib/whatsapp-clip";
-import { ashramCard, ashramChoices, isButton, menuChoices, menuLanguage, menuText, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices, type MenuPage } from "@/lib/whatsapp-menu";
+import { ashramCard, ashramChoices, helpText, isButton, menuChoices, menuLanguage, menuText, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices, type MenuPage } from "@/lib/whatsapp-menu";
 import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor, recordOf } from "@/lib/whatsapp-member";
 
 const isOn = () => process.env.WHATSAPP_BOT === "on" && enabled() && Boolean(process.env.OZONETEL_API_KEY && businessNumber());
@@ -209,16 +209,17 @@ async function menuPage(page: MenuPage, language: BotLanguage, member: boolean):
 /** A chat begins with it (user, 2026-12-31). */
 const GURU_PHOTO = PHOTOS.guruSmiling;
 
-/** For someone who only says hello: the greeting of the chat on the site and the menu. Claude would go on about the earlier questions. */
+/** For someone who only says hello: what the bot can help with, line by line, and the menu. Claude would go on about the earlier questions. */
 function greeting(language: BotLanguage, member: boolean, tap: boolean): Reply | null {
-  const text = LANGUAGE_CODES.includes(language as AnswerLanguage) ? ANSWER_LANGUAGES[language as AnswerLanguage].greeting : "";
+  const text = LANGUAGE_CODES.includes(language as AnswerLanguage) ? helpText(language, member) : "";
   if (!text) return null;
   const questions = questionChoices(language);
   if (tap) {
     const menu = pick(menuText(language), [...menuChoices(language, member), ...questions], language);
     return { ...menu, messages: [{ text, ...(here() ? { picture: here() + GURU_PHOTO } : {}) }, ...menu.messages] };
   }
-  return { messages: [{ text: `${text}\n\n${numbered(questions)}\n\n${numberHint(language)}` }], answer: "", choices: questions, language };
+  const choices = [menuChoices(language, member)[0], ...questions]; // the programs, which Claude then answers
+  return { messages: [{ text: `${text}\n\n${numbered(choices)}\n\n${numberHint(language)}` }], answer: "", choices, language };
 }
 
 function languageConfirmed(language: BotLanguage): Reply {
@@ -617,7 +618,7 @@ async function sendProfile(phone: string, question: string, firstId: number, las
     // A welcome begins with Samarthguru's photo; a profile someone asks for does not.
     if (!asked && !chosen && here()) {
       const { guru } = ANSWER_LANGUAGES[(LANGUAGE_CODES.includes(lang as AnswerLanguage) ? lang : "en") as AnswerLanguage];
-      const { error } = await sendPicture(phone, here() + GURU_PHOTO, `🙏 ${guru}`);
+      const { error } = await sendPicture(phone, here() + GURU_PHOTO, only ? helpText(lang, false) : `🙏 ${guru}`);
       if (error) console.error(`whatsapp: Ozonetel did not take Samarthguru's photo: ${error}`);
     }
     if (!member) {
