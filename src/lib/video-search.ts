@@ -1,16 +1,17 @@
 /**
  * Finds the passages of Samarthguru's video discourses that match a question (BM25 over one-minute passages of
  * the subtitles, with the video titles weighing in). The index in content/videos/ is made by
- * scripts/build-video-index.mjs; its files are read as they are needed and the last ones used are kept.
+ * scripts/build-video-index.mjs, and newer ones are fetched (src/lib/video-index.ts); its files are read as they are needed
+ * and the last ones used are kept.
  */
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
+import { checkForNewer, newestIndex } from "./video-index";
 import { shardOf, tokens } from "./video-tokens.mjs";
 
-const DIR = path.join(process.cwd(), "content", "videos");
 const KEPT_FILES = 60;
 const unzip = promisify(gunzip);
 
@@ -28,29 +29,38 @@ type Meta = {
 type Terms = Record<string, [number[], number[]]>;
 export type Passage = { id: string; title: string; start: number; text: string };
 
-const files = new Map<string, Promise<unknown>>();
-function load<T>(name: string): Promise<T> {
-  const kept = files.get(name);
-  files.delete(name);
-  const file = kept ?? readFile(path.join(DIR, `${name}.json.gz`)).then(unzip).then((b) => JSON.parse(b.toString("utf8")));
-  files.set(name, file);
-  if (!kept) file.catch(() => files.delete(name));
-  if (files.size > KEPT_FILES) files.delete(files.keys().next().value!);
-  return file as Promise<T>;
+/** Reads the files of the index in `dir`. */
+function reader(dir: string) {
+  const files = new Map<string, Promise<unknown>>();
+  return function load<T>(name: string): Promise<T> {
+    const kept = files.get(name);
+    files.delete(name);
+    const file = kept ?? readFile(path.join(dir, `${name}.json.gz`)).then(unzip).then((b) => JSON.parse(b.toString("utf8")));
+    files.set(name, file);
+    if (!kept) file.catch(() => files.delete(name));
+    if (files.size > KEPT_FILES) files.delete(files.keys().next().value!);
+    return file as Promise<T>;
+  };
 }
 
-let index: Promise<Meta & { videoOf: Uint16Array }> | null = null;
-const getIndex = () =>
-  (index ??= load<Meta>("meta")
-    .then((meta) => {
-      const videoOf = new Uint16Array(meta.start.length);
-      meta.videos.forEach(([, , first], v) => videoOf.fill(v, first, meta.videos[v + 1]?.[2] ?? meta.start.length));
-      return { ...meta, videoOf };
-    })
-    .catch((e) => {
-      index = null;
-      throw e;
-    }));
+async function openIndex() {
+  const load = reader(await newestIndex());
+  const meta = await load<Meta>("meta");
+  const videoOf = new Uint16Array(meta.start.length);
+  meta.videos.forEach(([, , first], v) => videoOf.fill(v, first, meta.videos[v + 1]?.[2] ?? meta.start.length));
+  return { ...meta, videoOf, load };
+}
+
+// On globalThis: each API route has its own copy of this module.
+const shared = globalThis as typeof globalThis & { videoIndex?: ReturnType<typeof openIndex> };
+const forget = () => void (shared.videoIndex = undefined);
+function getIndex() {
+  checkForNewer(forget);
+  return (shared.videoIndex ??= openIndex().catch((e) => {
+    forget();
+    throw e;
+  }));
+}
 
 /** The title of a video in the index; undefined for any other. */
 export async function videoTitle(id: string): Promise<string | undefined> {
@@ -69,7 +79,7 @@ export async function searchVideos(queries: [text: string, weight: number][], li
   const titleScore = new Float32Array(meta.videos.length);
   await Promise.all(
     [...weights].slice(0, 40).map(async ([term, weight]) => {
-      const shard = await load<Terms>(`terms-${shardOf(term, meta.shards)}`);
+      const shard = await meta.load<Terms>(`terms-${shardOf(term, meta.shards)}`);
       if (!Object.hasOwn(shard, term)) return;
       const [passages, titles] = shard[term];
       const rare = (n: number, of: number) => Math.log(1 + (of - n + 0.5) / (n + 0.5));
@@ -105,7 +115,7 @@ export async function searchVideos(queries: [text: string, weight: number][], li
     best.map(async (p) => {
       const v = meta.videoOf[p];
       const [id, title, first] = meta.videos[v];
-      const texts = await load<string[][]>(`text-${Math.floor(v / meta.perFile)}`);
+      const texts = await meta.load<string[][]>(`text-${Math.floor(v / meta.perFile)}`);
       return { id, title: title.replace(/^[\s|]+|[\s|]+$/g, ""), start: meta.start[p], text: texts[v % meta.perFile][p - first] };
     }),
   );
