@@ -7,10 +7,10 @@
  *   With services: true (the chat on this site) it can also look up programs, rooms, centres and guides, the lines after
  *   ### are "label | message", and the site language comes as `site`. A tap in the menu is answered with a MenuReply as JSON.
  *
- * The members' app (app.samarthgurudhara.org, before 2027 pwa.) has the same chat and asks here from the phone's browser, hence the CORS
+ * The members' app (app.samarthgurudhara.org) has the same chat and asks here from the phone's browser, hence the CORS
  * headers: a change to this contract must suit the app too (lib/ask-reply.ts in atul-sg/member-pwa).
  */
-import { MEMBER_LOGIN_URL, OLD_MEMBER_APP_ORIGIN } from "@/lib/site";
+import { MEMBER_LOGIN_URL } from "@/lib/site";
 import { menuReply, services, withCheckedLinks } from "@/lib/site-chat";
 import { cleanTurns, enabled, overDailyLimit, writeAnswer } from "@/lib/ask";
 
@@ -28,11 +28,10 @@ function limited(ip: string) {
 }
 
 /** Lets the members' app, and no other site, read the answers. */
-const APP_ORIGINS = [new URL(MEMBER_LOGIN_URL).origin, OLD_MEMBER_APP_ORIGIN];
+const APP_ORIGIN = new URL(MEMBER_LOGIN_URL).origin;
 function forApp(req: Request, res: Response) {
   res.headers.set("Vary", "Origin");
-  const origin = req.headers.get("origin");
-  if (origin && APP_ORIGINS.includes(origin)) res.headers.set("Access-Control-Allow-Origin", origin);
+  if (req.headers.get("origin") === APP_ORIGIN) res.headers.set("Access-Control-Allow-Origin", APP_ORIGIN);
   return res;
 }
 
