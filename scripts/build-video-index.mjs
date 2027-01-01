@@ -1,12 +1,14 @@
 /**
  * Builds content/videos/, the search index "Ask Samarthguru" finds its answers in (src/lib/video-search.ts).
  * Usage: node scripts/build-video-index.mjs <samarthguru-videos.sqlite>
+ * Put on the `video-index` branch, the files reach the live chat within hours, without a deploy (src/lib/video-index.ts).
  *
  * The database has the tables videos (video_id, title, english_title, description, kind, visibility, views) and
  * cues (video_id, lang, start, text). Like the video discourses page, the index leaves out private and unlisted
  * videos, Shorts, and talks by the Acharyas. Subtitles are cut into passages of a minute; both the Hindi and the
  * English ones are searched, and the Hindi text (the language he speaks) is kept to answer from.
  */
+import { createHash } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
@@ -46,7 +48,12 @@ const entry = (t) => {
   if (!shard.has(t)) shard.set(t, { passages: [], videos: [] });
   return shard.get(t);
 };
-const write = (name, data) => writeFileSync(new URL(`${name}.json.gz`, OUT), gzipSync(JSON.stringify(data), { level: 9 }));
+const manifest = { built: new Date().toISOString(), files: {} };
+const write = (name, data) => {
+  const file = gzipSync(JSON.stringify(data), { level: 9 });
+  writeFileSync(new URL(`${name}.json.gz`, OUT), file);
+  manifest.files[`${name}.json.gz`] = createHash("sha256").update(file).digest("hex");
+};
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -91,4 +98,5 @@ videos.forEach((v, i) => {
 meta.average /= meta.start.length;
 write("meta", meta);
 terms.forEach((shard, n) => write(`terms-${n}`, Object.fromEntries([...shard].map(([t, e]) => [t, [e.passages, e.videos]]))));
+writeFileSync(new URL("manifest.json", OUT), JSON.stringify(manifest));
 console.log(`${videos.length} videos, ${meta.start.length} passages`);

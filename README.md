@@ -105,11 +105,13 @@ The bubble on every page answers from Samarthguru's video discourses, linking ea
 
 It also has the services of the WhatsApp bot in a menu (`src/lib/site-chat.ts`): program lists with the calendar's booking page, rooms, ashrams, centres and Spiritual Guides. Questions on spirituality come first. A visitor is not identified, so "My profile" leads to the members' app. The members' app uses the same API without these services.
 
-The videos' subtitles are searched in `content/videos/`, a compressed index that ships with the app. To add new videos, rebuild it from the video database and commit it (needs Node 22 or later):
+The videos' subtitles are searched in `content/videos/`, a compressed index that ships with the app, rebuilt from the video database (needs Node 22 or later):
 
 ```bash
 node scripts/build-video-index.mjs samarthguru-videos.sqlite
 ```
+
+New videos need no deploy: the same files at the root of the `video-index` branch are a newer index, which the running site looks for every six hours, when someone asks (`src/lib/video-index.ts`). It checks each file against `manifest.json`, keeps them in `DATA_DIR/videos/`, and goes on with the index it has if anything is wrong. `VIDEO_INDEX_URL` is where to look (`off` to stop). Pushing to that branch therefore changes the live chat.
 
 Like the video discourses page, it leaves out Shorts and talks by the Acharyas.
 
