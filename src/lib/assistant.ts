@@ -1,5 +1,8 @@
 /** What the "Ask Samarthguru" chat (src/components/Assistant.tsx) and its API route share, and the chat's texts. */
 
+import type { Bookable } from "@/lib/booking";
+import type { Choice } from "@/lib/whatsapp-send";
+
 /** Comes after the answer; the videos it may refer to follow as JSON. */
 export const SOURCES_MARK = "\u001e";
 export type VideoSource = { id: string; title: string; start: number };
@@ -24,7 +27,7 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
     label: "हिन्दी",
     name: "Hindi (Devanagari script)",
     guru: "समर्थगुरु सिद्धार्थ औलिया",
-    greeting: "नमस्ते! ध्यान, अध्यात्म या जीवन के बारे में अपना प्रश्न पूछें। मैं समर्थगुरु के प्रवचनों से उत्तर और देखने के लिए वीडियो दूँगा। कार्यक्रमों और आश्रमों के बारे में भी पूछ सकते हैं।",
+    greeting: "नमस्ते! अध्यात्म, ध्यान या जीवन के बारे में अपना कोई भी प्रश्न पूछें। मैं समर्थगुरु के प्रवचनों से उत्तर और देखने के लिए वीडियो दूँगा। कार्यक्रमों और आश्रमों के बारे में भी पूछ सकते हैं।",
     placeholder: "अपना प्रश्न लिखें…",
     answerIn: "उत्तर की भाषा",
     note: "ये उत्तर AI लिखता है और इनमें गलतियाँ हो सकती हैं। समर्थगुरु के अपने शब्दों के लिए वीडियो देखें।",
@@ -34,7 +37,7 @@ export const ANSWER_LANGUAGES: Record<AnswerLanguage, Texts> = {
     label: "English",
     name: "English",
     guru: "Samarthguru Siddharth Aulia",
-    greeting: "Namaste! Ask me about meditation, spirituality or life. I answer from Samarthguru's discourses and give you the video to watch. You can also ask about programs and ashrams.",
+    greeting: "Namaste! Ask me any question you have on spirituality, meditation or life. I answer from Samarthguru's discourses and give you the video to watch. You can also ask about programs and ashrams.",
     placeholder: "Type your question…",
     answerIn: "Answer in",
     note: "AI writes these answers and can make mistakes. For Samarthguru's own words, watch the video.",
@@ -112,6 +115,23 @@ export function readReply(raw: string): Reply {
     .slice(0, 3);
   return { text: text.replace(/\n\s*#{1,3}\s*$/, "").trim(), videos, followUps };
 }
+
+/** What the person can choose: "short label | the message it sends" after the ### of an answer (src/lib/ask.ts). */
+export function readChoices(raw: string): Choice[] {
+  const after = raw.split(SOURCES_MARK)[0].split(/^\s*###\s*$/m)[1] ?? "";
+  return after
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d{1,2}[.)])\s+/, "").split("|").map((x) => x.replace(/[*_`]/g, "").trim()))
+    .map(([title, ...rest]) => ({ title, message: rest.join(" ").trim() || title }))
+    .filter((c) => c.title && c.message.length <= 200)
+    .slice(0, 10)
+    .map(({ title, message }) => ({ id: message, title, ...(message === title ? {} : { description: message }) }));
+}
+
+/** The services of the chat on the site (src/lib/site-chat.ts), in one language: what is shown before the first question and under each answer. */
+export type Services = { heading: string; menu: string; book: string; choices: Choice[] };
+/** An answer that Claude did not write: one of the chat's own lists or cards. `program` has a Book button. */
+export type MenuReply = { text: string; choices: Choice[]; picture?: string; program?: Bookable; book: string };
 
 /** Starts a few seconds early, so the sentence is not cut. */
 export const playFrom = (start = 0) => (start > 5 ? start - 3 : 0);

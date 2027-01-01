@@ -2,17 +2,31 @@
 
 /**
  * "Ask Samarthguru", the chat bubble on every page. Answers come from /api/assistant: from Samarthguru's video
- * discourses, with the videos to watch, and from the site summary (/llms.txt). The bubble only appears when the
- * server has the assistant switched on.
+ * discourses, with the videos to watch, and from the site summary (/llms.txt). Questions come first; the services of the
+ * WhatsApp bot (programs and booking, ashrams, centres, Spiritual Guides) are in a menu, src/lib/site-chat.ts. The bubble
+ * only appears when the server has the assistant switched on.
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { Play, RotateCcw, Send, X } from "lucide-react";
+import { ChevronRight, Menu, Play, RotateCcw, Send, X } from "lucide-react";
 import { useLang, useLocalize } from "@/i18n/client";
+import { hindiHref } from "@/i18n/config";
+import BookButton from "@/components/BookButton";
 import YouTube from "@/components/YouTube";
-import { ANSWER_LANGUAGES, LANGUAGE_CODES, clock, languageOfAnswer, readReply, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
+import { ANSWER_LANGUAGES, LANGUAGE_CODES, clock, languageOfAnswer, readChoices, readReply, type AnswerLanguage, type MenuReply, type Services, type VideoSource } from "@/lib/assistant";
+import type { Choice } from "@/lib/whatsapp-send";
 
 /** `content` of an answer is what the API sent; readReply takes it apart. */
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = {
+  role: "user" | "assistant";
+  content: string;
+  /** Of a question: what is shown when a tap sends a code (a program in a list). */
+  shown?: string;
+  /** Of an answer: the list or card it is, when Claude did not write it. */
+  menu?: MenuReply;
+};
+/** What Claude is told of an earlier message. */
+const said = ({ role, content, shown, menu }: Msg) =>
+  role === "user" ? (shown ?? content) : menu ? [menu.text, ...menu.choices.map((c) => `- ${c.title}${c.description ? `: ${c.description}` : ""}`)].join("\n") : readReply(content).text;
 
 const NAME = "Ask Samarthguru";
 const ABOUT = "Knowledge base built out of Samarthguru discourses";
@@ -25,26 +39,42 @@ function Avatar({ size }: { size: string }) {
   return <img src="/photos/samarthguru-avatar.webp" alt="" className={`${size} shrink-0 rounded-full object-cover`} />;
 }
 
+const OWN_SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://samarthgurudhara.org").replace(/\/$/, "");
+/** A link in an answer: pages of this site open where the visitor is, a program's booking page is a button. */
+function TextLink({ href, book, children }: { href: string; book: string; children?: string }) {
+  const hindi = useLang() === "hi";
+  if (/[?&]scheduleid=\d/i.test(href))
+    return (
+      <a href={href} target="_blank" rel="noopener" className="btn btn-leaf btn-sm my-1">
+        {children ?? book}
+      </a>
+    );
+  const path = href.startsWith(`${OWN_SITE}/`) ? href.slice(OWN_SITE.length) : null;
+  if (path) return <a href={hindi ? hindiHref(path) : path} className={children ? "font-semibold underline" : "break-all underline"}>{children ?? href.replace(/^https?:\/\//, "")}</a>;
+  const outside = href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {};
+  return <a href={href} {...outside} className={children ? "font-semibold underline" : "break-all underline"}>{children ?? href}</a>;
+}
+
 /** Renders the little Markdown the assistant uses: links, **bold**, and "- " list lines. */
-function inline(text: string, key: string): ReactNode[] {
+function inline(text: string, key: string, book: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s)]+[^\s).,;:!?])/g;
+  const re = /\[([^\]]+)\]\(((?:https?:\/\/|tel:)[^\s)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s)]+[^\s).,;:!?])/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const k = `${key}-${i++}`;
-    if (m[1]) out.push(<a key={k} href={m[2]} className="font-semibold underline">{m[1]}</a>);
+    if (m[1]) out.push(<TextLink key={k} href={m[2]} book={book}>{m[1]}</TextLink>);
     else if (m[3]) out.push(<strong key={k}>{m[3]}</strong>);
-    else out.push(<a key={k} href={m[4]} className="break-all underline">{m[4]}</a>);
+    else out.push(<TextLink key={k} href={m[4]} book={book} />);
     last = re.lastIndex;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
 }
 
-function Rich({ text }: { text: string }) {
+function Rich({ text, book }: { text: string; book: string }) {
   const blocks = text.split(/\n{2,}/);
   return (
     <>
@@ -54,7 +84,7 @@ function Rich({ text }: { text: string }) {
           return (
             <ul key={b} className="my-1.5 list-disc space-y-0.5 pl-5">
               {lines.map((l, j) => (
-                <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ""), `${b}-${j}`)}</li>
+                <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ""), `${b}-${j}`, book)}</li>
               ))}
             </ul>
           );
@@ -63,7 +93,7 @@ function Rich({ text }: { text: string }) {
             {lines.map((l, j) => (
               <Fragment key={j}>
                 {j > 0 && <br />}
-                {inline(l.replace(/^#+\s*/, ""), `${b}-${j}`)}
+                {inline(l.replace(/^#+\s*/, ""), `${b}-${j}`, book)}
               </Fragment>
             ))}
           </p>
@@ -89,20 +119,73 @@ function Question({ children }: { children: string }) {
   );
 }
 
-function QuickReplies({ questions, ask }: { questions: string[]; ask: (q: string) => void }) {
+type Ask = (question: string, shown?: string) => void;
+const CHIP = "min-h-11 rounded-full border-[1.5px] px-4 py-2 text-left text-[0.92rem] leading-snug transition";
+
+/** What can be tapped: the whole question of each, and `menu` at the end, which opens the services. */
+function QuickReplies({ questions, menu, ask }: { questions: string[]; menu?: string; ask: Ask }) {
   return (
     <div className="flex flex-wrap gap-2 pl-9">
       {questions.map((q) => (
-        <button
-          key={q}
-          type="button"
-          onClick={() => ask(q)}
-          className="min-h-11 rounded-full border-[1.5px] border-forest bg-white px-4 py-2 text-left text-[0.92rem] leading-snug text-forest transition hover:bg-forest hover:text-white"
-        >
+        <button key={q} type="button" onClick={() => ask(q)} className={`${CHIP} border-forest bg-white text-forest hover:bg-forest hover:text-white`}>
           {q}
         </button>
       ))}
+      {menu && (
+        <button type="button" onClick={() => ask(menu)} className={`${CHIP} border-transparent bg-sun-soft text-ink hover:bg-sun`}>
+          ☰ {menu}
+        </button>
+      )}
     </div>
+  );
+}
+
+/** The choices of a list or card: with a line below them as rows, else as small buttons. */
+function Choices({ choices, ask }: { choices: Choice[]; ask: Ask }) {
+  const tap = (c: Choice) => ask(c.id, c.id.startsWith("Book ") ? c.title : undefined);
+  if (!choices.some((c) => c.description))
+    return (
+      <div className="flex flex-wrap gap-2 pl-9">
+        {choices.map((c) => (
+          <button key={c.id} type="button" onClick={() => tap(c)} className={`${CHIP} border-transparent bg-sun-soft text-ink hover:bg-sun`}>
+            {c.title}
+          </button>
+        ))}
+      </div>
+    );
+  return (
+    <ul className="ml-9 divide-y divide-line overflow-hidden rounded-xl bg-white shadow-sm">
+      {choices.map((c) => (
+        <li key={c.id}>
+          <button type="button" onClick={() => tap(c)} className="flex min-h-12 w-full items-center gap-2 px-3.5 py-2 text-left leading-snug transition hover:bg-sun-soft">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.92rem] font-semibold text-forest">{c.title}</span>
+              {c.description && <span className="block text-[0.82rem] text-muted">{c.description}</span>}
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-muted" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One of the chat's own lists or cards. Its choices stay, so that another can be tapped later. */
+function MenuCard({ menu: { text, picture, program, book, choices }, ask }: { menu: MenuReply; ask: Ask }) {
+  return (
+    <>
+      <BotSays>
+        {/* eslint-disable-next-line @next/next/no-img-element -- images are not optimised on this site */}
+        {picture && <img src={picture} alt="" className="mb-2 aspect-video w-full rounded-xl object-cover" />}
+        <Rich text={text} book={book} />
+        {program && (
+          <p className="mt-2.5">
+            <BookButton program={program}>{book}</BookButton>
+          </p>
+        )}
+      </BotSays>
+      {choices.length > 0 && <Choices choices={choices} ask={ask} />}
+    </>
   );
 }
 
@@ -136,9 +219,11 @@ type AnswerProps = {
   /** The video of this answer that is playing. */
   playing: string | null;
   watch: (id: string | null) => void;
+  /** "Book", on the button of a booking link. */
+  book: string;
 };
 
-function Answer({ content, choice, playing, watch }: AnswerProps) {
+function Answer({ content, choice, playing, watch, book }: AnswerProps) {
   const { text, videos } = readReply(content);
   if (!text)
     return (
@@ -153,7 +238,7 @@ function Answer({ content, choice, playing, watch }: AnswerProps) {
   return (
     <>
       <BotSays>
-        <Rich text={text} />
+        <Rich text={text} book={book} />
       </BotSays>
       {videos.length > 0 && (
         <ul className="space-y-2 pl-9">
@@ -188,6 +273,7 @@ export default function Assistant() {
   const siteLang = useLang();
   const L = useLocalize();
   const [enabled, setEnabled] = useState(false);
+  const [services, setServices] = useState<Record<AnswerLanguage, Services>>();
   const [open, setOpen] = useState(false);
   /** Questions and answers in turn, always in pairs. */
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -202,11 +288,15 @@ export default function Assistant() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const request = useRef<AbortController>(null);
   const t = ANSWER_LANGUAGES[choice ?? siteLang];
+  const offer = services?.[choice ?? siteLang];
 
   useEffect(() => {
     fetch("/api/assistant/")
       .then((r) => r.json())
-      .then((d) => setEnabled(Boolean(d.enabled)))
+      .then((d) => {
+        setServices(d.services);
+        setEnabled(Boolean(d.enabled));
+      })
       .catch(() => {});
     try {
       const saved = localStorage.getItem(CHOICE_KEY) as AnswerLanguage;
@@ -233,9 +323,9 @@ export default function Assistant() {
       document.documentElement.style.overflow = phone.matches ? "hidden" : "";
       fit();
     };
-    // In full screen, Escape only leaves the full screen.
+    // In full screen, Escape only leaves the full screen; with the booking form open, it only closes that.
     const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.fullscreenElement) return;
+      if (e.key !== "Escape" || document.fullscreenElement || document.querySelector("dialog[open]")) return;
       setWatching(null);
       setOpen(false);
     };
@@ -275,14 +365,14 @@ export default function Assistant() {
     setBusy(false);
   }
 
-  async function ask(question: string) {
+  async function ask(question: string, shown?: string) {
     const q = question.trim();
     if (!q || busy) return;
-    const history: Msg[] = [...msgs, { role: "user", content: q }];
+    const history: Msg[] = [...msgs, { role: "user", content: q, shown }];
     const mine = new AbortController();
     request.current = mine;
-    const show = (content: string) => {
-      if (!mine.signal.aborted) setMsgs([...history, { role: "assistant", content }]);
+    const show = (content: string, menu?: MenuReply) => {
+      if (!mine.signal.aborted) setMsgs([...history, { role: "assistant", content, menu }]);
     };
     show("");
     setWatching(null);
@@ -292,12 +382,17 @@ export default function Assistant() {
       const res = await fetch("/api/assistant/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language: choice, messages: history.map((m) => (m.role === "user" ? m : { ...m, content: readReply(m.content).text })) }),
+        body: JSON.stringify({ services: true, language: choice, site: siteLang, messages: history.map((m, i) => ({ role: m.role, content: i === history.length - 1 ? q : said(m) })) }),
         signal: mine.signal,
       });
       if (!res.ok || !res.body) {
         const d = await res.json().catch(() => ({}));
         show(L(d.error || "Sorry, something went wrong. Please try again."));
+        return;
+      }
+      if (res.headers.get("content-type")?.includes("json")) {
+        const menu: MenuReply = await res.json();
+        show(menu.text, menu);
         return;
       }
       const reader = res.body.getReader();
@@ -334,16 +429,21 @@ export default function Assistant() {
     );
 
   const last = msgs.at(-1);
-  const followUps = last && !busy ? readReply(last.content).followUps : [];
-  const answer = (i: number) => (
-    <Answer
-      key={i}
-      content={msgs[i].content}
-      choice={choice}
-      playing={watching?.answer === i ? watching.id : null}
-      watch={(id) => setWatching(id ? { answer: i, id } : null)}
-    />
-  );
+  const followUps = last && !last.menu && !busy ? readChoices(last.content).map((c) => c.id) : [];
+  const answer = (i: number) => {
+    const { menu } = msgs[i];
+    if (menu) return <MenuCard key={i} menu={menu} ask={ask} />;
+    return (
+      <Answer
+        key={i}
+        book={offer?.book ?? "Book"}
+        content={msgs[i].content}
+        choice={choice}
+        playing={watching?.answer === i ? watching.id : null}
+        watch={(id) => setWatching(id ? { answer: i, id } : null)}
+      />
+    );
+  };
   const iconButton = "grid h-11 w-10 place-items-center rounded-full hover:bg-light/15";
 
   return (
@@ -364,6 +464,11 @@ export default function Assistant() {
           <p className="assistant-about text-[0.78rem] leading-snug text-white/90">{ABOUT}</p>
         </div>
         <div className="flex">
+          {offer && (
+            <button type="button" onClick={() => ask(offer.menu)} className={`${iconButton} max-[359px]:hidden`} aria-label={offer.heading} title={offer.heading}>
+              <Menu size={20} />
+            </button>
+          )}
           {msgs.length > 0 && (
             <button type="button" onClick={startAgain} className={iconButton} aria-label={L("Start again")} title={L("Start again")}>
               <RotateCcw size={18} />
@@ -378,13 +483,19 @@ export default function Assistant() {
       <div ref={listRef} data-list className="relative flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 text-[0.95rem] leading-relaxed" aria-live="polite">
         <BotSays>{t.greeting}</BotSays>
         {msgs.length === 0 && <QuickReplies questions={t.questions} ask={ask} />}
-        {msgs.slice(0, -2).map((m, i) => (m.role === "user" ? <Question key={i}>{m.content}</Question> : answer(i)))}
+        {msgs.length === 0 && offer && (
+          <>
+            <p className="pl-9 pt-2 text-[0.85rem] font-semibold text-muted">{offer.heading}</p>
+            <Choices choices={offer.choices} ask={ask} />
+          </>
+        )}
+        {msgs.slice(0, -2).map((m, i) => (m.role === "user" ? <Question key={i}>{m.shown ?? m.content}</Question> : answer(i)))}
         {last && (
           // As tall as the list, so the newest question can always scroll to the top.
           <div data-latest className="min-h-full space-y-3">
-            <Question>{msgs[msgs.length - 2].content}</Question>
+            <Question>{msgs[msgs.length - 2].shown ?? msgs[msgs.length - 2].content}</Question>
             {answer(msgs.length - 1)}
-            {followUps.length > 0 && <QuickReplies questions={followUps} ask={ask} />}
+            {!busy && <QuickReplies questions={followUps} menu={offer?.menu} ask={ask} />}
           </div>
         )}
       </div>

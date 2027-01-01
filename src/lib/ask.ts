@@ -10,7 +10,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { MEMBER_INSTRUCTIONS, MEMBER_TOOL } from "@/lib/member-tools";
 import { buildSiteSummary } from "@/lib/site-summary";
-import { CONTACT } from "@/lib/site";
+import { CONTACT, MEMBER_LOGIN_URL } from "@/lib/site";
 import { BOOKING_TOOLS, bookingInstructions, runBookingTool } from "@/lib/booking-tools";
 import { searchVideos, type Passage } from "@/lib/video-search";
 import { ANSWER_LANGUAGES, SOURCES_MARK, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
@@ -92,6 +92,10 @@ function wrongLanguage(answer: string, { letters }: Wanted) {
 const CHECKED_CHARS = 160;
 const MAX_REWRITES = 2;
 
+/** For the chat on the site (user, 2027-01-01: first of all it answers questions on spirituality). */
+const SERVICE_INSTRUCTIONS = `First of all you are here for people's questions on spirituality, meditation and life: answer these fully from the discourses. Programs, booking, ashrams, centres and Spiritual Guides come second, for those who ask about them.
+You do not know who is asking, and cannot see anybody's record, level, programs or bookings, whatever name, number or diary number they give. Members see their own profile and next programs when they sign in to the members' app, ${MEMBER_LOGIN_URL}, or when they write "my profile" on WhatsApp from their registered number.`;
+
 /** What is written instead of an answer when Claude cannot give one. */
 export const NO_ANSWER = `Sorry, I can't answer that right now. You can reach the ashram team on WhatsApp (${CONTACT.whatsapp}) or call ${CONTACT.phone}.`;
 
@@ -129,9 +133,10 @@ export function cleanTurns(value: unknown): Turn[] {
  * The answer as it is written: the text, with [n] after what a video supports, then a line "###" and follow-up questions,
  * then SOURCES_MARK and the videos as JSON (readReply in src/lib/assistant.ts reads it).
  * `language` is one the site does not offer itself. With `bookings`, Claude can also look up programs, rooms and booking links.
+ * `services`: the chat on the site, which offers those look-ups too but does not know who is asking.
  * `member` reads the record of the person who asks.
  */
-export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings = false, language: given, member }: { bookings?: boolean; language?: Wanted; member?: () => Promise<string> } = {}): Promise<ReadableStream<Uint8Array>> {
+export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings = false, services = false, language: given, member }: { bookings?: boolean; services?: boolean; language?: Wanted; member?: () => Promise<string> } = {}): Promise<ReadableStream<Uint8Array>> {
   const code = Object.hasOwn(ANSWER_LANGUAGES, String(wanted)) ? (wanted as AnswerLanguage) : undefined;
   const chosen = Boolean(given ?? code);
   const written = code ?? languageOf(messages[messages.length - 1].content);
@@ -143,6 +148,7 @@ export async function writeAnswer(messages: Turn[], wanted?: unknown, { bookings
     { type: "text", text: await systemPrompt(bookings), cache_control: { type: "ephemeral" } },
     { type: "text", text: language ? `The visitor ${chosen ? "chose" : "writes in"} ${language.name}. ${inLanguage}` : inLanguage },
     ...(bookings ? [{ type: "text" as const, text: bookingInstructions() }] : []),
+    ...(services ? [{ type: "text" as const, text: SERVICE_INSTRUCTIONS }] : []),
     ...(member ? [{ type: "text" as const, text: MEMBER_INSTRUCTIONS }] : []),
   ];
   const claude = (client ??= new Anthropic());
