@@ -9,6 +9,7 @@ import content from "@/i18n/hi/content.json";
 import ui from "@/i18n/hi/ui.json";
 import { makeTranslate } from "@/i18n/translate";
 import { ASHRAMS } from "@/lib/content";
+import { toBookable, type Bookable } from "@/lib/booking";
 import { getUpcoming, type Program } from "@/lib/cal";
 import { dateRange, feeHasAmount } from "@/lib/format";
 import { programKey } from "@/lib/program-guide";
@@ -110,9 +111,11 @@ const HELP: Record<MenuLanguage, { hello: string; lines: string[]; you: string; 
     end: "質問を入力して送ることもできます。",
   },
 };
-export function helpText(language: BotLanguage, member: boolean): string {
+/** `questionsFirst`: on the site the questions and the videos come before the booking (user, 2027-01-01). */
+export function helpText(language: BotLanguage, member: boolean, questionsFirst = false): string {
   const { hello, lines, you, end } = HELP[menuLanguage(language)];
-  return `${hello}\n\n${[...lines, ...(member ? [you] : [])].join("\n")}\n\n${end}`;
+  const [booking, questions, videos, ...others] = lines;
+  return `${hello}\n\n${[...(questionsFirst ? [questions, videos, booking, ...others] : lines), ...(member ? [you] : [])].join("\n")}\n\n${end}`;
 }
 export const menuLanguage = (language: BotLanguage): MenuLanguage => (language in MENU ? (language as MenuLanguage) : "en");
 
@@ -144,6 +147,7 @@ export function menuChoices(language: BotLanguage, member: boolean): Choice[] {
     { id: m.guideAsk, title: `🧘 ${m.guide}` },
   ];
 }
+export const menuWord = (language: BotLanguage) => MENU[menuLanguage(language)].menu;
 export const menuText = (language: BotLanguage) => `☰ *${MENU[menuLanguage(language)].menu}*\n\n${MENU[menuLanguage(language)].ask}`;
 
 export function placeChoices(language: BotLanguage): { text: string; choices: Choice[] } {
@@ -177,8 +181,8 @@ const atMurthal = (p: Program) => /murthal/i.test(`${p.venue} ${p.venue_address}
 const placeOf = (p: Program): Place => (p.mode === "Online" ? "online" : atMurthal(p) ? "murthal" : "others");
 const MAX_ROWS = 9; // the tenth is the menu
 
-/** One date of a program with its own booking page in the calendar, where people choose the room and pay. */
-export async function programCard(language: BotLanguage, code: string, programsPage: string): Promise<{ text: string; choices: Choice[] }> {
+/** One date of a program with its own booking page in the calendar, where people choose the room and pay. `about` is the text without the booking; `program` only if it can be booked online. */
+export async function programCard(language: BotLanguage, code: string, programsPage: string): Promise<{ text: string; about?: string; program?: Bookable; choices: Choice[] }> {
   const lang = menuLanguage(language);
   const m = MENU[lang];
   const t = lang === "hi" ? hindi : (x: string) => x;
@@ -188,8 +192,10 @@ export async function programCard(language: BotLanguage, code: string, programsP
   const [title, date, place] = [t(p.title), t(dateRange(p.start_date, p.end_date)), placeOf(p)];
   const fill = (text: string) => text.replace("{program}", () => title).replace("{date}", () => date);
   const booking = p.booking_url ? `👉 *${TEXTS[lang].book}*\n${p.booking_url}${lang === "hi" ? "&lang=hi" : ""}` : `📞 ${m.call}: ${p.venue_phone || CONTACT.tel2}`;
+  const about = `🗓️ *${title}*\n${date}\n📍 ${place === "online" ? m.online : t(p.venue)}${place !== "murthal" && feeHasAmount(p.fee_text) ? `\n🪷 ${t(p.fee_text)}` : ""}`;
   return {
-    text: [`🗓️ *${title}*\n${date}\n📍 ${place === "online" ? m.online : t(p.venue)}${place !== "murthal" && feeHasAmount(p.fee_text) ? `\n🪷 ${t(p.fee_text)}` : ""}`, booking].join("\n\n"),
+    text: `${about}\n\n${booking}`,
+    ...(p.booking_url ? { about, program: toBookable(p) } : {}),
     choices: [...(place === "murthal" && p.booking_url ? [{ id: fill(m.roomsAsk), title: m.rooms }] : []), { id: fill(m.datesAsk), title: m.dates }, MENU_CHOICE],
   };
 }

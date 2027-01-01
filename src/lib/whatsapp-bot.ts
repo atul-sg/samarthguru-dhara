@@ -14,7 +14,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { cleanTurns, enabled, NO_ANSWER, overDailyLimit, writeAnswer, type Turn } from "@/lib/ask";
 import { checkBookingLinks } from "@/lib/booking-tools";
 import { businessNumber, canTap, fullNumber, numberList, refused, sendChoices, sendPicture, sendPin, sendText, sendVideo, MAX_BODY, type Choice, type Pin, type Sent } from "@/lib/whatsapp-send";
-import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
+import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readChoices, readReply, SOURCES_MARK, videoUrl, type AnswerLanguage, type VideoSource } from "@/lib/assistant";
 import { SITE_URL } from "@/lib/seo";
 import { PHOTOS } from "@/lib/site";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
@@ -249,18 +249,6 @@ const fromHere = (text: string) => (here() ? text.replaceAll(`${here()}/`, `${SI
 const watchLink = (v: VideoSource, language: BotLanguage) =>
   here() ? `${here()}/watch/${encodeURIComponent(v.id)}/?${v.start > 5 ? `t=${v.start}&` : ""}lang=${language}` : videoUrl(v);
 const MAX_ANSWER = 2800; // WhatsApp takes 4,096 characters in all
-
-/** What the person can choose: "short label | the message it sends" after the ### of an answer (src/lib/ask.ts). */
-function readChoices(raw: string): Choice[] {
-  const after = raw.split(SOURCES_MARK)[0].split(/^\s*###\s*$/m)[1] ?? "";
-  return after
-    .split("\n")
-    .map((l) => l.replace(/^\s*(?:[-*•]|\d{1,2}[.)])\s+/, "").split("|").map((x) => x.replace(/[*_`]/g, "").trim()))
-    .map(([title, ...rest]) => ({ title, message: rest.join(" ").trim() || title }))
-    .filter((c) => c.title && c.message.length <= 200)
-    .slice(0, 10)
-    .map(({ title, message }) => ({ id: message, title, ...(message === title ? {} : { description: message }) }));
-}
 
 /** One WhatsApp message. `plain` is the same as text, for people who don't get buttons. `picture`: a photo with the text under it. `video`: the part of it that answers, to play in the chat, else its picture. `pin`: only a place on the map. */
 type Message = { text: string; plain?: string; choices?: Choice[]; picture?: string; video?: VideoSource; pin?: Pin };

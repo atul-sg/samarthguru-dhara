@@ -91,6 +91,8 @@ For a second address such as `ab.samarthgurudhara.org`, build with `NOINDEX=1`. 
 
 The bubble on every page answers from Samarthguru's video discourses, linking each answer to the moment in the video, and from the site summary (`/llms.txt`). It answers in the visitor's language, or in the one they pick (Hindi, English, Tamil, Telugu, Japanese). It is hidden until `ANTHROPIC_API_KEY` is set; `ASSISTANT_MODEL` and `ASSISTANT_DAILY_LIMIT` are optional (see `.env.example`).
 
+It also has the services of the WhatsApp bot in a menu (`src/lib/site-chat.ts`): program lists with the calendar's booking page, rooms, ashrams, centres and Spiritual Guides. Questions on spirituality come first. A visitor is not identified, so "My profile" leads to the members' app. The members' app uses the same API without these services.
+
 The videos' subtitles are searched in `content/videos/`, a compressed index that ships with the app. To add new videos, rebuild it from the video database and commit it (needs Node 22 or later):
 
 ```bash
