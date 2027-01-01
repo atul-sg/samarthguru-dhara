@@ -1,6 +1,6 @@
 /**
- * The site's own words: how each must read in Hindi, most of them chosen by the owner (2026-12-25). Google's Hindi is
- * checked for them, and a text where one is missing is asked for again with that word already in Hindi.
+ * The site's own words: how each must read in Hindi, most of them chosen by the owner (2026-12-25). Claude gets
+ * them as a glossary, its Hindi is checked for them, and a text where one is missing is asked for again with that word already in Hindi.
  */
 export const TERMS: [RegExp, string][] = [
   [/\bCosmic Bliss Retreat\b/g, "ब्रह्मांडीय आनंद शिविर"],
@@ -23,7 +23,7 @@ export const TERMS: [RegExp, string][] = [
   [/\b(?:[Cc]ontributions?(?= (?:is|for|amount|depends|of|receipt|when)\b)|(?<=[Tt]he |[Yy]our |[Ss]uggested )contribution)\b/g, "सहयोग राशि"],
 ];
 
-/** Google's other spellings and synonyms of those words, which need no second asking. */
+/** Other spellings and synonyms of those words, which need no second asking. */
 export const SPELLINGS: [RegExp, RegExp, string][] = [
   [/Oshodhara/, /ओशोधरा|शोधधारा|ओशोध(?![\u0900-\u097F])/g, "ओशोधारा"],
   [/Samarthguru/i, /समर्थ गुरु/g, "समर्थगुरु"],
