@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight, Play, X } from "lucide-react";
 import { CtaStrip, Eyebrow, FaqList, Section, SectionHead, Ticks } from "@/components/ui";
+import FreeMeditations from "@/components/FreeMeditations";
 import PhotoHero from "@/components/PhotoHero";
 import { WhatsappIcon } from "@/components/SocialIcons";
 import YouTube from "@/components/YouTube";
@@ -294,6 +295,8 @@ export default function MeditationGuide({ guide: g }: { guide: Guide }) {
           </ul>
         </nav>
       </div>
+
+      {g.practices && <FreeMeditations />}
 
       {g.practices && (
         <Section>
