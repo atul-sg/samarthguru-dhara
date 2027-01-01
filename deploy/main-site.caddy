@@ -67,7 +67,7 @@ samarthgurudhara.org {
 
 		# WordPress's own paths. uploads/external/ are pictures that only the website has.
 		@wordpress {
-			path /wp-admin /wp-admin/* /wp-login.php /wp-json /wp-json/* /wp-content/* /wp-includes/* /feed /feed/* /.well-known/acme-challenge/*
+			path /wp-admin /wp-admin/* /wp-login.php /wp-cron.php /wp-json /wp-json/* /wp-content/* /wp-includes/* /feed /feed/* /.well-known/acme-challenge/*
 			not path /wp-content/uploads/external/*
 		}
 		handle @wordpress {
