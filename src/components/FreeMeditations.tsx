@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Clock } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { AcharyaName } from "@/components/AcharyaIcon";
 import BookButton from "@/components/BookButton";
+import { Fee } from "@/components/ProgramCard";
 import { Section, SectionHead } from "@/components/ui";
 import { toBookable } from "@/lib/booking";
 import { getUpcoming, type Program } from "@/lib/cal";
 import { MONTHS, dateRange, parseDay } from "@/lib/format";
+import { PHOTOS } from "@/lib/site";
 
 /** "Vajra Meditation (Hindi)" and "Vajra Meditation (Eng)" are one meditation, held in turn in each language. */
 const meditation = (title: string) => title.replace(/\s*\((?:eng|english|hindi|e|h)\)\s*$/i, "").trim().toLowerCase();
@@ -32,47 +34,55 @@ export default async function FreeMeditations() {
   }
   if (!next.size) return null;
   return (
-    <Section id="free-live-meditations" className="scroll-mt-16 !pb-0">
-      <SectionHead eyebrow="Live on Zoom" title="Free live meditation programs" lead="An Acharya leads each meditation live. Here is the next date of each one, in India time." />
-      <ul className="grid gap-4 lg:grid-cols-2">
-        {[...next.values()].map((p) => {
-          const d = parseDay(p.start_date)!;
-          const time = sessionTime(p);
-          return (
-            <li key={p.code} className="flex overflow-hidden rounded-lg bg-white shadow-soft">
-              <div className="flex w-[68px] shrink-0 flex-col items-center justify-center bg-cream py-3 text-forest sm:w-[84px]">
-                <span className="font-head text-[0.8rem] font-bold uppercase tracking-wider">{MONTHS[d.getMonth()]}</span>
-                <span className="font-head text-[2rem] font-bold leading-none">{d.getDate()}</span>
-                <span className="text-[0.75rem]">{d.getFullYear()}</span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap sm:px-5">
-                <div className="min-w-0 flex-1 basis-40">
-                  <h3 className="mb-1 text-[1.1rem] leading-snug">
-                    <Link href={`/upcoming-program/${p.slug}/`} className="text-ink no-underline hover:text-forest" aria-label={`${p.title}, ${dateRange(p.start_date, p.end_date)}`}>
-                      {p.title}
-                    </Link>
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.92rem] text-muted">
-                    {time && (
-                      <span className="flex items-center gap-1.5">
-                        <Clock size={15} className="shrink-0 text-forest" /> <span>{time}</span>
-                      </span>
-                    )}
-                    {/* One only: the calendar at times has the same name twice, spelled "Amolji" and "Amol Ji". */}
-                    {p.lead_acharya && <AcharyaName name={p.lead_acharya} photos={p.acharya_photos} size={22} />}
-                  </div>
-                </div>
-                <BookButton program={toBookable(p)} className="btn btn-leaf btn-sm shrink-0">
-                  Book <ArrowUpRight size={16} />
-                </BookButton>
-              </div>
-            </li>
-          );
-        })}
+    <Section id="free-live-meditations" tone="night" className="mt-16 scroll-mt-16">
+      <SectionHead light eyebrow="Live on Zoom" title="Free live meditation programs" lead="An Acharya leads each meditation live. Here is the next date of each one, in India time." />
+      <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {[...next.values()].map((p, i) => (
+          <Meditation key={p.code} p={p} first={i === 0} />
+        ))}
       </ul>
-      <Link href="/online-meditation-programs/" className="mt-7 inline-flex items-center gap-1 font-head font-bold text-forest">
-        See online programs <ArrowRight size={16} />
+      <Link href="/online-meditation-programs/" className="btn btn-ghost-light mt-9">
+        See online programs <ArrowRight size={18} />
       </Link>
     </Section>
+  );
+}
+
+/** One meditation. The first to come is twice as wide and has a photo. */
+function Meditation({ p, first }: { p: Program; first: boolean }) {
+  const d = parseDay(p.start_date)!;
+  const time = sessionTime(p);
+  return (
+    <li className={`flex overflow-hidden rounded-lg bg-white text-ink shadow-soft ${first ? "md:col-span-2" : ""}`}>
+      <div className="flex w-[76px] shrink-0 flex-col items-center justify-center bg-sun py-4 text-night sm:w-[84px]" data-theme="light">
+        <span className="font-head text-[0.8rem] font-bold uppercase tracking-wider">{MONTHS[d.getMonth()]}</span>
+        <span className="font-head text-[2.2rem] font-bold leading-none">{d.getDate()}</span>
+        <span className="text-[0.75rem]">{d.getFullYear()}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col p-5">
+        {time && <p className="serif mb-1 text-xl text-forest">{time}</p>}
+        <h3 className={`mb-2 leading-snug ${first ? "text-2xl" : "text-lg"}`}>
+          <Link href={`/upcoming-program/${p.slug}/`} className="text-ink no-underline hover:text-forest" aria-label={`${p.title}, ${dateRange(p.start_date, p.end_date)}`}>
+            {p.title}
+          </Link>
+        </h3>
+        {/* One only: the calendar at times has the same name twice, spelled "Amolji" and "Amol Ji". */}
+        {p.lead_acharya && (
+          <p className="mb-4 text-[0.95rem] text-muted">
+            <AcharyaName name={p.lead_acharya} photos={p.acharya_photos} size={24} />
+          </p>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
+          <Fee text={p.fee_text} />
+          <BookButton program={toBookable(p)} className="btn btn-leaf btn-sm">
+            Book <ArrowUpRight size={15} />
+          </BookButton>
+        </div>
+      </div>
+      {first && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={PHOTOS.onlineSession} alt="Joining a live online meditation session from home" loading="lazy" className="hidden w-[38%] shrink-0 object-cover sm:block" />
+      )}
+    </li>
   );
 }
