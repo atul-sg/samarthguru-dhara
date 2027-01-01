@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import BottomBar from "@/components/BottomBar";
 import Assistant from "@/components/Assistant";
 import HashRedirect from "@/components/HashRedirect";
+import Analytics from "@/components/Analytics";
 import { CONTACT, LOGO, PHOTOS, SITE_DESCRIPTION, SITE_TITLE, SOCIALS } from "@/lib/site";
 import { DEFAULT_IMAGE, NOINDEX, SITE_URL, ldJson } from "@/lib/seo";
 import { ASHRAMS } from "@/lib/content";
@@ -40,6 +41,7 @@ export const metadata: Metadata = {
     : { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   description: SITE_DESCRIPTION,
   icons: { icon: LOGO },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION } } : {}),
   openGraph: { title: SITE_TITLE, description: SITE_DESCRIPTION, type: "website", siteName: "Samarthguru Dhara", locale: "en_IN", images: [DEFAULT_IMAGE] },
   twitter: { card: "summary_large_image" },
 };
@@ -130,6 +132,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <BottomBar />
           <Assistant />
         </LangRoot>
+        <Analytics />
       </body>
     </html>
   );

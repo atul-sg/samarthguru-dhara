@@ -1,0 +1,105 @@
+# samarthgurudhara.org, the main site. Added to /etc/caddy/Caddyfile on 13.206.121.35 with
+#   import /etc/caddy/main-site.caddy
+# It uses the (upstream) snippet of that file. Written for Caddy 2.6.2, the version on the server.
+#
+# - The website: container samarthguru-main, 127.0.0.1:3011 (deploy/docker-compose.main.yml).
+# - WordPress stays at Hostinger under this same name; its own paths are passed on to it, so authors log in at
+#   https://samarthgurudhara.org/wp-admin/ as before. If Hostinger ever moves it, change the address in (wordpress)
+#   here and in extra_hosts of both compose files.
+
+(cloudflare_ranges) {
+	# https://www.cloudflare.com/ips/
+	remote_ip 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+}
+
+# The visitor's own address for what stands behind: Cloudflare names it, and only Cloudflare is believed.
+(visitor_address) {
+	@via_cloudflare {
+		import cloudflare_ranges
+	}
+	request_header @via_cloudflare X-Real-Visitor {header.CF-Connecting-IP}
+	@direct {
+		not {
+			import cloudflare_ranges
+		}
+	}
+	request_header @direct X-Real-Visitor {remote_host}
+}
+
+(wordpress) {
+	reverse_proxy https://145.79.211.163 {
+		header_up Host samarthgurudhara.org
+		header_up X-Forwarded-For {header.X-Real-Visitor}
+		header_up -X-Real-Visitor
+		transport http {
+			tls_server_name samarthgurudhara.org
+		}
+	}
+}
+
+www.samarthgurudhara.org {
+	import main_tls
+	redir https://samarthgurudhara.org{uri} 301
+}
+
+samarthgurudhara.org {
+	import main_tls
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-X-Powered-By
+		-Server
+		defer
+	}
+
+	route {
+		import visitor_address
+
+		# Fake shop pages that were planted in the old WordPress: "gone" makes Google drop them sooner than "not found".
+		@spam path /products/detail /products/detail/*
+		respond @spam "Gone" 410
+
+		# No PHP file is opened directly in the folders where planted ones hide. WordPress itself never needs it.
+		@planted path_regexp (?i)^/(wp-content|wp-includes)/.*\.(php\d?|phtml|phar)(/|$)
+		respond @planted "Forbidden" 403
+
+		# WordPress's own paths. uploads/external/ are pictures that only the website has.
+		@wordpress {
+			path /wp-admin /wp-admin/* /wp-login.php /wp-json /wp-json/* /wp-content/* /wp-includes/* /feed /feed/* /.well-known/acme-challenge/*
+			not path /wp-content/uploads/external/*
+		}
+		handle @wordpress {
+			import wordpress
+		}
+
+		# What editors open from WordPress: previews of drafts, and Elementor's editing window.
+		@preview expression `{query.preview} != "" || {query.elementor-preview} != "" || {query.p} != "" || {query.page_id} != "" || {query.customize_changeset_uuid} != ""`
+		handle @preview {
+			header X-Robots-Tag "noindex, nofollow"
+			import wordpress
+		}
+
+		handle {
+			# Pictures and other files from public/: kept for a day; pages, forms, booking and admin keep their own rules.
+			@files path *.jpg *.jpeg *.png *.webp *.avif *.svg *.gif *.ico *.woff2 *.pdf *.mp4
+			header @files {
+				Cache-Control "^public, max-age=0$" "public, max-age=86400, stale-while-revalidate=604800"
+				defer
+			}
+			reverse_proxy 127.0.0.1:3011 {
+				header_up X-Forwarded-For {header.X-Real-Visitor}
+				header_up -X-Real-Visitor
+				import upstream
+			}
+		}
+	}
+
+	log {
+		output file /var/log/caddy/main-site.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}

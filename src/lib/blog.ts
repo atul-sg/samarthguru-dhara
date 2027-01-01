@@ -115,18 +115,20 @@ export async function getPosts(): Promise<Article[]> {
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
-/** Same as getPosts, but an empty list when WordPress is down (callers then send visitors there). */
+/** Same as getPosts, but null when WordPress is down, for lists that can do without the posts (sitemap, related posts). */
 export const getPostsSafe = () =>
   getPosts().catch((e) => {
     console.error("[blog]", e);
     return null;
   });
 
-/** The post at this path segment, if there is one. */
-export async function findPost(slug: string): Promise<Article | null | undefined> {
-  const posts = await getPostsSafe();
-  if (!posts) return null; // WordPress unreachable
-  return posts.find((p) => p.path === `/${slug}/`) || undefined;
+/**
+ * The post at this path segment, if there is one. Throws if WordPress can't be reached: Next.js then
+ * keeps showing the last good copy of the page. (Never redirect to WordPress instead: it has the same
+ * address as this site, so the visitor would go round in circles.)
+ */
+export async function findPost(slug: string): Promise<Article | undefined> {
+  return (await getPosts()).find((p) => p.path === `/${slug}/`);
 }
 
 /** Categories that have posts, biggest first. */

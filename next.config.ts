@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
     // (src/lib/blog.ts). WordPress paginated the blog; it is one page here.
     r.push({ source: "/blog/page/:n/", destination: "/blog/", permanent: true });
     r.push({ source: "/category/:slug/page/:n/", destination: "/category/:slug/", permanent: true });
+    // WordPress archives with no page here (Google knows some of them), and the address of its old sitemap.
+    r.push({ source: "/tag/:path*/", destination: "/blog/", permanent: true });
+    r.push({ source: "/author/:path*/", destination: "/blog/", permanent: true });
+    r.push({ source: "/category/spiritual-quotient/", destination: "/blog/", permanent: true }); // no posts left in it
+    r.push({ source: "/sitemap_index.xml", destination: "/sitemap.xml", permanent: true });
     if (GURUS_SERVED) {
       // WordPress paginated the listing; it is one page here.
       r.push({ source: "/spiritual-gurus/page/:n/", destination: "/spiritual-gurus/", permanent: true });

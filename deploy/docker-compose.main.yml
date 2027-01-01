@@ -1,0 +1,28 @@
+# The main site, samarthgurudhara.org: /home/ubuntu/samarthguru-main/docker-compose.yml on 13.206.121.35.
+# ab.samarthgurudhara.org (the test site) is the other container, in /home/ubuntu/samarthguru-dhara.
+# New versions come here only through promote.sh, from the image that was tested on ab.
+name: samarthguru-main
+services:
+  site:
+    image: samarthguru-dhara:main
+    container_name: samarthguru-main
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      NODE_OPTIONS: --max-old-space-size=1024
+    mem_limit: 1400m
+    ports:
+      - "127.0.0.1:3011:3000"
+    # The blog is read from WordPress, which has the same name as this site: straight from its hosting, not through ourselves.
+    # ab's compose file needs the same line.
+    extra_hosts:
+      - "samarthgurudhara.org:145.79.211.163"
+    volumes:
+      - site-data:/app/data
+    logging:
+      options: { max-size: "10m", max-file: "3" }
+volumes:
+  site-data:
