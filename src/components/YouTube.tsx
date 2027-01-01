@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { useLocalize } from "@/i18n/client";
 import { playFrom } from "@/lib/assistant";
+import { MEMBER_LOGIN_URL } from "@/lib/site";
 import { addSubtitles, type Subtitles, type SubtitleState } from "@/lib/video-subtitles";
 
 /**
@@ -11,8 +12,8 @@ import { addSubtitles, type Subtitles, type SubtitleState } from "@/lib/video-su
  * The storage is private; the members app hands out a link to these files only (its app/api/stories/[id]/route.ts has the same list).
  */
 const OWN_COPIES = new Set(["WNwVdZ3Y8rQ", "dNIdV7OLcic", "OmLW8_Pq9CQ", "oy0LeILCXdw", "iSaGq1zYYJk"]);
-const ownCopy = (id: string) => `https://pwa.samarthgurudhara.org/api/stories/${id}`;
-const discourseCopy = (id: string) => `https://pwa.samarthgurudhara.org/api/website/videos/${id}`;
+const ownCopy = (id: string) => `${MEMBER_LOGIN_URL}api/stories/${id}`;
+const discourseCopy = (id: string) => `${MEMBER_LOGIN_URL}api/website/videos/${id}`;
 
 /** Shows a thumbnail first and only loads the video when it is clicked: our own copy if there is one, otherwise (or if it fails) YouTube's player. */
 export default function YouTube({

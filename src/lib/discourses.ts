@@ -1,9 +1,11 @@
+import { MEMBER_LOGIN_URL } from "@/lib/site";
+
 /**
  * Samarthguru's video discourses: the videos of his YouTube channel as the members' app lists them (owner, 2026-12-28),
  * with the app's topics and search. The app leaves out Shorts and talks by the Acharyas. `copy` = the app keeps the
  * video in our own storage (Cloudflare R2), so it plays without YouTube's ads.
  */
-export const MEMBER_APP = (process.env.MEMBER_APP_BASE || "https://pwa.samarthgurudhara.org").replace(/\/$/, "");
+export const MEMBER_APP = (process.env.MEMBER_APP_BASE || MEMBER_LOGIN_URL).replace(/\/$/, "");
 const REVALIDATE = 900;
 
 export type Discourse = { id: string; title: string; publishedAt: string; views: number; copy: boolean };
