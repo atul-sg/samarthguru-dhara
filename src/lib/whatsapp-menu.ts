@@ -17,14 +17,14 @@ import { CONTACT } from "@/lib/site";
 import { TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
 import type { Choice } from "@/lib/whatsapp-send";
 
-const PLACES = ["online", "murthal", "others"] as const;
-type Place = (typeof PLACES)[number];
+export const PLACES = ["online", "murthal", "others"] as const;
+export type Place = (typeof PLACES)[number];
 /** ashram1 to ashram3 are those of ASHRAMS (src/lib/content.ts), in its order. */
 const ASHRAM_PAGES = ["ashram1", "ashram2", "ashram3"] as const;
 export type MenuPage = "menu" | "programs" | Place | "ashrams" | (typeof ASHRAM_PAGES)[number];
 
 /** The title of each choice (at most 24 characters in a list, 20 on a button) and, where it differs, what it sends. */
-const MENU = {
+export const MENU = {
   hi: {
     menu: "मेनू", ask: "आप क्या जानना चाहते हैं?", where: "🗓️ आप कार्यक्रम कहाँ करना चाहते हैं?",
     programs: "आगामी कार्यक्रम", online: "ऑनलाइन कार्यक्रम", murthal: "मुरथल आश्रम", others: "अन्य आश्रम",
@@ -76,7 +76,7 @@ const MENU = {
     rooms: "部屋と料金", roomsAsk: "{program}、{date}、ムルタールの部屋と料金を教えてください", dates: "他の日程", datesAsk: "{program}のすべての日程を教えてください", call: "ご予約はお電話で",
   },
 };
-type MenuLanguage = keyof typeof MENU;
+export type MenuLanguage = keyof typeof MENU;
 
 /** The welcome: all that the bot helps with, one thing on a line (user, 2027-01-01). `you`: only where members are known. */
 const HELP: Record<MenuLanguage, { hello: string; lines: string[]; you: string; end: string }> = {
@@ -122,7 +122,7 @@ export const menuLanguage = (language: BotLanguage): MenuLanguage => (language i
 /** Under every answer for people who can tap; the menu it opens has the language too. */
 export const MENU_CHOICE: Choice = { id: "Menu", title: "☰ मेनू / Menu" };
 
-const plain = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+export const plain = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 const PAGES = new Map<string, { page: MenuPage; language: MenuLanguage }>();
 for (const language of Object.keys(MENU) as MenuLanguage[]) {
   for (const page of ["menu", "programs", ...PLACES, "ashrams", ...ASHRAM_PAGES] as const) if (!PAGES.has(plain(MENU[language][page]))) PAGES.set(plain(MENU[language][page]), { page, language });
@@ -176,9 +176,9 @@ export function ashramCard(language: BotLanguage, page: MenuPage) {
   };
 }
 
-const hindi = makeTranslate(ui, content);
+export const hindi = makeTranslate(ui, content);
 const atMurthal = (p: Program) => /murthal/i.test(`${p.venue} ${p.venue_address}`);
-const placeOf = (p: Program): Place => (p.mode === "Online" ? "online" : atMurthal(p) ? "murthal" : "others");
+export const placeOf = (p: Program): Place => (p.mode === "Online" ? "online" : atMurthal(p) ? "murthal" : "others");
 const MAX_ROWS = 9; // the tenth is the menu
 
 /** One date of a program with its own booking page in the calendar, where people choose the room and pay. `about` is the text without the booking; `program` only if it can be booked online. */

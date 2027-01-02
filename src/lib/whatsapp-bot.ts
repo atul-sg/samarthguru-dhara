@@ -18,6 +18,7 @@ import { ANSWER_LANGUAGES, clock, LANGUAGE_CODES, languageOfAnswer, readChoices,
 import { SITE_URL } from "@/lib/seo";
 import { PHOTOS } from "@/lib/site";
 import { answerIn, LANGUAGE_CHOICE, LANGUAGES, languageAsked, languageOf, LISTED_LANGUAGES, numberHint, numberIn, startQuestions, TEXTS, type BotLanguage } from "@/lib/whatsapp-languages";
+import { monthAsked, monthList, type MonthAsked } from "@/lib/month-list";
 import { clipOf } from "@/lib/whatsapp-clip";
 import { ashramCard, ashramChoices, helpText, isButton, menuChoices, menuLanguage, menuText, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices, type MenuPage } from "@/lib/whatsapp-menu";
 import { asksProfile, byName, choiceIn, diaryOf, familyMessage, isGreeting, membersByPhone, nameOf, NEXT_HEADINGS, profileOf, profilesFor, recordOf } from "@/lib/whatsapp-member";
@@ -204,6 +205,23 @@ async function menuPage(page: MenuPage, language: BotLanguage, member: boolean):
   if (page === "menu") return pick(menuText(language), [...menuChoices(language, member), ...questionChoices(language)], language);
   const { text, choices } = page === "programs" ? placeChoices(language) : await programChoices(language, page as "online" | "murthal" | "others", toHere(`${SITE_URL}/upcoming-program/`));
   return pick(text, choices, language);
+}
+
+/** All programs of a month, a message for each kind of place: together they can be longer than WhatsApp takes. */
+async function monthReply(asked: MonthAsked, language: BotLanguage): Promise<Reply> {
+  const { parts, text, choices } = await monthList(asked, language, toHere(`${SITE_URL}/upcoming-program/`));
+  const end = pick(text, choices, language);
+  // Kept as the answer, so that Claude knows what a next question is about.
+  return { ...end, messages: [...parts.flatMap(inPieces).map((part) => ({ text: part })), ...end.messages], answer: [...parts, text].join("\n\n") };
+}
+/** Cut between lines, well below WhatsApp's 4,096 characters. */
+function inPieces(text: string): string[] {
+  const pieces = [""];
+  for (const line of text.split("\n")) {
+    if (pieces[pieces.length - 1].length + line.length > 3500) pieces.push("");
+    pieces[pieces.length - 1] += `${pieces[pieces.length - 1] ? "\n" : ""}${line}`;
+  }
+  return pieces;
 }
 
 /** A chat begins with it (user, 2026-12-31). */
@@ -513,6 +531,9 @@ async function answerNew(phone: string): Promise<void> {
     };
     const hello = isGreeting(question) ? greeting(chosen ?? languageOf(question), profilesFor(phone), canTap(phone), !chosen) : null;
     if (hello) return await finish("GREETED", await withName(hello));
+
+    const month = monthAsked(question);
+    if (month) return await finish("ANSWERED", await withName(await monthReply(month, chosen ?? month.language)));
 
     const before = recent.filter((r) => ["ANSWERED", "PROFILE"].includes(r.status) && r.kind === "text").slice(-6);
     const history = before.flatMap((r): Turn[] => [{ role: "user", content: r.question }, ...(r.answer ? [{ role: "assistant" as const, content: fromHere(r.answer) }] : [])]);
