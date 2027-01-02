@@ -4,7 +4,8 @@
  * src/lib/whatsapp-menu.ts; other questions go to Claude.
  *
  * On WhatsApp a member is known by the number they write from. A visitor of the site is not, so "My profile" leads to the
- * members' app, where they sign in: nobody's details are shown for a typed name or number.
+ * members' app, where they sign in: nobody's details are shown for a typed name or number. The members' app has the same chat
+ * (`inApp`): there it leads to the app's own profile page.
  */
 import "server-only";
 import { ANSWER_LANGUAGES, LANGUAGE_CODES, languageOfAnswer, type AnswerLanguage, type MenuReply, type Services } from "@/lib/assistant";
@@ -13,7 +14,8 @@ import { SITE_URL } from "@/lib/seo";
 import { BOT_WHATSAPP, MEMBER_LOGIN_URL } from "@/lib/site";
 import { TEXTS } from "@/lib/whatsapp-languages";
 import { asksProfile, isGreeting } from "@/lib/whatsapp-member";
-import { ashramCard, ashramChoices, helpText, menuChoices, menuText, menuWord, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices } from "@/lib/whatsapp-menu";
+import { monthAsked, monthList } from "@/lib/month-list";
+import { ashramCard, ashramChoices, helpText, MENU, menuChoices, menuText, menuWord, MENU_CHOICE, pageAsked, placeChoices, programAsked, programCard, programChoices } from "@/lib/whatsapp-menu";
 import type { Choice } from "@/lib/whatsapp-send";
 
 const PROGRAMS_PAGE = `${SITE_URL}/upcoming-program/`;
@@ -59,19 +61,25 @@ const forSite = (text: string) =>
     .replace(/(\+\d{10,14})/g, "[$1](tel:$1)");
 
 /** The answer to a tap in the menu, or to its words typed in; null for everything that is for Claude. `chosen`: the language of the chat, `site`: that of the page. */
-export async function menuReply(said: string, chosen: unknown, site: unknown): Promise<MenuReply | null> {
+export async function menuReply(said: string, chosen: unknown, site: unknown, inApp = false): Promise<MenuReply | null> {
   const found = pageAsked(said);
   const code = programAsked(said);
   const profile = asksProfile(said);
   const greeted = isGreeting(said);
-  if (!found && !code && !profile && !greeted) return null;
+  const month = monthAsked(said);
+  if (!found && !code && !profile && !greeted && !month) return null;
   const pageLanguage = isLanguage(site) ? site : "en";
-  const language = isLanguage(chosen) ? chosen : (found?.language ?? (code ? pageLanguage : languageOfAnswer(said)));
+  const language = isLanguage(chosen) ? chosen : (found?.language ?? (code ? pageLanguage : (month?.language ?? languageOfAnswer(said))));
   const reply = (text: string, choices: Choice[] = [], more: Partial<MenuReply> = {}): MenuReply => ({
     text: forSite(text), choices: choices.filter((c) => c.id !== MENU_CHOICE.id), book: TEXTS[language].book, ...more,
   });
 
+  if (profile && inApp) return reply(`👤 ${MENU[language].profile}: ${new URL("/profile", MEMBER_LOGIN_URL)}`);
   if (profile) return reply(`👤 ${OWN[language].profile}\n\n${OWN[language].login}: ${MEMBER_LOGIN_URL}\n${OWN[language].whatsapp}: ${BOT_WHATSAPP}?text=${encodeURIComponent("my profile")}`);
+  if (month) {
+    const { parts, text, choices } = await monthList(month, language, PROGRAMS_PAGE);
+    return reply([...parts, text].join("\n\n"), choices);
+  }
   if (code) {
     const card = await programCard(language, code, PROGRAMS_PAGE);
     const { program } = card;

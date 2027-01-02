@@ -8,7 +8,7 @@
  *   ### are "label | message", and the site language comes as `site`. A tap in the menu is answered with a MenuReply as JSON.
  *
  * The members' app (app.samarthgurudhara.org) has the same chat and asks here from the phone's browser, hence the CORS
- * headers: a change to this contract must suit the app too (lib/ask-reply.ts in atul-sg/member-pwa).
+ * headers: a change to this contract must suit the app too (components/AskChat.tsx and lib/ask-reply.ts in atul-sg/member-pwa). Its versions before 2027-01-02 don't send services.
  */
 import { MEMBER_LOGIN_URL } from "@/lib/site";
 import { menuReply, services, withCheckedLinks } from "@/lib/site-chat";
@@ -39,8 +39,8 @@ export function OPTIONS(req: Request) {
   return forApp(req, new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" } }));
 }
 
-export function GET() {
-  return Response.json({ enabled: enabled(), services: services() });
+export function GET(req: Request) {
+  return forApp(req, Response.json({ enabled: enabled(), services: services() }));
 }
 
 export async function POST(req: Request) {
@@ -52,8 +52,9 @@ async function answer(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const messages = cleanTurns(body.messages);
+  const inApp = req.headers.get("origin") === APP_ORIGIN;
   // The menu costs nothing, so it does not count as a question.
-  const ours = body.services === true && messages.length ? await menuReply(messages[messages.length - 1].content, body.language, body.site) : null;
+  const ours = body.services === true && messages.length ? await menuReply(messages[messages.length - 1].content, body.language, body.site, inApp) : null;
   if (ours) return Response.json(ours, { headers: { "Cache-Control": "no-store" } });
 
   const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "local";
@@ -63,6 +64,6 @@ async function answer(req: Request) {
 
   if (overDailyLimit()) return Response.json({ error: "Many people have asked questions today. Please try again tomorrow, or watch the video discourses." }, { status: 429 });
 
-  const written = body.services === true ? withCheckedLinks(await writeAnswer(messages, body.language, { bookings: true, services: true }), body.language) : await writeAnswer(messages, body.language);
+  const written = body.services === true ? withCheckedLinks(await writeAnswer(messages, body.language, { bookings: true, services: inApp ? "app" : "site" }), body.language) : await writeAnswer(messages, body.language);
   return new Response(written, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 }
